@@ -39,7 +39,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 | Cheez | Version | File |
 |---|---|---|
 | SamuSignal app (PWA) | **10.11.1** (🎯 BUY ya SELL? page, 7 agent; SAMUSIGNAL AI v1.41.1 me bhi + paper trade) | `index.html`, `sw.js` |
-| PERSONAL FX EA | **10.6** (1 Dec 2026: v10.5 + NET TRAIL $2/0.5/min 1.5, lock arm 1.2, cycle band safety, target bhaav line + push; v9.0 backup) | `vps-ea/PERSONAL FX v10.6 - GRID.mq5` (backup `PERSONAL FX v9.0 - GRID.mq5`) |
+| PERSONAL FX EA | **10.6** (#property 10.61; 1 Dec 2026: v10.5 + NET TRAIL $2/0.5/min 1.5, lock arm 1.2, cycle band safety, target bhaav line + push; 10.61 = Strategy default 6, S6 ki saari settings default; v9.0 backup) | `vps-ea/PERSONAL FX v10.6 - GRID.mq5` (backup `PERSONAL FX v9.0 - GRID.mq5`) |
 | SamuSignal Data Feed (broker candles + live -> Firebase `/feed`; SAMUSIGNAL AI Scan / Candle page; koi trade nahi) | **1.01** | `vps-ea/SamuSignal Data Feed v1.01.mq5` |
 | Tithi Gold EA | **2.06** | `vps-ea/Tithi Gold v2.06.mq5` |
 | BTC EA (Buster clone) | **1.18** | `vps-ea/BTC EA v1.18.mq5` |
@@ -294,6 +294,8 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - VPS: chart par v1.0 hata kar v1.01 lagana (inputs wahi). Compile yahan nahi hota — VPS Helper card dekhna.
 
 ## PERSONAL FX v10.6 — net trail + safety (1 Dec 2026, user "yes")
+
+- **10.61 (1 Dec, user):** `Strategy` input ka default ab `STRAT_6_HEDGE` — chart par lagate hi Strategy 6, S6 ki saari settings pehle se default (TP 2, gap 3, lot 0.01, lock 1 / arm 1.2, net trail 2/0.5/1.5, SL 60, second BUY on). User ko sirf `FirebaseAuth` (secret) daalna ho to daale. File naam wahi `v10.6`.
 - User ne bahar ki advice list di; maine code + backtest se jaancha (round 29-30, research/s6_bt2.py). Jo sahi nikla wahi:
 - (1) NET TRAIL (`S6_UseNetTrail` true, `S6_NetTrailStart` 2, `S6_NetTrailGap` 0.5, `S6_NetTrailMin` 1.5): pakka + khule $2 paar -> peak GV `PFX6PK_<main>`; net <= max(peak − 0.5, 1.5) -> sab band. Trail ON par fixed net / cycle TP / basket TP / main TP / main + doosra TP band (sirf Basket SL). Backtest gold 5m: $2.06 -> $5.37 / cycle, $/ghanta 2.49 -> 6.13, SL 0 (gap 0.3 / 0.5 / 1.0 sab achhe, noise me bhi).
 - (2) `S6_LockArmUsd` 2.0 -> 1.2 (trail ke saath gold 1m $8.32/ghanta, BTC SL aadhe).

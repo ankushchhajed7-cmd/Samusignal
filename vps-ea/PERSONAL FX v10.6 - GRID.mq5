@@ -345,10 +345,12 @@
 //|             par 10 sec ruko. (6) broker S/L me swap gina.          |
 //|         (7) chart par "$ band @ bhaav" + "SL @ bhaav" line + push. |
 //|         (8) S6_DecayHours (0 = band): purana cycle chhote $ par.   |
+//|  v10.61: Strategy ka default ab 6 (hedge ladder) - S6 ki saari   |
+//|         settings default me, user ko kuch badalna nahi.          |
 //+------------------------------------------------------------------+
 #property copyright   "PERSONAL FX"
 #property description "PERSONAL FX v10.6 — Strategy 1 (Grid) / 2 ($3 SL) / 3 (scalp) / 4 (scalp+recovery) / 6 (hedge ladder) + Strategy 5 CANDLE (app Candle page) + OCO + App Bridge"
-#property version     "10.60"
+#property version     "10.61"
 #property strict
 
 #include <Trade\Trade.mqh>
@@ -377,7 +379,7 @@ enum ENUM_OCO_MODE
 //|  INPUTS                                                           |
 //+------------------------------------------------------------------+
 input group "========== STRATEGY (v7.1) =========="
-input ENUM_PFX_STRATEGY Strategy = STRAT_1_GRID;  // 1 = grid/martingale (abhi jaisa) | 2 = $3 SL, no grid
+input ENUM_PFX_STRATEGY Strategy = STRAT_6_HEDGE; // v10.61: default 6 (hedge ladder) | 1 = grid/martingale | 2 = $3 SL, no grid
 input double S2_SL_Usd           = 3.0;           // Strategy 2: har trade ka SL, $ per 0.01 lot (lot ke saath badhta)
 input double S3_TP_Usd           = 0.25;          // Strategy 3: har trade ka TP, $ per 0.01 lot (lot ke saath badhta)
 input double S3_SL_Usd           = 3.0;           // Strategy 3: har trade ka SL, $ per 0.01 lot (lot ke saath badhta)

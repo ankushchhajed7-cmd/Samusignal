@@ -93,6 +93,7 @@
    - Fix: लौटना सिर्फ़ बंद करने पर। दूसरा BUY खुला हो तो main अकेला TP पर बंद नहीं होता और broker TP नहीं लगता।
    - Backtest simulator में ये bug नहीं था, यानी round 17 का (B) = v10.2।
 16. **v10.6** (1 Dec, user "yes"): cycle अब fixed $2 पर नहीं — **net trail**: पक्का + खुले $2 पार → peak से $0.50 नीचे आए तो सब बंद (कम से कम $1.50)। Lock arm **1.2**। Cycle बंद करते समय पहले pending हटें, अधूरा बंद → दोबारा। Main बंद होने पर भी SL −60। Pending safety (tick size, 2× spread, 10 sec cooldown)। Broker S/L में swap। Chart पर "$ band @ भाव" + "SL @ भाव" line + phone push। Backtest gold 5m: $2.06 → $5.37 / cycle। STATE.md में पूरा।
+17. **v10.61** (1 Dec, user): उसी v10.6 file में `Strategy` का default अब **6** — chart पर लगाते ही Strategy 6, सारी S6 settings default, user को कुछ नहीं बदलना (सिर्फ़ `FirebaseAuth` secret, अगर ज़रूरत हो)।
 15. **v10.5** (user "1"): सिर्फ़ सबसे नीचे वाला hedge जिसका lock चालू है, उस पर असली **S/L = +$1 वाला भाव** (phone के Trade tab में दिखे)। ऊपर वालों पर S/L नहीं (क्रम न टूटे)। Broker S/L से बंद हो तो EA slot free करता है (वहीं दोबारा) + push। जोड़ी / तिकड़ी पर S/L नहीं।
 14. **v10.4 = user के असली नियम (27 Nov रात, Final)** — उदाहरण main BUY 0.01 @ 4000:
    - **A. Main:** (1) BUY 0.01 हाथ से, EA खुद नहीं खोलता। (2) SELL न खुला हो → +$2 (4002) पर बंद।
