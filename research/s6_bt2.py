@@ -145,6 +145,7 @@ def run_cycle(bars, start, d, bsl, max_hours, **kw):
     banked = 0.0; pair_id = None; minf = 0.0; used = 0; uid = 0; trip_id = None
     helper = None                                   # user 27 Nov: madad wala BUY 0.01 (main ki disha) - gehrai o
     b2 = None                                       # user 27 Nov shaam: main ke bhaav par lautne par doosra BUY 0.01
+    b2used = False; peaknet = None                  # round 29: b2sl / net trail
     prevD = s
     last_mid = mid0
     t0 = bars[start][0]
@@ -215,9 +216,12 @@ def run_cycle(bars, start, d, bsl, max_hours, **kw):
                 H.sort(key=lambda h: h["o"])                 # deepest last
                 hpl = [D - h["o"] - s for h in H]
                 mainPL = -c["mainlot"] * D
-                if c["b2"] and b2 is None and (H or (c.get("b2any") and used > 0)) and prevD > s and D <= s:
-                    b2 = D
+                had = (not H and used > 0) if c.get("b2nohedge") else (H or (c.get("b2any") and used > 0))
+                if c["b2"] and b2 is None and not b2used and had and prevD > s and D <= s:
+                    b2 = D; b2used = True
                 b2PL = (b2 - D - s) if b2 is not None else 0.0
+                if c.get("b2sl") and b2 is not None and H and b2PL <= -c["b2sl"]:   # round 29 (advice): doosra BUY akela ghate me band
+                    banked += b2PL; b2 = None; b2PL = 0.0
                 # ---- madad wala BUY: +$1 par band (sirf profit), ek samay ek; start par phir har step gehra ----
                 if c["help_start"] is not None:
                     if helper is not None and (helper - D - s) >= c["help_tp"]:
@@ -237,6 +241,11 @@ def run_cycle(bars, start, d, bsl, max_hours, **kw):
                     minnet = banked + tot
                 if c["recdd"] is not None and minnet <= -c["recdd"] and banked + tot >= c["rectgt"]:   # recovery mode
                     return ("REC", banked + tot, minf, dur, used)
+                if c.get("ntrail"):                                     # round 29 (advice): net trail
+                    nt = banked + tot
+                    peaknet = nt if peaknet is None else max(peaknet, nt)
+                    if peaknet >= c["ntrail"][0] and nt <= max(peaknet - c["ntrail"][1], c["ntrail"][2]):
+                        return ("TRAIL", nt, minf, dur, used)
                 if banked + tot >= c["tnet"]:
                     return ("NET6", banked + tot, minf, dur, used)
                 if c.get("be_after") is not None and dur >= c["be_after"] * 3600 and banked + tot >= c.get("be_tgt", 0.0):   # user 27 Nov raat: sideways me der ho to chhota target
@@ -249,6 +258,10 @@ def run_cycle(bars, start, d, bsl, max_hours, **kw):
                         return ("CYC3" if mainPL >= 0 else "BSK5", banked + tot, minf, dur, used)
                     if bsl and tot <= -bsl:
                         return ("BSL", banked + tot, minf, dur, used)
+                if c.get("trim") and banked >= c["trim"] and len(H) >= 2:   # round 29 (advice): pakke profit se ghate wala hedge kaato
+                    wi = min(range(len(H)), key=lambda i: hpl[i])
+                    if hpl[wi] < 0 and -hpl[wi] <= banked * 0.5:
+                        banked += hpl[wi]; w = H.pop(wi); hpl.pop(wi); setR(w, D)
                 # ---- locks (LIFO) ----
                 for h, p in zip(H, hpl):
                     if p > h["peak"]:
@@ -393,11 +406,17 @@ NEW1 = dict(V90, mainlot=1.0, tnet=2.0, tcyc=2.0, tbsk=2.0, ttp=2.0, b2=True)
 E103 = dict(NEW1, keep1=False, nolifo=True, indpair=True, triple=True)
 V104 = dict(NEW1, keep1=False, triple=True, allprofit=0.0, b2any=True)   # user 27 Nov raat: neeche se + jodi + tikdi + naya SELL sirf jab upar wale profit me
 T1 = dict(tnet=1.0, tcyc=1.0, tbsk=1.0, ttp=1.0)        # user 27 Nov raat: TP / basket / cycle (aur net) sab $1
+NOFIX = dict(tnet=999.0, tcyc=999.0, tbsk=999.0, ttp=999.0)
 VARS = [
-    ("v10.5 (abhi: target $2, gap $3)", dict(V104)),
-    ("sirf target $1 (gap $3)", dict(V104, **T1)),
-    ("sirf gap $2 (target $2)", dict(V104, gap=2.0)),
-    ("USER: target $1 + gap $2", dict(V104, gap=2.0, **T1)),
+    ("v10.5 (abhi)", dict(V104)),
+    ("A1 lock arm 1.2 (advice)", dict(V104, arm=1.2)),
+    ("A2 24 ghante baad $0.5 (advice)", dict(V104, be_after=24.0, be_tgt=0.5)),
+    ("A3 doosra BUY sirf jab SELL band (advice)", dict(V104, b2nohedge=True)),
+    ("A4 doosra BUY -$1.5 par akela band (advice)", dict(V104, b2sl=1.5)),
+    ("A5 net trail 2 / 0.5 / min 1.5 (advice)", dict(V104, ntrail=(2.0, 0.5, 1.5), **NOFIX)),
+    ("A6 partial trim pakka $4 (advice)", dict(V104, trim=4.0)),
+    ("U1 doosra BUY nahi + SELL +$0.10 par band (user)", dict(V104, b2=False, arm=0.3, lock=0.1)),
+    ("U2 doosra BUY nahi + SELL +$0.30 par band (user)", dict(V104, b2=False, arm=0.6, lock=0.3)),
 ]
 
 
