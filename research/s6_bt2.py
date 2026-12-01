@@ -409,14 +409,10 @@ T1 = dict(tnet=1.0, tcyc=1.0, tbsk=1.0, ttp=1.0)        # user 27 Nov raat: TP /
 NOFIX = dict(tnet=999.0, tcyc=999.0, tbsk=999.0, ttp=999.0)
 VARS = [
     ("v10.5 (abhi)", dict(V104)),
-    ("A1 lock arm 1.2 (advice)", dict(V104, arm=1.2)),
-    ("A2 24 ghante baad $0.5 (advice)", dict(V104, be_after=24.0, be_tgt=0.5)),
-    ("A3 doosra BUY sirf jab SELL band (advice)", dict(V104, b2nohedge=True)),
-    ("A4 doosra BUY -$1.5 par akela band (advice)", dict(V104, b2sl=1.5)),
-    ("A5 net trail 2 / 0.5 / min 1.5 (advice)", dict(V104, ntrail=(2.0, 0.5, 1.5), **NOFIX)),
-    ("A6 partial trim pakka $4 (advice)", dict(V104, trim=4.0)),
-    ("U1 doosra BUY nahi + SELL +$0.10 par band (user)", dict(V104, b2=False, arm=0.3, lock=0.1)),
-    ("U2 doosra BUY nahi + SELL +$0.30 par band (user)", dict(V104, b2=False, arm=0.6, lock=0.3)),
+    ("trail 2/0.5/1.5", dict(V104, ntrail=(2.0, 0.5, 1.5), **NOFIX)),
+    ("trail 2/0.3/1.5", dict(V104, ntrail=(2.0, 0.3, 1.5), **NOFIX)),
+    ("trail 2/1.0/1.5", dict(V104, ntrail=(2.0, 1.0, 1.5), **NOFIX)),
+    ("arm 1.2 + trail 2/0.5/1.5", dict(V104, arm=1.2, ntrail=(2.0, 0.5, 1.5), **NOFIX)),
 ]
 
 
