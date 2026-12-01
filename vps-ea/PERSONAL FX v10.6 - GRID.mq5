@@ -347,10 +347,15 @@
 //|         (8) S6_DecayHours (0 = band): purana cycle chhote $ par.   |
 //|  v10.61: Strategy ka default ab 6 (hedge ladder) - S6 ki saari   |
 //|         settings default me, user ko kuch badalna nahi.          |
+//|  v10.62: FirebaseAuth paste katna band - (1) space / naya line /  |
+//|         quote / "auth=" khud hat jaate, (2) lamba ho to 4 hisse   |
+//|         FirebaseAuth..4 jud jaate, (3) ya file                    |
+//|         MQL5\Files\pfx_firebase_auth.txt (koi seema nahi), (4)     |
+//|         Experts log me lambai + aakhri 4 akshar (poora kabhi nahi).|
 //+------------------------------------------------------------------+
 #property copyright   "PERSONAL FX"
 #property description "PERSONAL FX v10.6 — Strategy 1 (Grid) / 2 ($3 SL) / 3 (scalp) / 4 (scalp+recovery) / 6 (hedge ladder) + Strategy 5 CANDLE (app Candle page) + OCO + App Bridge"
-#property version     "10.61"
+#property version     "10.62"
 #property strict
 
 #include <Trade\Trade.mqh>
@@ -476,7 +481,10 @@ input ENUM_OCO_MODE OCO_Mode     = OCO_SAME_PAIR; // Buy Limit + Sell Limit: whe
 input group "========== SAMUSIGNAL APP BRIDGE (v5.4) =========="
 input bool   UseAppBridge         = true;   // read orders sent from SamuSignal Chart Analysis
 input string FirebaseURL          = "https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app"; // SamuSignal / FXBridge wala Firebase (default set)
-input string FirebaseAuth         = "";     // only if your Firebase rules need it (same as app)
+input string FirebaseAuth         = "";     // secret (app Settings se Copy). Poora na aaye to baaki FirebaseAuth2/3/4 me, ya file MQL5\Files\pfx_firebase_auth.txt
+input string FirebaseAuth2        = "";     // v10.62: secret ka 2nd hissa (sirf jab 1st me poora na aaye; jod ke ek ho jaata hai)
+input string FirebaseAuth3        = "";     // v10.62: secret ka 3rd hissa
+input string FirebaseAuth4        = "";     // v10.62: secret ka 4th hissa
 input string AppSymbolSuffix      = "";     // empty = auto-find (XAUUSD -> XAUUSDc / XAUUSDm). Or force e.g. "c" or "m"
 input int    AppPollSec           = 3;      // how often Firebase is checked (seconds)
 input int    AppPendingExpiryMin  = 60;     // app pending not filled in this many minutes -> deleted
@@ -537,6 +545,8 @@ double   g_DayStartBalance = 0;
 double   g_DailyPL         = 0;
 int      g_DailyTradeCount = 0;
 bool     g_DailyLimitHit   = false;
+string   g_FbAuth = "";       // v10.62: saaf kiya hua poora secret (input hisse / file)
+string   g_FbAuthSrc = "";    // v10.62: kahan se aaya
 datetime g_LastDayReset    = 0;
 double   g_LotInput        = 0.01;
 string   g_ActiveSymbol    = "";   // symbol manual trades go to; set from panel edit box
@@ -613,6 +623,7 @@ int OnInit()
    Print("PERSONAL FX: screen DPI ",dpi," -> panel scale ",DoubleToString(g_S,2),
          (Panel_Scale>0.0 ? " (manual)" : " (auto)"));
 
+   FbAuthLoad();                                                 // v10.62
    EventSetTimer(1);
    if(ShowPanel) BuildPanel();
 
@@ -625,7 +636,7 @@ int OnInit()
          " | OCO mode: ", OcoModeText(),
          " | App bridge: ", (UseAppBridge && FirebaseURL!="") ? "ON" : "OFF",
          " | App batch OCO: ", AppBatchOCO ? "ON" : "OFF",
-         " | FirebaseAuth: ", (FirebaseAuth!="") ? "set" : "KHAALI");
+         " | FirebaseAuth: ", FbAuthInfo());
    return INIT_SUCCEEDED;
 }
 
@@ -2767,6 +2778,59 @@ void ManageOCOPending()
 //|  MT5: Tools > Options > Expert Advisors > "Allow WebRequest" and  |
 //|  add the Firebase URL (same as FirebaseURL input).                |
 //+------------------------------------------------------------------+
+// v10.62: paste me aaye space / naya line / quote / "auth=" hatao
+string FbClean(string a)
+{
+   string o = "";
+   for(int i=0; i<StringLen(a); i++)
+   {
+      ushort c = StringGetCharacter(a, i);
+      if(c<=32 || c>=127 || c=='"' || c=='\'' || c=='<' || c=='>' || c=='`') continue;
+      o += ShortToString(c);
+   }
+   int k = StringFind(o, "auth=");
+   if(k>=0 && k<=1) o = StringSubstr(o, k+5);
+   return o;
+}
+string FbEnc(string a)          // URL me '+', '/', '=', '&', '#', '%', '?' safe
+{
+   string o = "";
+   for(int i=0; i<StringLen(a); i++)
+   {
+      ushort c = StringGetCharacter(a, i);
+      if(c=='+'||c=='/'||c=='='||c=='&'||c=='#'||c=='%'||c=='?') o += StringFormat("%%%02X", c);
+      else o += ShortToString(c);
+   }
+   return o;
+}
+string FbReadFile(int flag)
+{
+   int h = FileOpen("pfx_firebase_auth.txt", FILE_READ|FILE_TXT|FILE_ANSI|FILE_SHARE_READ|flag);
+   if(h==INVALID_HANDLE) return "";
+   string t = "";
+   while(!FileIsEnding(h)) t += FileReadString(h);
+   FileClose(h);
+   return FbClean(t);
+}
+void FbAuthLoad()
+{
+   g_FbAuth = FbClean(FirebaseAuth+FirebaseAuth2+FirebaseAuth3+FirebaseAuth4);
+   int parts = (FirebaseAuth!="" ? 1 : 0)+(FirebaseAuth2!="" ? 1 : 0)+(FirebaseAuth3!="" ? 1 : 0)+(FirebaseAuth4!="" ? 1 : 0);
+   g_FbAuthSrc = parts>1 ? "inputs ("+IntegerToString(parts)+" hisse)" : "input";
+   if(g_FbAuth=="")
+   {
+      g_FbAuth = FbReadFile(0);              g_FbAuthSrc = "file MQL5\\Files";
+      if(g_FbAuth==""){ g_FbAuth = FbReadFile(FILE_COMMON); g_FbAuthSrc = "file Common\\Files"; }
+   }
+   if(g_FbAuth=="") g_FbAuthSrc = "";
+}
+string FbAuthInfo()             // poora secret kabhi print nahi - sirf lambai + aakhri 4
+{
+   int n = StringLen(g_FbAuth);
+   if(n==0) return "KHAALI";
+   return "set ("+IntegerToString(n)+" akshar, aakhri 4: ..."+StringSubstr(g_FbAuth, (n>4 ? n-4 : 0))+", "+g_FbAuthSrc+")";
+}
+
 string AppBase()
 {
    string u = FirebaseURL;
@@ -2780,7 +2844,7 @@ string AppBase()
 string AppUrl(string path)
 {
    string u = AppBase()+"/personalfx/"+path+".json";
-   if(FirebaseAuth!="") u += "?auth="+FirebaseAuth;
+   if(g_FbAuth!="") u += "?auth="+FbEnc(g_FbAuth);
    return u;
 }
 
@@ -3345,7 +3409,7 @@ void PollAppOrders()
          if((code==401 || code==403) && !g_AppAuthWarned)
          {
             g_AppAuthWarned = true;
-            Alert("PERSONAL FX: Firebase rules band hain (", code, "). EA input 'FirebaseAuth' me wahi secret daalo jo SamuSignal Settings / FXBridgeEA me hai.");
+            Alert("PERSONAL FX: Firebase rules band hain (", code, "). EA ka FirebaseAuth: ", FbAuthInfo(), " - SamuSignal Settings me 'Dikhao' karke lambai + aakhri 4 akshar milao. Kata ho to baaki hissa FirebaseAuth2 me daalo, ya file MQL5\\Files\\pfx_firebase_auth.txt me poora paste karo.");
          }
       }
       return;
