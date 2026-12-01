@@ -39,7 +39,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 | Cheez | Version | File |
 |---|---|---|
 | SamuSignal app (PWA) | **10.11.1** (🎯 BUY ya SELL? page, 7 agent; SAMUSIGNAL AI v1.41.1 me bhi + paper trade) | `index.html`, `sw.js` |
-| PERSONAL FX EA | **10.6** (#property 10.62; 1 Dec 2026: v10.5 + NET TRAIL $2/0.5/min 1.5, lock arm 1.2, cycle band safety, target bhaav line + push; 10.61 = Strategy default 6, S6 ki saari settings default; v9.0 backup) | `vps-ea/PERSONAL FX v10.6 - GRID.mq5` (backup `PERSONAL FX v9.0 - GRID.mq5`) |
+| PERSONAL FX EA | **10.7** (1 Dec 2026: = v10.6 niyam + Strategy default 6 + FirebaseAuth paste fix (4 hisse / file); v10.6 pichhla, v9.0 backup) | `vps-ea/PERSONAL FX v10.7 - GRID.mq5` (pichhla `PERSONAL FX v10.6 - GRID.mq5`, backup `PERSONAL FX v9.0 - GRID.mq5`) |
 | SamuSignal Data Feed (broker candles + live -> Firebase `/feed`; SAMUSIGNAL AI Scan / Candle page; koi trade nahi) | **1.01** | `vps-ea/SamuSignal Data Feed v1.01.mq5` |
 | Tithi Gold EA | **2.06** | `vps-ea/Tithi Gold v2.06.mq5` |
 | BTC EA (Buster clone) | **1.18** | `vps-ea/BTC EA v1.18.mq5` |
@@ -296,6 +296,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 ## PERSONAL FX v10.6 — net trail + safety (1 Dec 2026, user "yes")
 
 - **10.61 (1 Dec, user):** `Strategy` input ka default ab `STRAT_6_HEDGE` — chart par lagate hi Strategy 6, S6 ki saari settings pehle se default (TP 2, gap 3, lot 0.01, lock 1 / arm 1.2, net trail 2/0.5/1.5, SL 60, second BUY on). User ko sirf `FirebaseAuth` (secret) daalna ho to daale. File naam wahi `v10.6`.
+- **v10.7 (1 Dec, user):** 10.61 + 10.62 ko naya naam `PERSONAL FX v10.7 - GRID.mq5` (#property 10.70). Trading niyam v10.6 jaise. **Agla version: v10.8.**
 - **10.62 (1 Dec, user: FirebaseAuth paste kat jaata tha):** secret ab saaf hota hai (space / naya line / quote / "auth=" khud hat jaate), lamba ho to 4 inputs `FirebaseAuth`..`FirebaseAuth4` jud ke ek, ya file `MQL5\Files\pfx_firebase_auth.txt` (ya Common\Files) — input khaali ho to file se. URL me `+ / = & # % ?` encode. Experts log + 401/403 Alert me sirf lambai + aakhri 4 akshar (poora secret kabhi nahi) — app Settings "Dikhao" se milao.
 - User ne bahar ki advice list di; maine code + backtest se jaancha (round 29-30, research/s6_bt2.py). Jo sahi nikla wahi:
 - (1) NET TRAIL (`S6_UseNetTrail` true, `S6_NetTrailStart` 2, `S6_NetTrailGap` 0.5, `S6_NetTrailMin` 1.5): pakka + khule $2 paar -> peak GV `PFX6PK_<main>`; net <= max(peak − 0.5, 1.5) -> sab band. Trail ON par fixed net / cycle TP / basket TP / main TP / main + doosra TP band (sirf Basket SL). Backtest gold 5m: $2.06 -> $5.37 / cycle, $/ghanta 2.49 -> 6.13, SL 0 (gap 0.3 / 0.5 / 1.0 sab achhe, noise me bhi).
