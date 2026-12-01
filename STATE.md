@@ -39,7 +39,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 | Cheez | Version | File |
 |---|---|---|
 | SamuSignal app (PWA) | **10.11.1** (🎯 BUY ya SELL? page, 7 agent; SAMUSIGNAL AI v1.41.1 me bhi + paper trade) | `index.html`, `sw.js` |
-| PERSONAL FX EA | **10.5** (27 Nov raat: v10.4 niyam + baari wale hedge par S/L = +$1 bhaav, phone par dikhe; v9.0 backup) | `vps-ea/PERSONAL FX v10.5 - GRID.mq5` (backup `PERSONAL FX v9.0 - GRID.mq5`) |
+| PERSONAL FX EA | **10.6** (1 Dec 2026: v10.5 + NET TRAIL $2/0.5/min 1.5, lock arm 1.2, cycle band safety, target bhaav line + push; v9.0 backup) | `vps-ea/PERSONAL FX v10.6 - GRID.mq5` (backup `PERSONAL FX v9.0 - GRID.mq5`) |
 | SamuSignal Data Feed (broker candles + live -> Firebase `/feed`; SAMUSIGNAL AI Scan / Candle page; koi trade nahi) | **1.01** | `vps-ea/SamuSignal Data Feed v1.01.mq5` |
 | Tithi Gold EA | **2.06** | `vps-ea/Tithi Gold v2.06.mq5` |
 | BTC EA (Buster clone) | **1.18** | `vps-ea/BTC EA v1.18.mq5` |
@@ -292,6 +292,18 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Bug (user: Candle page 4 min se same, BTCUSD Shanivar): v1.0 nayi band candle sirf pehle symbol (EURUSD) ke `iTime(...,1)` se pehchanta tha. Weekend pe EURUSD band -> 1min bars sirf `ResendMin` (5 min) me ek baar.
 - Fix: har TF ke liye saare symbols ki aakhri band candle ka sabse naya time — koi bhi pair (jaise BTC) nayi candle band kare to turant (1.5 sec ruk kar) bhejo. Baaki sab v1.0 jaisa; meta ver "1.01".
 - VPS: chart par v1.0 hata kar v1.01 lagana (inputs wahi). Compile yahan nahi hota — VPS Helper card dekhna.
+
+## PERSONAL FX v10.6 — net trail + safety (1 Dec 2026, user "yes")
+- User ne bahar ki advice list di; maine code + backtest se jaancha (round 29-30, research/s6_bt2.py). Jo sahi nikla wahi:
+- (1) NET TRAIL (`S6_UseNetTrail` true, `S6_NetTrailStart` 2, `S6_NetTrailGap` 0.5, `S6_NetTrailMin` 1.5): pakka + khule $2 paar -> peak GV `PFX6PK_<main>`; net <= max(peak − 0.5, 1.5) -> sab band. Trail ON par fixed net / cycle TP / basket TP / main TP / main + doosra TP band (sirf Basket SL). Backtest gold 5m: $2.06 -> $5.37 / cycle, $/ghanta 2.49 -> 6.13, SL 0 (gap 0.3 / 0.5 / 1.0 sab achhe, noise me bhi).
+- (2) `S6_LockArmUsd` 2.0 -> 1.2 (trail ke saath gold 1m $8.32/ghanta, BTC SL aadhe).
+- (3) S6CloseCycle: PEHLE pending hatao, phir hedge / main / doosra; adhura -> GV `PFX6C_<magic>_<sym>`, agle second dobara (10 min tak), ADHURA ginti sahi.
+- (4) Main band par hedge / doosra khule -> Basket SL −$60 bhi.
+- (5) Pending: candidate bhaav tick size par, lagate waqt taaza tick, doori max(stops, 2 × spread), fail par level ka 10 sec cooldown (GV `PFX6F<n>_…`).
+- (6) Broker S/L (v10.5) me swap gina (band par pakka +$1).
+- (7) `S6_ShowTarget`: chart (isi symbol) par hari line "S6 band +$2 / TRAIL lock $x @ bhaav" + laal "Basket SL @ bhaav"; slope = k × net lot; bhaav $1 (0.01) khiske + 60 sec -> push "S6 TARGET …".
+- (8) `S6_DecayHours` (0 = band) / `S6_DecayNetUsd` 0.5.
+- NAHI kiya (backtest kharab): doosra BUY sirf SELL band hone par (30 atke), doosra BUY −$1.5 par kaatna, partial trim (SL 5), news / spread par hedge rokna (main bina suraksha), user ka "doosra BUY nahi + SELL $0.10-0.30" ($/ghanta aadha, cycle atke).
 
 ## PERSONAL FX v10.5 — phone par lock dikhe: baari wale hedge par S/L (27 Nov 2026 raat, user "1")
 - User: "profit lock kahan se chalu hua, kaun sa kat raha — MT5 (phone ke Trade tab) par dikhe". Phone par EA ka panel / line nahi dikhti, sirf S/L, T/P, comment.
