@@ -1,5 +1,6 @@
 /* ============================================================
    SamuSignal — service worker
+   v10.12.0 — 🥇 GOLD page: SAMU GOLD KILLER Command app (gold-killer/) isi app me — neeche patti me GOLD + Signals pe button. gold-killer/ ko ye SW nahi chhoota (uska apna SW)
    v10.9.2 — ✍️ khud order chart: pair badalne pe scale reset (BTC khaali chart fix) + ⤢ Theek karo
    v10.9.1 — AUTO ANALYZE: candle MT5 feed se aaye to '📡 MT5, credit nahi' (pehle hamesha '1 credit' likha aata tha)
    v10.9.0 — Chart page: '✍️ Chart pe khud order' — LIMIT / STOP ki jagah chart pe tap (galat jagah = line nahi), MARKET bhi; baaki PERSONAL FX ke niyam
@@ -112,7 +113,7 @@
    wahan CACHE_TAG bhi 'samusignal-v' + VERSION hi banta hai.
    ============================================================ */
 
-const VERSION = '10.11.1';
+const VERSION = '10.12.0';
 const CACHE   = 'samusignal-v' + VERSION.replace(/\./g, '-');   /* samusignal-v9-9-2 */
 
 /* App shell — inke bina app offline nahi chalega */
@@ -155,7 +156,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     for(const k of await caches.keys()){
-      if(k !== CACHE) await caches.delete(k);
+      /* v10.12.0: sirf apne purane cache — GOLD KILLER (sgkc-*) ka cache nahi */
+      if(k !== CACHE && k.startsWith('samusignal-')) await caches.delete(k);
     }
     if(self.registration.navigationPreload){
       try{ await self.registration.navigationPreload.enable() }catch(err){}
@@ -185,6 +187,9 @@ self.addEventListener('fetch', e => {
   if(req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  /* v10.12.0: GOLD KILLER page (gold-killer/) apna SW / network khud sambhalta hai */
+  if(url.origin === self.location.origin && url.pathname.includes('/gold-killer/')) return;
 
   /* API / live data — seedha network, cache bilkul nahi */
   if(NO_CACHE.some(h => url.hostname.endsWith(h))) return;
