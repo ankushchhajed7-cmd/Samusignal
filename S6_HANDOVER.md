@@ -1,11 +1,11 @@
-# PERSONAL FX — Strategy 6 (Hedge Ladder): पूरा हाल — **अभी का EA v10.7** (1 Dec 2026)
+# PERSONAL FX — Strategy 6 (Hedge Ladder): पूरा हाल — **अभी का EA v10.8** (2 Dec 2026)
 
 नए Claude session / account के लिए handover। पहले ये file पढ़ो, फिर `STATE.md` (repo का पूरा इतिहास)।
 
 > **27 Nov शाम:** user ने कहा "v9.0 तक का सब रखो, उसके बाद के सारे बदलाव हटाओ"। v9.1 / v9.2 / v9.3 हटाए गए।
 > **27 Nov रात:** user का नया प्लान backtest (round 17) के बाद **Final** → **EA v10.1** बना।
 > नाम 10.1 क्यों: पुरानी v9.1 file पहले VPS पर जा चुकी हो सकती है। उसी नाम से नई file भेजें तो गड़बड़ होती, इसलिए 10.1 से नई गिनती।
-> **27 Nov रात:** v10.1 में bug मिला → **v10.2** (नीचे 3.11)। फिर SELL अटकने की वजह मिली → **v10.3** (नीचे 3.13)। फिर user ने पूरे नियम दोबारा बताए → **v10.4** (नीचे 3.14, यही असली नियम)। **v10.5** = वही नियम + बारी वाले hedge पर S/L (phone पर दिखे)। **v10.6** (1 Dec) = + net trail, lock arm 1.2, safety fixes, target भाव line। **v10.7** (1 Dec) = v10.6 + Strategy default 6 + FirebaseAuth paste fix। **अगला version: v10.8**।
+> **27 Nov रात:** v10.1 में bug मिला → **v10.2** (नीचे 3.11)। फिर SELL अटकने की वजह मिली → **v10.3** (नीचे 3.13)। फिर user ने पूरे नियम दोबारा बताए → **v10.4** (नीचे 3.14, यही असली नियम)। **v10.5** = वही नियम + बारी वाले hedge पर S/L (phone पर दिखे)। **v10.6** (1 Dec) = + net trail, lock arm 1.2, safety fixes, target भाव line। **v10.7** (1 Dec) = v10.6 + Strategy default 6 + FirebaseAuth paste fix। **v10.8** (2 Dec) = + उसी pair का हाथ का extra trade cycle के हिसाब में। **अगला version: v10.9**।
 
 ---
 
@@ -29,7 +29,7 @@
 ## 2. Repos और files
 | चीज़ | जगह |
 |---|---|
-| **EA (अभी का, आखिरी)** | `Samusignal/vps-ea/PERSONAL FX v10.7 - GRID.mq5` (= v10.6 नियम + default 6 + Firebase fix) (v10.4 नियम — नीचे 3.14 — + S/L + net trail — 3.16) |
+| **EA (अभी का, आखिरी)** | `Samusignal/vps-ea/PERSONAL FX v10.8 - GRID.mq5` (= v10.6 नियम + default 6 + Firebase fix + हाथ का extra trade हिसाब में) (v10.4 नियम — नीचे 3.14 — + S/L + net trail — 3.16) |
 | EA पिछला (backup, पुराने नियम) | `Samusignal/vps-ea/PERSONAL FX v9.0 - GRID.mq5` |
 | नए प्लान की बातचीत + backtest table | `Samusignal/S6_NEW_PLAN.md` |
 | इतिहास / हर version का कारण | `Samusignal/STATE.md` |
@@ -96,6 +96,7 @@
 17. **v10.61** (1 Dec, user): उसी v10.6 file में `Strategy` का default अब **6** — chart पर लगाते ही Strategy 6, सारी S6 settings default, user को कुछ नहीं बदलना (सिर्फ़ `FirebaseAuth` secret, अगर ज़रूरत हो)।
 18. **v10.62** (1 Dec, user): FirebaseAuth paste कटता था → अब 4 हिस्से (`FirebaseAuth`..`FirebaseAuth4`) जुड़ते हैं, या file `MQL5\Files\pfx_firebase_auth.txt` (कोई सीमा नहीं); space/नई line/quote अपने आप हटते हैं; Experts log में लंबाई + आखिरी 4 अक्षर।
 19. **v10.7** (1 Dec, user): 10.61 + 10.62 का नया नाम `PERSONAL FX v10.7 - GRID.mq5`। Trading नियम वही।
+20. **v10.8** (2 Dec, user "Final"): उसी pair पर main के बाद लिया हाथ का extra trade अब cycle में — उसका P/L net / trail / Cycle / Basket TP में, अलग $2 TP नहीं, cycle के साथ बंद, हाथ से बंद किया तो "पक्का" में, Basket SL −$60 में भी, target line में उसका lot। Hedge सिर्फ़ main से। Extra न हो तो v10.7 जैसा।
 15. **v10.5** (user "1"): सिर्फ़ सबसे नीचे वाला hedge जिसका lock चालू है, उस पर असली **S/L = +$1 वाला भाव** (phone के Trade tab में दिखे)। ऊपर वालों पर S/L नहीं (क्रम न टूटे)। Broker S/L से बंद हो तो EA slot free करता है (वहीं दोबारा) + push। जोड़ी / तिकड़ी पर S/L नहीं।
 14. **v10.4 = user के असली नियम (27 Nov रात, Final)** — उदाहरण main BUY 0.01 @ 4000:
    - **A. Main:** (1) BUY 0.01 हाथ से, EA खुद नहीं खोलता। (2) SELL न खुला हो → +$2 (4002) पर बंद।
@@ -212,7 +213,7 @@ Backtest (research) में ये भी कमज़ोर निकले:
 6. अपना नया version भी GitHub से खुद ले लेता है।
 
 **नया EA version VPS पर भेजने का तरीका (हर बार):**
-1. नई file `vps-ea/PERSONAL FX v10.x - GRID.mq5` (अगला: v10.7) repo में commit → PR → **main में merge**।
+1. नई file `vps-ea/PERSONAL FX v10.x - GRID.mq5` (अगला: v10.9) repo में commit → PR → **main में merge**।
 2. ~2 min में Helper उसे हर terminal के `MQL5\Experts` में डालकर compile कर देगा।
 3. **Chart पर लगाना user का काम है।** Helper कभी trade नहीं करता, chart पर EA नहीं लगाता या हटाता, MT5 restart नहीं करता।
    - MT5 में Navigator → Expert Advisors → नया version chart पर लगाओ (inputs जाँचकर)।
