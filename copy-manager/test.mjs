@@ -118,3 +118,12 @@ test('servers.dat: us MT5 se jisme server ka data hai', () => {
   assert.equal(r.known, true); assert.ok(r.f.includes('B'.repeat(32)));
   assert.equal(M.findServersDat('Nahi-Hai', root).known, false);
 });
+
+test('logDiag + slave chart symbol master se', () => {
+  assert.equal(R.logDiag(["'414627008': authorization on Exness-MT5Trial6 failed (Invalid account)"], 'S').why, 'AUTH');
+  assert.match(R.logDiag(['authorization failed'], 'S').txt, /MAIN/);
+  assert.equal(R.logDiag(["'1': no connection to Exness-MT5Trial6"], 'S').why, 'NOCONN');
+  assert.equal(R.logDiag(['nothing here'], 'S'), null);
+  const w = R.desired({'1': {login: '1', role: 'M', server: 's', enc: 'e', chartSym: 'XAUUSDm'}, '2': {login: '2', role: 'S', server: 's', enc: 'e', master: '1'}});
+  assert.equal(R.chartSymOf(w['2']), 'XAUUSDm');
+});
