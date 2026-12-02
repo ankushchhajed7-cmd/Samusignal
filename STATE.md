@@ -2,6 +2,24 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS Helper v1.08 + COPY MANAGER v1.01 — ek hi VPS chale + Helper se deploy (2 Dec 2026)
+- User: "merge kar dena aur VPS Helper pe bhej dena"; pehle PURANE VPS pe jaanch, sahi chale to naya VPS.
+- Khatra: Helper har VPS pe manager rakhe to do VPS ek hi account ka MT5 chala ke trade DO BAAR copy kar sakte the. Isliye Copy Manager v1.01: report `/copy2/vpsl/<chaabi>`, app `/copy2/pin` = chuna hua VPS ki chaabi; sirf wahi VPS terminal chalata hai, baaki chup + apne terminal band (Firebase na mile to kuch nahi badalta). Naya VPS chunne par purana khud band.
+- VPS Helper v1.08: `Deploy-CopyManager` — har naye commit par `C:\SamuCopy2` me manager.mjs + rules.mjs (marker jaanch), pehli baar Node (SamuScanner se copy / download), config.json (SamuScanner ki fbUrl / fbAuth), Task "SamuCopyManager", chalu; manager chalu ho to `restart.flag`. Fail ho to agle run me dobara (`state['cm']`).
+- SAMUSIGNAL AI copy page v1.1.0: chalu VPS ki list, "यही मेरा VPS" -> `/copy2/pin`.
+- PowerShell (helper) yahan chala ke nahi jaancha ja saka (pwsh nahi) — VPS pe helper.log dekhna.
+
+## COPY MANAGER v1.00 (VPS) + Reader v1.03 + Executor v1.07 — SAMUSIGNAL AI ka naya 🔁 COPY page (2 Dec 2026)
+- User: "VPS pe mere 2 account (10 / 11) hamesha lage rahenge; app ke COPY tab me koi bhi MASTER (14) aur uske neeche kai SLAVE (15, 16...) lagau to copy ho jaye, VPS pe kuch na badlu". MT5 ka niyam: jis account ka trade padhna / lagana hai wo kisi terminal me login hona chahiye -> faisla (user ne option 1 chuna): VPS pe Copy Manager har account ke liye ALAG portable MT5 khud banata hai. 10 / 11 wale MT5 ko kabhi nahi chhoota. Naya VPS (RAM kaafi).
+- Faisla: naya system SAMUSIGNAL-AI repo me alag (`copy.html`); purana Samusignal COPY tab (Reader v1.02 / Executor v1.06 / Bridge, `/copytrade/*`) waise hi chalta rahe.
+- `copy-manager/manager.mjs` + `rules.mjs` (Node, `C:\SamuCopy2`, Task Scheduler "SamuCopyManager" har 1 min jaanch, lock se ek hi chalta): Firebase `/copy2/acc/<login>` padhta -> har account `C:\SamuCopy2\t\<login>` (installed MT5 ki copy) `terminal64.exe /portable /config:samu_start.ini` (Login / Password / Server + [StartUp] EA + `samucopy2.set`). MASTER = Reader v1.03 (`InpFolder=SamuCopy2\m_<login>`), SLAVE = Executor v1.07 (`InpFolder=SamuCopy2\s_<login>`, `InpMasterDir=SamuCopy2`). Slave settings -> `Common\Files\SamuCopy2\s_<login>\config.json` (Bridge wala format + `srcLogin` = master). Status -> `/copy2/st/<login>`, VPS report -> `/copy2/vps` (har 15 sec).
+- Password: VPS RSA-2048 chaabi (`key.pem`), public JWK `/copy2/vps/pub`; app RSA-OAEP-SHA256 se taala. App chaabi ki pehchaan (fingerprint) pin karta hai. Password wali ini 90 sec baad mitti.
+- EA: manager GitHub `copytrade-ea` se mq5 le ke installed MT5 ki MetaEditor se compile -> har terminal ke `MQL5\Experts\SamuCopy2`.
+- Suraksha: Firebase na mile to koi terminal band nahi. Sirf app se hatane par terminal band + folder saaf. Slave hatane se khule copied trade broker pe rehte (app pehle "सब बंद" deta).
+- Reader v1.03 / Executor v1.07: sirf naye inputs (default = pehle jaisa). Executor login 0 ho (terminal abhi connect) to login aane tak rukta.
+- Tests: `node --test copy-manager/test.mjs` (nakli Firebase + nakli MT5) 5 pass. MQL5 compile + asli MT5 /portable start yahan jaancha NAHI ja saka — VPS pe pehli baar dekhna.
+- Install: `copy-manager/install.ps1` (main branch se download karta hai — merge ke baad).
+
 ## SAMU GOLD KILLER v1.11 — news time me trade nahi, START par bhi (2 Dec 2026)
 - User: "high news time me START dabaya to bhi trade nahi — 30 min pehle aur 30 min baad". Jaanch: v1.07 StartOverride se START par news ki rok hat gayi thi.
 - `vps-ea/SAMU GOLD KILLER v1.11.mq5`: `NewsStartBlock()` — news ±30 min me app / chart START mana ("Ignored: NEWS TIME"); START chalu ho tab bhi naya pending nahi (`newsStop = newsBlock`); banner "NEWS TIME" laal; SafeNewsMin 30. StartOverride ab sirf Shaant check hatata hai.
