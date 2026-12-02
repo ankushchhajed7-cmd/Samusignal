@@ -2,6 +2,9 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## COPY MANAGER v1.03 — disk suraksha (2 Dec 2026)
+- v1.02 ke baad EA compile ho gaye, par master ka MT5 copy karte waqt `ENOSPC` — purane VPS ki C: me sirf 143 MB khaali (49.4 GB). Ab: C: par 3 GB se kam ho to naya MT5 nahi (saaf sandesh), sirf zaroori files copy (MQL5 / logs / Bases / Tester / Sounds / Help / metaeditor / metatester / uninstall nahi), `samu.copied` nishaan — adhoori copy turant mit jaati, agli baar shuru se. Report me `disk` GB.
+
 ## COPY MANAGER v1.02 — compile fix (2 Dec 2026)
 - Purane VPS pe pehli jaanch: app me "Compile ERROR SamuSignal CopyTrade Executor v1.07: ex5 nahi bani". Kaaran: EA ke naam me space — Node execFile `/compile:<path with space>` MetaEditor tak sahi nahi jaata. Ab compile `MQL5\Experts\SamuCopy2\SamuCopyReader.mq5 / SamuCopyExecutor.mq5` (bina space) -> ex5 asli naam se `C:\SamuCopy2\ea` + har terminal.
 - SamuScanner config.json haath se likhi adhoori JSON (gKey bina quote) thi -> installer / manager fbAuth nahi utha paaye (HTTP 401). Ab regex se padhta. User ne haath se `C:\SamuCopy2\config.json` me fbAuth daala, chaabi 0939-C052-45C3-E1D6, app me VPS chuna, master 434151546 (Exness-MT5Trial7, Gold Killer demo) joda.
