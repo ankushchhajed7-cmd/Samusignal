@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU GOLD KILLER v1.10 — SAFE EXIT (2 Dec 2026)
+- User: "START ke beech achanak news / badi movement aaye to ring RED ho aur jo thoda profit ho wo lekar band, loss me nahi".
+- `vps-ea/SAMU GOLD KILLER v1.10.mq5`: `SafeCheck()` (har tick + har sec, sirf START chalu ho tab): badi USD news `SafeNewsMin` 15 min me (ya abhi aayi) / 5 min range >= `SafeMove5` $6 / 15 min ek disha >= `SafeTrend15` $8 (START se pehle ka move nahi) / kisi side ka level >= `SafeLevel` 6 → START band (Disarm), khali side ka pending hata. `NetClose()`: START band ke baad BUY+SELL kul profit >= EndCloseUSD ($1) → sab band; ek side $1+ wala purana niyam bhi. Loss me khud kabhi band nahi (deep bounce L8 / $4000 hard pehle jaisa). Banner "SAFE EXIT" laal, status.json `safe`.
+- App SAMU-GOLD-KILLER-COMMAND v1.3.0 (PR #7): ring START nahi = market mood, START = countdown GREEN, SAFE EXIT = RED; ANALYSIS ~7 sec jaanch; STOP = "PROFIT ME BAND KARO".
+- Chart par v1.09 hata ke v1.10 lagana manual.
+
 ## SAMU GOLD KILLER v1.09 — TP poore = cycle khatam (2 Dec 2026)
 - User: "30 min + 1 TP: 30 min tak hi cycle chale, 1 TP (10 min me bhi) aaye to band; 30 min ke baad thoda bhi profit dikhe to band; 2 TP chuna to 2 TP".
 - `vps-ea/SAMU GOLD KILLER v1.09.mq5`: naya `CountTP()` — basket TP ($30) ya DEEP TP ($15) par is START ka TP ginta, max TP poore hote hi turant `Disarm` (pehle window ke aakhir tak armed rehta tha). Band hote hi doosri side ki khuli basket EndCloseUSD ($1+) par band, nayi basket nahi. Window khatam par pehle jaisa.
@@ -67,7 +73,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 | Gold_Sl_Tp (bahar ka gold EA, sirf .ex5 — "Alox Software" v1.03; VPS Helper seedha copy karta hai) | 1.03 | `vps-ea/Gold_Sl_Tp.ex5` |
 | Btc_V1_Licence (bahar ka BTC EA, sirf .ex5 — "Telegram-@SuccessZonee / www.Btcv1.in"; VPS Helper seedha copy karta hai) | — | `vps-ea/Btc_V1_Licence_420841723.ex5` |
 | EMA20 M5 SCALPING (Tanisha Garg video: green EMA20 ke upar close -> agli 2 me red EMA ke upar -> red high pe BUY STOP; SELL ulta; saare forex pair ek chart se; 0.01 lot; hard SL + EMA close exit; v1.01: virtual stop (BID break), trailing SL, session 07-24) | **1.01** | `vps-ea/EMA20 M5 SCALPING v1.01.mq5` |
-| SAMU GOLD KILLER (app se START, JODO CODE, START = trade lagega, sirf naye command se, TP poore = cycle khatam, demo 1546) | **1.09** | `vps-ea/SAMU GOLD KILLER v1.09.mq5` |
+| SAMU GOLD KILLER (app se START, JODO CODE, START = trade lagega, sirf naye command se, TP poore = cycle khatam, SAFE EXIT, demo 1546) | **1.10** | `vps-ea/SAMU GOLD KILLER v1.10.mq5` |
 | SAMU Universal EA (SAMU-BACKTEST-LAB repo: strategy JSON `MQL5\Files\step-basket.json` padhta hai, na mile to built-in Step Basket; Supertrend M15 pehla trade + $5 step grid, lot table, preset A/B/C, daily +1% / −5%, 07:00 IST reset; Gold Luxe dashboard + PAUSE / CLOSE ALL; v1.01: purane account pe safe — Own P/L mode ($1000 allocated), margin guard 300%, magic clash check; v1.02: dashboard laptop DPI pe theek + sirf EA ka P/L; v1.03: **default PAPER mode** (koi asli order nahi, InpLiveTrading=false); trade log CSV; chart XAUUSDm **M1**; v1.04: Friday stop + news filter; strategy JSON `vps-files/step-basket.json` = Step Basket $10 FINAL) | **1.04** | `vps-ea/SAMU Universal EA v1.04.mq5`, `vps-files/step-basket.json` |
 | VPS Helper (GitHub main -> VPS, .mq5 compile + .ex5 copy; v1.04: VPS scanner ki khaali / adhoori file khud theek; v1.05: Watcher token heal; v1.06: `vps-files/*.json` -> har terminal ka `MQL5\Files`; v1.07: naya `vps-scanner/scanner.mjs` turant VPS par + engine taaza) | **1.07** | `vps-helper/SamuVpsHelper.ps1` |
 | Kavach test | 256 test (26 pair test PASS; 14 purane FAIL v10.3.0 se chale aa rahe — neeche dekho) | `kavach.js` |
