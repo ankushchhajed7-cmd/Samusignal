@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.02   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.03   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -44,6 +44,12 @@
           se, phir ex5 asli naam se. SamuScanner ki config (adhoori JSON) se bhi
           fbAuth padhta hai. Firebase error log 1 min me ek baar.
 
+   v1.03: DISK SURAKSHA — purane VPS ki C: bhar gayi (copy ke beech ENOSPC).
+          Ab naya MT5 tabhi banta hai jab C: par kam se kam 3 GB khaali ho;
+          sirf zaroori files copy (MetaEditor / Tester / Sounds / MQL5 nahi);
+          copy poori hone ka nishaan (samu.copied) — adhoori copy mit jaati hai
+          aur agli baar shuru se.
+
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
    ================================================================== */
@@ -55,7 +61,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.02';
+export const VER = '1.03';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';
@@ -243,15 +249,31 @@ function placeEAs(dir){
 }
 const u16 = s => Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(s.replace(/\r?\n/g, '\r\n'), 'utf16le')]);
 
+/* C: (BASE wali drive) par kitni jagah khaali (GB); pata na chale to Infinity */
+export function freeGB(p = BASE){
+  try{ const st = fs.statfsSync(path.parse(path.resolve(p)).root); return st.bavail * st.bsize / 1073741824 }catch(e){ return Infinity }
+}
+export const MIN_FREE_GB = +(process.env.SAMUCOPY_MIN_GB || 3);
+const SKIP_COPY = /^[\\/]?(MQL5|logs|Bases|Tester|Sounds|Help|metaeditor64\.exe|metatester64\.exe|uninstall\.exe)([\\/]|$)/i;
 function prepare(a){
   const dir = termDir(a.login);
-  if(!fs.existsSync(path.join(dir, 'terminal64.exe'))){
+  const done = path.join(dir, 'samu.copied');
+  if(!fs.existsSync(done)){
     const inst = FAKE ? 'fake' : findMt5();
     if(!inst) throw new Error('MT5 install nahi mila');
-    log('Naya terminal ban raha hai: ' + a.login + ' (' + inst + ' ki copy)');
+    const fg = freeGB();
+    if(fg < MIN_FREE_GB) throw new Error('C: par jagah kam (' + fg.toFixed(1) + ' GB khaali) — naye MT5 ke liye ' + MIN_FREE_GB + ' GB chahiye. Pehle jagah khaali karo.');
+    try{ fs.rmSync(dir, {recursive: true, force: true}) }catch(e){}           // adhoori purani copy
+    log('Naya terminal ban raha hai: ' + a.login + ' (' + inst + ' ki copy, C: khaali ' + fg.toFixed(1) + ' GB)');
     fs.mkdirSync(dir, {recursive: true});
-    if(!FAKE) fs.cpSync(inst, dir, {recursive: true, filter: s => !/[\\/](MQL5|logs|Bases|Tester)$/i.test(s.slice(inst.length))});
-    else fs.writeFileSync(path.join(dir, 'terminal64.exe'), 'fake');
+    try{
+      if(!FAKE) fs.cpSync(inst, dir, {recursive: true, filter: s => !SKIP_COPY.test(s.slice(inst.length))});
+      else fs.writeFileSync(path.join(dir, 'terminal64.exe'), 'fake');
+      fs.writeFileSync(done, String(Date.now()));
+    }catch(e){
+      try{ fs.rmSync(dir, {recursive: true, force: true}) }catch(x){}       // adhoori copy jagah na ghere
+      throw e;
+    }
   }
   placeEAs(dir);
   fs.mkdirSync(path.join(dir, 'MQL5', 'Presets'), {recursive: true});
@@ -325,6 +347,7 @@ function adopt(){
   for(const d of ds){
     if(!d.isDirectory() || !/^\d+$/.test(d.name)) continue;
     let m = {}; try{ m = JSON.parse(fs.readFileSync(path.join(P.t, d.name, 'samu.json'), 'utf8')) }catch(e){}
+    try{ if(m.sig && !fs.existsSync(path.join(P.t, d.name, 'samu.copied')) && fs.existsSync(path.join(P.t, d.name, 'MQL5'))) fs.writeFileSync(path.join(P.t, d.name, 'samu.copied'), 'old') }catch(e){}
     T.set(d.name, {login: d.name, role: m.role || 'S', sig: m.sig || '', dir: termDir(d.name), pid: 0, startAt: 0, tries: 0, lastTry: 0, msg: '', iniAt: 0, zeroSince: 0});
   }
 }
@@ -370,7 +393,8 @@ export async function tick(){
       if(t.lastTry && Date.now() - t.lastTry < wait) continue;
       t.lastTry = Date.now(); t.tries++;
       try{ t.role = a.role; t.sig = sg; launch(a, t); t.msg = t.tries > 1 ? 'dobara start (' + t.tries + ')' : '' }
-      catch(e){ t.msg = /decrypt|oaep/i.test(e.message) ? 'Password khul nahi raha — app me password dobara daalo (VPS ki chaabi badli?)' : 'Start nahi hua: ' + e.message; log(login + ': ' + t.msg) }
+      catch(e){ t.msg = /decrypt|oaep/i.test(e.message) ? 'Password khul nahi raha — app me password dobara daalo (VPS ki chaabi badli?)'
+        : /ENOSPC/i.test(e.message) ? 'C: drive bhar gayi — VPS par jagah khaali karo (adhoori copy mita di)' : 'Start nahi hua: ' + e.message; log(login + ': ' + t.msg) }
     }
     // 4) slave config
     for(const [login, a] of Object.entries(want)){
@@ -401,7 +425,7 @@ export async function tick(){
     const terms = {};
     for(const t of T.values()) terms[t.login] = {role: t.role, run: !!t.pid, since: t.startAt || 0, tries: t.tries, msg: t.msg || ''};
     const rep = {at: Date.now(), ver: VER, pub: PUB, fp: FP, host: os.hostname().slice(0, 40), active: !!ACTIVE, mt5: findMt5(), ea: EA_STATE.ok, eaMsg: EA_STATE.msg, accErr,
-      ram: {free: Math.round(os.freemem() / 1048576), total: Math.round(os.totalmem() / 1048576)}, terms, log: LOGS.slice(-15)};
+      ram: {free: Math.round(os.freemem() / 1048576), total: Math.round(os.totalmem() / 1048576)}, disk: isFinite(freeGB()) ? +freeGB().toFixed(2) : null, terms, log: LOGS.slice(-15)};
     try{ await fb('PUT', 'copy2/vpsl/' + FP, rep) }catch(e){}
   }
   try{ fs.writeFileSync(P.lock, String(process.pid)) }catch(e){}
