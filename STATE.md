@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## COPY MANAGER v1.02 — compile fix (2 Dec 2026)
+- Purane VPS pe pehli jaanch: app me "Compile ERROR SamuSignal CopyTrade Executor v1.07: ex5 nahi bani". Kaaran: EA ke naam me space — Node execFile `/compile:<path with space>` MetaEditor tak sahi nahi jaata. Ab compile `MQL5\Experts\SamuCopy2\SamuCopyReader.mq5 / SamuCopyExecutor.mq5` (bina space) -> ex5 asli naam se `C:\SamuCopy2\ea` + har terminal.
+- SamuScanner config.json haath se likhi adhoori JSON (gKey bina quote) thi -> installer / manager fbAuth nahi utha paaye (HTTP 401). Ab regex se padhta. User ne haath se `C:\SamuCopy2\config.json` me fbAuth daala, chaabi 0939-C052-45C3-E1D6, app me VPS chuna, master 434151546 (Exness-MT5Trial7, Gold Killer demo) joda.
+- Firebase error log ab 1 min me ek baar (pehle har 3 sec).
+- Manager ne MT5 base "Doo Technology MetaTrader 5" chuna (VPS pe kai broker MT5).
+
 ## VPS Helper v1.08 + COPY MANAGER v1.01 — ek hi VPS chale + Helper se deploy (2 Dec 2026)
 - User: "merge kar dena aur VPS Helper pe bhej dena"; pehle PURANE VPS pe jaanch, sahi chale to naya VPS.
 - Khatra: Helper har VPS pe manager rakhe to do VPS ek hi account ka MT5 chala ke trade DO BAAR copy kar sakte the. Isliye Copy Manager v1.01: report `/copy2/vpsl/<chaabi>`, app `/copy2/pin` = chuna hua VPS ki chaabi; sirf wahi VPS terminal chalata hai, baaki chup + apne terminal band (Firebase na mile to kuch nahi badalta). Naya VPS chunne par purana khud band.

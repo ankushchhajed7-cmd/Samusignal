@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.01   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.02   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -38,6 +38,12 @@
     - VPS Helper naya manager rakhe to restart.flag -> manager khud band,
       Task Scheduler 1 min me naya chalu.
 
+   v1.02: FIX compile — EA ke naam me space ("SamuSignal CopyTrade Executor
+          v1.07") MetaEditor ko /compile: me sahi nahi pahunchta tha -> "ex5 nahi
+          bani". Ab compile bina space wale naam (SamuCopyReader / SamuCopyExecutor)
+          se, phir ex5 asli naam se. SamuScanner ki config (adhoori JSON) se bhi
+          fbAuth padhta hai. Firebase error log 1 min me ek baar.
+
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
    ================================================================== */
@@ -49,7 +55,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.01';
+export const VER = '1.02';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';
@@ -83,8 +89,11 @@ function loadCfg(){
   try{ c = JSON.parse(fs.readFileSync(P.cfg, 'utf8').replace(/^\uFEFF/, '')) }catch(e){}
   // fbUrl / fbAuth na ho to SamuScanner ki config se (wahi Firebase)
   if(!c.fbAuth || !c.fbUrl){
-    try{ const s = JSON.parse(fs.readFileSync('C:\\SamuScanner\\config.json', 'utf8').replace(/^\uFEFF/, ''));
-      if(!c.fbUrl && s.fbUrl) c.fbUrl = s.fbUrl; if(!c.fbAuth && s.fbAuth && !/YAHAN/.test(s.fbAuth)) c.fbAuth = s.fbAuth }catch(e){}
+    try{ const t = fs.readFileSync('C:\\SamuScanner\\config.json', 'utf8').replace(/^\uFEFF/, '');
+      // scanner ki config haath se likhi — quote chhoot jaaye to bhi key nikaal lo
+      const pick = k => { const m = new RegExp('"' + k + '"\\s*:\\s*"?([^",}\\s]+)').exec(t); return m ? m[1] : '' };
+      const u = pick('fbUrl'), a = pick('fbAuth');
+      if(!c.fbUrl && /^https?:/.test(u)) c.fbUrl = u; if(!c.fbAuth && a && !/YAHAN/.test(a)) c.fbAuth = a }catch(e){}
   }
   if(process.env.SAMUCOPY_FB) c.fbUrl = process.env.SAMUCOPY_FB;
   if(!c.fbUrl) c.fbUrl = 'https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -187,11 +196,13 @@ async function ensureEAs(force){
     }
     const h = crypto.createHash('sha1').update(src).digest('hex');
     if(EA_STATE.ver[n] === h && fs.existsSync(ex5)) continue;
-    const mq5 = path.join(dstDir, n + '.mq5');
+    // v1.02: compile bina space wale naam se (MetaEditor /compile: me space wala path nahi chalta)
+    const tag = n === R.EA.M ? 'SamuCopyReader' : 'SamuCopyExecutor';
+    const mq5 = path.join(dstDir, tag + '.mq5');
     fs.writeFileSync(mq5, src);
     const res = await compile(inst, dd, mq5);
     if(!res.ok){ allOk = false; EA_STATE.msg = 'Compile ERROR ' + n + ': ' + res.msg; log(EA_STATE.msg); continue }
-    fs.copyFileSync(path.join(dstDir, n + '.ex5'), ex5);
+    fs.copyFileSync(path.join(dstDir, tag + '.ex5'), ex5);
     EA_STATE.ver[n] = h;
     log('EA taiyaar: ' + n);
     for(const t of T.values()) placeEAs(t.dir);              // chalu terminals me bhi naya (MT5 khud reload karta hai)
@@ -212,7 +223,8 @@ function compile(inst, dd, mq5){
         const after = fs.existsSync(ex5) ? fs.statSync(ex5).mtimeMs : 0;
         const m = /(\d+)\s+error/i.exec(t.split(/\r?\n/).filter(l => /result/i.test(l)).pop() || '');
         const ne = m ? +m[1] : 0;
-        res({ok: ne === 0 && after > before, msg: ne ? t.split(/\r?\n/).filter(l => /\berror\b/i.test(l)).slice(0, 3).join(' | ').slice(0, 400) : (after > before ? '' : 'ex5 nahi bani')});
+        res({ok: ne === 0 && after > before, msg: ne ? t.split(/\r?\n/).filter(l => /\berror\b/i.test(l)).slice(0, 3).join(' | ').slice(0, 400)
+          : (after > before ? '' : 'ex5 nahi bani' + (t ? ' — ' + t.split(/\r?\n/).filter(l => l.trim()).slice(-2).join(' | ').slice(0, 300) : ' (MetaEditor ka log bhi nahi bana)'))});
       });
   });
 }
@@ -318,7 +330,7 @@ function adopt(){
 }
 
 /* ---------------- har loop ---------------- */
-let ACC = null, accOkAt = 0, accErr = '', lastHb = 0, lastSt = {}, stSentAt = {}, lastCfgW = {}, ACTIVE = null;
+let ACC = null, accOkAt = Date.now(), fbLogAt = 0, accErr = '', lastHb = 0, lastSt = {}, stSentAt = {}, lastCfgW = {}, ACTIVE = null;
 export async function tick(){
   // 1) app ke accounts + kaun sa VPS chuna hai
   let pinRead = false;
@@ -328,7 +340,7 @@ export async function tick(){
     const act = pin === FP;
     if(act !== ACTIVE) log(act ? 'Ye VPS app me CHUNA hua hai — copy chalu' : 'Ye VPS app me chuna NAHI hai (chaabi ' + FP + ') — chup, koi terminal nahi');
     ACTIVE = act;
-  }catch(e){ ACC = null; accErr = e.message; if(Date.now() - accOkAt > 60e3) log('Firebase nahi mil raha: ' + e.message + ' (terminals waise hi chalu)') }
+  }catch(e){ ACC = null; accErr = e.message; if(Date.now() - fbLogAt > 60e3){ fbLogAt = Date.now(); log('Firebase nahi mil raha: ' + e.message + ' (terminals waise hi chalu)') } }
   const list = await procs();
 
   // chuna nahi gaya -> apne chalu terminal band (folder rehta hai), kuch nahi karna
