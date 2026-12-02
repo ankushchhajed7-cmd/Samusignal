@@ -89,6 +89,6 @@ Write-Host ''
 Get-Content (Join-Path $Base 'manager.log') -Tail 6 -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host 'HO GAYA.' -ForegroundColor Green
-Write-Host 'Upar "chaabi XXXX-XXXX-XXXX-XXXX" dikhegi. SAMUSIGNAL AI -> 🔁 COPY -> VPS me wahi dikhe to "Haan, ye mera VPS" dabao.'
+Write-Host 'Upar "chaabi XXXX-XXXX-XXXX-XXXX" dikhegi. SAMUSIGNAL AI -> 🔁 COPY -> VPS me wahi dikhe to "यही मेरा VPS" dabao.'
 Write-Host 'Log: C:\SamuCopy2\manager.log'
 Write-Host 'Zaroori: VPS ka Windows login band (sign out) mat karo - Disconnect karo. MT5 tabhi chalte hain.'

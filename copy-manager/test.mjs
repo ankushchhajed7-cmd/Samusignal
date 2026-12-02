@@ -61,8 +61,14 @@ test('rules: parse master.txt', () => {
 test('manager: start, config, status, remove', async () => {
   // pehla loop: chaabi bane + VPS report
   await M.main({loops: 1, noLock: true});
-  const pub = DB.copy2.vps.pub;
-  assert.ok(pub && pub.n); assert.equal(DB.copy2.vps.fp, R.fingerprint(pub.n));
+  const fp = Object.keys(DB.copy2.vpsl)[0];
+  const pub = DB.copy2.vpsl[fp].pub;
+  assert.ok(pub && pub.n); assert.equal(fp, R.fingerprint(pub.n)); assert.equal(DB.copy2.vpsl[fp].active, false);
+  // chuna nahi -> account hone par bhi terminal nahi
+  put('copy2/acc/14', {login: '14', role: 'M', server: 'Ex-Real', enc: enc(pub, 'masterPw'), on: true});
+  await M.main({loops: 1, noLock: true});
+  assert.ok(!fs.existsSync(path.join(process.env.SAMUCOPY_BASE, 't', '14')));
+  put('copy2/pin', fp);
 
   put('copy2/acc/14', {login: '14', role: 'M', server: 'Ex-Real', enc: enc(pub, 'masterPw'), on: true});
   put('copy2/acc/15', {login: '15', role: 'S', server: 'Ex-Real', enc: enc(pub, 'slavePw'), on: true, master: '14', cfg: {lotMode: 'FIXED', fixLot: 0.05}});
@@ -87,6 +93,14 @@ test('manager: start, config, status, remove', async () => {
   await M.main({loops: 1, noLock: true});
   assert.ok(!fs.existsSync(path.join(base, 't', '15')));
   assert.ok(fs.existsSync(path.join(base, 't', '14'))); assert.ok(!M._test.T.has('15'));
+  // doosra VPS chuna -> ye wala apne terminal band (folder rehta)
+  put('copy2/pin', 'OTHER-VPS');
+  await M.main({loops: 1, noLock: true});
+  assert.equal(M._test.FAKE_RUN.size, 0);
+  assert.ok(fs.existsSync(path.join(base, 't', '14')));
+  put('copy2/pin', fp);
+  await M.main({loops: 1, noLock: true});
+  assert.equal(M._test.FAKE_RUN.size, 1);
 });
 
 test('manager: Firebase band ho to terminal band nahi', async () => {

@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.07  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.08  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -19,6 +19,15 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.08 (02-Dec-2026) COPY MANAGER DEPLOY (user: "VPS Helper pe bhej dena"):
+#                       SAMUSIGNAL AI ke naye COPY page ka VPS Copy Manager
+#                       (repo copy-manager/) C:\SamuCopy2 me: pehli baar Node
+#                       (SamuScanner wala copy, warna download), config.json
+#                       (SamuScanner ki fbUrl/fbAuth), Task "SamuCopyManager"
+#                       (login par + har 1 min) aur chalu. Naye commit par naya
+#                       manager.mjs / rules.mjs + restart.flag. Manager tabhi MT5
+#                       chalata hai jab app me ye VPS chuna ho - warna chup.
+#                       Log: "Copy Manager: ...".
 #   v1.07 (25-Nov-2026) SCANNER DEPLOY (user: "VPS Helper se VPS pe bhi bhej do"):
 #                       repo ki vps-scanner/scanner.mjs badle (naya commit) to
 #                       turant C:\SamuScanner\scanner.mjs badalta hai (pehle
@@ -59,7 +68,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.07'
+$HelperVer     = '1.08'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -237,6 +246,72 @@ function Repair-Scanner {
 }
 
 
+# ---------- v1.08: COPY MANAGER deploy (SAMUSIGNAL AI 🔁 COPY page) ----------
+$CmDir = 'C:\SamuCopy2'
+function Deploy-CopyManager([string]$commit) {
+    $node = Join-Path $CmDir 'node\node.exe'
+    New-Item -ItemType Directory -Path $CmDir -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $node)) {
+        $scanNode = Join-Path $ScanDir 'node'
+        if (Test-Path -LiteralPath (Join-Path $scanNode 'node.exe')) {
+            Copy-Item -LiteralPath $scanNode -Destination (Join-Path $CmDir 'node') -Recurse -Force
+            Log 'Copy Manager: Node SamuScanner se copy hua'
+        } else {
+            $nv = 'v22.11.0'
+            $zip = Join-Path $env:TEMP 'samucopy-node.zip'
+            Invoke-WebRequest -Uri "https://nodejs.org/dist/$nv/node-$nv-win-x64.zip" -OutFile $zip -Headers $Headers -UseBasicParsing
+            $tmp = Join-Path $env:TEMP 'samucopy-node'
+            if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
+            Expand-Archive -Path $zip -DestinationPath $tmp -Force
+            Move-Item (Join-Path $tmp "node-$nv-win-x64") (Join-Path $CmDir 'node')
+            Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+            Log 'Copy Manager: Node download hua'
+        }
+    }
+    # manager + rules (dono theek aaye tabhi badlo)
+    $changed = $false
+    foreach ($f in @(@('rules.mjs', 'SAMUCOPY_RULES_OK'), @('manager.mjs', 'VPS COPY MANAGER'))) {
+        $dst = Join-Path $CmDir $f[0]; $tmp = $dst + '.dl'
+        Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/$Repo/$commit/copy-manager/" + $f[0]) -OutFile $tmp -Headers $Headers -UseBasicParsing
+        if (-not (Test-GoodFile $tmp 2000 @($f[1]))) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue; Log ('Copy Manager: ' + $f[0] + ' adhoori aayi'); return $false }
+        $same = (Test-Path -LiteralPath $dst) -and ((Get-FileHash -LiteralPath $tmp).Hash -eq (Get-FileHash -LiteralPath $dst).Hash)
+        if ($same) { Remove-Item -LiteralPath $tmp -Force } else { Move-Item -LiteralPath $tmp -Destination $dst -Force; $changed = $true }
+    }
+    # config (pehli baar) - SamuScanner wali Firebase
+    $cfg = Join-Path $CmDir 'config.json'
+    if (-not (Test-Path -LiteralPath $cfg)) {
+        $fbUrl = 'https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app'; $fbAuth = ''
+        try { $sc = Get-Content -LiteralPath (Join-Path $ScanDir 'config.json') -Raw | ConvertFrom-Json
+              if ($sc.fbUrl) { $fbUrl = $sc.fbUrl }; if ($sc.fbAuth -and $sc.fbAuth -notmatch 'YAHAN') { $fbAuth = $sc.fbAuth } } catch {}
+        if (-not $fbAuth) { Log 'Copy Manager: SamuScanner config me fbAuth nahi mila - C:\SamuCopy2\config.json me fbAuth daalo' }
+        $o = [ordered]@{ fbUrl = $fbUrl; fbAuth = $fbAuth; mt5Path = ''; branch = $Branch }
+        Set-Content -LiteralPath $cfg -Value (($o | ConvertTo-Json) -replace "`r?`n", "`r`n") -Encoding ASCII
+    }
+    # chhupa chalane wala + Task Scheduler (pehli baar)
+    $vbsF = Join-Path $CmDir 'run.vbs'
+    $vbs = 'CreateObject("WScript.Shell").Run """' + $node + '"" ""' + (Join-Path $CmDir 'manager.mjs') + '""", 0, False'
+    Set-Content -LiteralPath $vbsF -Value $vbs -Encoding ASCII
+    if (-not (Get-ScheduledTask -TaskName 'SamuCopyManager' -ErrorAction SilentlyContinue)) {
+        $act = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"' + $vbsF + '"') -WorkingDirectory $CmDir
+        $t1  = New-ScheduledTaskTrigger -AtLogOn
+        $t2  = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Days 3650)
+        $usr = $env:USERNAME
+        if ($env:USERDOMAIN) { $usr = $env:USERDOMAIN + '\' + $env:USERNAME }
+        $pr  = New-ScheduledTaskPrincipal -UserId $usr -LogonType Interactive -RunLevel Limited
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -StartWhenAvailable
+        Register-ScheduledTask -TaskName 'SamuCopyManager' -Action $act -Trigger @($t1, $t2) -Principal $pr -Settings $set -Force | Out-Null
+        Log 'Copy Manager: Task Scheduler me "SamuCopyManager" bana (har 1 min jaanch)'
+    }
+    # chalu manager ko naya version -> restart.flag (lock taaza ho tabhi, warna naya manager khud band ho jaata)
+    $lock = Join-Path $CmDir 'manager.lock'
+    if ($changed -and (Test-Path -LiteralPath $lock) -and (((Get-Date) - (Get-Item -LiteralPath $lock).LastWriteTime).TotalSeconds -lt 30)) {
+        Set-Content -LiteralPath (Join-Path $CmDir 'restart.flag') -Value '1' -Encoding ASCII
+        Log 'Copy Manager: naya version rakha - chalu manager restart hoga'
+    } elseif ($changed) { Log 'Copy Manager: naya version rakha' }
+    Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $vbsF + '"') -WindowStyle Hidden
+    return $true
+}
+
 # ---------- v1.05 TOKEN HEAL (Investor Account Watcher) ----------
 $HealRepo  = 'ankushchhajed7-cmd/INVESTOR-ID'
 $HealFile  = 'investor_token.txt'
@@ -353,6 +428,12 @@ try {
         $commit = ([string]$c).Trim()
         if ($commit -notmatch '^[0-9a-f]{40}$') { $ghErr = 'GitHub ka jawab samajh nahi aaya'; $commit = '' }
     } catch { $ghErr = 'GitHub se jawab nahi: ' + $_.Exception.Message }
+
+    # ---- v1.08: Copy Manager (har naye commit par; fail ho to agli baar dobara) ----
+    if ($commit -and $state['cm'] -ne $commit) {
+        try { if (Deploy-CopyManager $commit) { $state['cm'] = $commit; Save-State $state } }
+        catch { Log ('Copy Manager deploy ERROR: ' + $_.Exception.Message) }
+    }
 
     $termSig = ($terms | ForEach-Object { $_.Id }) -join ','
     $folderSig = $DeployFolders -join ','

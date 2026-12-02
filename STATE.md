@@ -2,6 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS Helper v1.08 + COPY MANAGER v1.01 — ek hi VPS chale + Helper se deploy (2 Dec 2026)
+- User: "merge kar dena aur VPS Helper pe bhej dena"; pehle PURANE VPS pe jaanch, sahi chale to naya VPS.
+- Khatra: Helper har VPS pe manager rakhe to do VPS ek hi account ka MT5 chala ke trade DO BAAR copy kar sakte the. Isliye Copy Manager v1.01: report `/copy2/vpsl/<chaabi>`, app `/copy2/pin` = chuna hua VPS ki chaabi; sirf wahi VPS terminal chalata hai, baaki chup + apne terminal band (Firebase na mile to kuch nahi badalta). Naya VPS chunne par purana khud band.
+- VPS Helper v1.08: `Deploy-CopyManager` — har naye commit par `C:\SamuCopy2` me manager.mjs + rules.mjs (marker jaanch), pehli baar Node (SamuScanner se copy / download), config.json (SamuScanner ki fbUrl / fbAuth), Task "SamuCopyManager", chalu; manager chalu ho to `restart.flag`. Fail ho to agle run me dobara (`state['cm']`).
+- SAMUSIGNAL AI copy page v1.1.0: chalu VPS ki list, "यही मेरा VPS" -> `/copy2/pin`.
+- PowerShell (helper) yahan chala ke nahi jaancha ja saka (pwsh nahi) — VPS pe helper.log dekhna.
+
 ## COPY MANAGER v1.00 (VPS) + Reader v1.03 + Executor v1.07 — SAMUSIGNAL AI ka naya 🔁 COPY page (2 Dec 2026)
 - User: "VPS pe mere 2 account (10 / 11) hamesha lage rahenge; app ke COPY tab me koi bhi MASTER (14) aur uske neeche kai SLAVE (15, 16...) lagau to copy ho jaye, VPS pe kuch na badlu". MT5 ka niyam: jis account ka trade padhna / lagana hai wo kisi terminal me login hona chahiye -> faisla (user ne option 1 chuna): VPS pe Copy Manager har account ke liye ALAG portable MT5 khud banata hai. 10 / 11 wale MT5 ko kabhi nahi chhoota. Naya VPS (RAM kaafi).
 - Faisla: naya system SAMUSIGNAL-AI repo me alag (`copy.html`); purana Samusignal COPY tab (Reader v1.02 / Executor v1.06 / Bridge, `/copytrade/*`) waise hi chalta rahe.

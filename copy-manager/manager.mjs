@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.00   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.01   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -13,11 +13,11 @@
     3. Slave ki settings (lot, reverse, filter, kiska copy) Common\Files\
        SamuCopy2\s_<login>\config.json me — Executor wahi padhta hai.
     4. Status (master ke trades, slave ke copied trades, P/L, log) app tak:
-       Firebase /copy2/st/<login>, VPS ki report /copy2/vps.
+       Firebase /copy2/st/<login>, VPS ki report /copy2/vpsl/<chaabi>.
 
    PASSWORD SURAKSHA:
     - Pehli baar VPS pe ek RSA chaabi banti hai (C:\SamuCopy2\key.pem).
-      Iska PUBLIC hissa app ko jaata hai (/copy2/vps/pub). App password
+      Iska PUBLIC hissa app ko jaata hai (/copy2/vpsl/<chaabi>/pub). App password
       isi se TAALE me band karke bhejta hai — Firebase me padhne layak
       password kabhi nahi. Kholne wali chaabi sirf is VPS pe.
     - MT5 ko login ke liye password ek start.ini file me chahiye — wo file
@@ -28,6 +28,15 @@
       dobara koshish). Sirf app se account HATANE par band.
     - Slave hatane se uske khule copied trades broker ke paas rehte hain
       (SL/TP ke saath) — app pehle "SAB BAND" ka button deta hai.
+
+   EK HI VPS KAAM KARE (v1.01):
+    - Har VPS ka manager apni report /copy2/vpsl/<chaabi> me likhta hai.
+    - App me "हाँ, यह मेरा VPS है" -> /copy2/pin = us VPS ki chaabi.
+    - Sirf wahi VPS terminal chalata hai jiski chaabi pin hai. Baaki VPS
+      (jaise purana VPS, jahan VPS Helper ne bhi manager rakh diya) chup —
+      apne terminal bhi band kar dete hain, taaki koi trade DO BAAR copy na ho.
+    - VPS Helper naya manager rakhe to restart.flag -> manager khud band,
+      Task Scheduler 1 min me naya chalu.
 
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
@@ -40,7 +49,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.00';
+export const VER = '1.01';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';
@@ -52,7 +61,7 @@ const LOOP_MS = +(process.env.SAMUCOPY_LOOP_MS || 3000);
 const INI_TTL = 90e3;                                        // start.ini (password) kitni der rahe
 const P = {
   cfg: path.join(BASE, 'config.json'), key: path.join(BASE, 'key.pem'), log: path.join(BASE, 'manager.log'),
-  lock: path.join(BASE, 'manager.lock'), ea: path.join(BASE, 'ea'), t: path.join(BASE, 't'), self: path.join(BASE, 'manager.mjs')
+  lock: path.join(BASE, 'manager.lock'), flag: path.join(BASE, 'restart.flag'), ea: path.join(BASE, 'ea'), t: path.join(BASE, 't'), self: path.join(BASE, 'manager.mjs')
 };
 
 /* ---------------- log ---------------- */
@@ -309,15 +318,27 @@ function adopt(){
 }
 
 /* ---------------- har loop ---------------- */
-let ACC = null, accOkAt = 0, accErr = '', lastHb = 0, lastSt = {}, stSentAt = {}, lastCfgW = {};
+let ACC = null, accOkAt = 0, accErr = '', lastHb = 0, lastSt = {}, stSentAt = {}, lastCfgW = {}, ACTIVE = null;
 export async function tick(){
-  // 1) app ke accounts
-  try{ ACC = (await fb('GET', 'copy2/acc')) || {}; accOkAt = Date.now(); accErr = '' }
-  catch(e){ accErr = e.message; if(Date.now() - accOkAt > 60e3) log('Firebase nahi mil raha: ' + e.message + ' (terminals waise hi chalu)') }
-  const eaOk = await ensureEAs(false);
+  // 1) app ke accounts + kaun sa VPS chuna hai
+  let pinRead = false;
+  try{
+    const [acc, pin] = await Promise.all([fb('GET', 'copy2/acc'), fb('GET', 'copy2/pin')]);
+    ACC = acc || {}; accOkAt = Date.now(); accErr = ''; pinRead = true;
+    const act = pin === FP;
+    if(act !== ACTIVE) log(act ? 'Ye VPS app me CHUNA hua hai — copy chalu' : 'Ye VPS app me chuna NAHI hai (chaabi ' + FP + ') — chup, koi terminal nahi');
+    ACTIVE = act;
+  }catch(e){ ACC = null; accErr = e.message; if(Date.now() - accOkAt > 60e3) log('Firebase nahi mil raha: ' + e.message + ' (terminals waise hi chalu)') }
   const list = await procs();
 
-  if(ACC){
+  // chuna nahi gaya -> apne chalu terminal band (folder rehta hai), kuch nahi karna
+  if(pinRead && !ACTIVE){
+    for(const t of T.values()) if(runningPid(list, t.dir) || (FAKE && t.pid)){ await stop(t, false) }
+    for(const t of T.values()){ t.pid = 0; t.startAt = 0; t.tries = 0; t.lastTry = 0 }
+  }
+  const eaOk = ACTIVE ? await ensureEAs(false) : false;
+
+  if(ACC && ACTIVE){
     const want = R.desired(ACC);
     // 2) hataye gaye
     for(const [login, t] of [...T]){
@@ -331,7 +352,7 @@ export async function tick(){
       const pid = runningPid(list, t.dir);
       const sg = R.sig(a);
       if(pid && t.sig && t.sig !== sg){ log('Account ' + login + ' ki login / server / role badli — restart'); await stop(t, a.role !== t.role); t.sig = ''; continue }
-      if(pid){ t.pid = pid; if(!t.sig) t.sig = sg; t.role = a.role; if(!t.startAt) t.startAt = Date.now(); continue }
+      if(pid){ t.pid = pid; if(!t.sig) t.sig = sg; t.role = a.role; if(!t.startAt) t.startAt = Date.now(); if(Date.now() - t.startAt > 300e3) t.tries = 0; continue }
       if(!eaOk){ t.msg = 'EA taiyaar nahi: ' + EA_STATE.msg; continue }
       const wait = Math.min(600e3, 30e3 * Math.pow(2, Math.max(0, t.tries - 1)));
       if(t.lastTry && Date.now() - t.lastTry < wait) continue;
@@ -352,8 +373,8 @@ export async function tick(){
   for(const t of T.values()){
     if(t.iniAt && Date.now() - t.iniAt > INI_TTL){ try{ fs.rmSync(path.join(t.dir, 'config', 'samu_start.ini'), {force: true}) }catch(e){} t.iniAt = 0 }
   }
-  // 6) status -> app
-  for(const t of T.values()){
+  // 6) status -> app (sirf chuna hua VPS)
+  for(const t of (ACTIVE ? T.values() : [])){
     const st = readStatus(t);
     if(st.login === 0 && t.pid){ t.zeroSince = t.zeroSince || Date.now() } else t.zeroSince = 0;
     if(t.zeroSince && Date.now() - t.zeroSince > 120e3) st.warn = 'Login nahi hua 2 min se — login / password / server jaancho';
@@ -367,11 +388,13 @@ export async function tick(){
     lastHb = Date.now();
     const terms = {};
     for(const t of T.values()) terms[t.login] = {role: t.role, run: !!t.pid, since: t.startAt || 0, tries: t.tries, msg: t.msg || ''};
-    const rep = {at: Date.now(), ver: VER, pub: PUB, fp: FP, mt5: findMt5(), ea: EA_STATE.ok, eaMsg: EA_STATE.msg, accErr,
+    const rep = {at: Date.now(), ver: VER, pub: PUB, fp: FP, host: os.hostname().slice(0, 40), active: !!ACTIVE, mt5: findMt5(), ea: EA_STATE.ok, eaMsg: EA_STATE.msg, accErr,
       ram: {free: Math.round(os.freemem() / 1048576), total: Math.round(os.totalmem() / 1048576)}, terms, log: LOGS.slice(-15)};
-    try{ await fb('PUT', 'copy2/vps', rep) }catch(e){}
+    try{ await fb('PUT', 'copy2/vpsl/' + FP, rep) }catch(e){}
   }
   try{ fs.writeFileSync(P.lock, String(process.pid)) }catch(e){}
+  // VPS Helper ne naya manager rakha -> band (Task Scheduler 1 min me naya chalu)
+  if(fs.existsSync(P.flag)){ try{ fs.rmSync(P.flag, {force: true}) }catch(e){} log('Naya version (VPS Helper) — restart'); RUN = false }
 }
 
 function readStatus(t){
