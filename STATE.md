@@ -2,14 +2,10 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
-## SamuSignal v10.12.0 — 🥇 GOLD page: SAMU GOLD KILLER isi app me (2 Dec 2026)
-- User: "do repo check karne padte hain — GK Command app SamuSignal me merge karo, alag page; purana GK app chalta rahe; button Signals page par bhi aur neeche patti me bhi; transfer ke baad mujhe kuch badalna na pade".
-- `gold-killer/` = repo SAMU-GOLD-KILLER-COMMAND (main) ki app files ki hu-ba-hu copy (index.html, sw.js, manifest.json, icons/, data/, strategy/; EA / tests / docs nahi). Abhi GK v1.4.4.
-- `.github/workflows/gold-killer-sync.yml`: har ghante (:23) + "Run workflow" — GK repo ka tar.gz (public, token nahi) → `gold-killer/` (rsync --delete), badla ho tabhi commit "GOLD page: GK Command app vX copy taaza". GK app me naya version = yahan apne aap.
-- `index.html`: naya `pgGold` (poori screen iframe `gold-killer/index.html`, neeche SamuSignal patti dikhti rehti), neeche patti me 8th button 🥇 GOLD, Signals header me sabse upar "🥇 SAMU GOLD KILLER · START / STOP" (`.ib-gk`), `gkGo()` / `gkOnShow()` / `gkFit()`; pehli baar kholne par load, phir chalta rehta (PIN / alert dobara nahi). Seedha link `#gold`.
-- Ek hi domain (ankushchhajed7-cmd.github.io) → GK app ka PIN-lock token (`sgkc_tok`), settings (`sgkc_cfg`), log wahi; wahi EA (GK repo `live` branch control.json / status.json). EA / VPS / GK repo me kuch nahi badla; purana GK app waise hi.
-- `sw.js`: `/gold-killer/` ko nahi chhoota (GK ka apna SW); activate me sirf `samusignal-*` cache hatata (GK ka `sgkc-*` nahi).
-- Jaanch: Playwright 390px — 8 button (49px), GOLD par GK v1.4.4 poora khula, Signals button bhi, page error 0. Asli token / live data phone par hi.
+## SamuSignal v10.12.1 — 🥇 GOLD page hataya (2 Dec 2026)
+- v10.12.0 (PR #290) me GK Command app ka GOLD page yahan galti se laga — user ne SAMUSIGNAL AI ke liye kaha tha. User: "SAMUSIGNAL AI me add karke Samusignal wale se remove kar dena".
+- Hataya: `gold-killer/`, `.github/workflows/gold-killer-sync.yml`, neeche patti ka GOLD, Signals ka button, `pgGold` / `gkGo` / `gkOnShow`, sw.js ka gold-killer niyam. Ab ye sab SAMUSIGNAL-AI v1.44.0 me.
+- Ye tabhi main me jaaye jab SAMUSIGNAL-AI v1.44.0 live ho (beech me GOLD kahin na rahe aisa na ho).
 
 ## COPY MANAGER v1.05 — login na ho to asli wajah app me (2 Dec 2026)
 - v1.04 ke baad master 434151546 LIVE (5 khule trade). Slave 414627008 (Exness-MT5Trial6) "login nahi" (3 baar). Ab EA report na ho to naye MT5 ke `logs` + `MQL5\Logs` ki aakhri lines + `logDiag` (password / server / chart / EA) -> app. Slave ka chart symbol khaali ho to master ka (Exness me EURUSD nahi, EURUSDm). Slave sandesh me MAIN password. Test 7 pass.
