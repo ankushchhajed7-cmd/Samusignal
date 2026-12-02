@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.04   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.05   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -56,6 +56,11 @@
           (bases\<server>) pehle se hai. Login 3 min tak na ho to terminal band karke
           dobara start (max 3 baar), phir app me saaf sandesh.
 
+   v1.05: ASLI WAJAH APP ME — EA ki report na aaye to naye MT5 ke apne log
+          (logs\*.log + MQL5\Logs\*.log) ki aakhri lines + pehchaan (password galat /
+          server / chart / EA) app tak. Slave ka Chart symbol khaali ho to master wala.
+          Slave ke sandesh me MAIN password (investor nahi).
+
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
    ================================================================== */
@@ -67,7 +72,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.04';
+export const VER = '1.05';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';
@@ -437,13 +442,14 @@ export async function tick(){
   for(const t of (ACTIVE ? T.values() : [])){
     const st = readStatus(t);
     if(st.login === 0 && t.pid){ t.zeroSince = t.zeroSince || Date.now() } else t.zeroSince = 0;
-    if(t.zeroSince && Date.now() - t.zeroSince > 120e3) st.warn = 'Login nahi hua 2 min se — login / password / server jaancho';
+    if(!st.login && t.pid){ const tl = termLogTail(t.dir); if(tl.length){ st.tlog = tl; const d = R.logDiag(tl, t.role); if(d){ st.why = d.why; st.whyTxt = d.txt } } }
+    if(t.zeroSince && Date.now() - t.zeroSince > 120e3) st.warn = st.whyTxt || ('Login nahi hua 2 min se — login / ' + (t.role === 'M' ? 'password' : 'MAIN (trading) password') + ' / server jaancho');
     // v1.04: 3 min tak login nahi -> band karke dobara (servers.dat ke saath), max 3 baar
     if(ACTIVE && t.zeroSince && Date.now() - t.zeroSince > 180e3 && (t.relog || 0) < 3){
       t.relog = (t.relog || 0) + 1; log(t.login + ': login nahi hua — terminal dobara start (' + t.relog + '/3)');
       await stop(t, false); t.zeroSince = 0; t.lastTry = 0; t.tries = 0; t.sig = ''; continue;
     }
-    if(t.zeroSince && (t.relog || 0) >= 3) st.warn = '3 baar koshish ke baad bhi login nahi — app me login / INVESTOR password / server dobara jaancho (Edit)';
+    if(t.zeroSince && (t.relog || 0) >= 3) st.warn = st.whyTxt || ('3 baar koshish ke baad bhi login nahi — app me login / ' + (t.role === 'M' ? 'password' : 'MAIN (trading) password') + ' / server dobara jaancho (Edit)');
     if(st.login) t.relog = 0;
     const key = JSON.stringify(Object.assign({}, st, {at: 0, age: 0}));
     if(lastSt[t.login] === key && Date.now() - (stSentAt[t.login] || 0) < 30e3) continue;
@@ -463,6 +469,19 @@ export async function tick(){
   // VPS Helper ne naya manager rakha -> band (Task Scheduler 1 min me naya chalu)
   if(fs.existsSync(P.flag)){ try{ fs.rmSync(P.flag, {force: true}) }catch(e){} log('Naya version (VPS Helper) — restart'); RUN = false }
 }
+
+/* v1.05: portable MT5 ke apne log ki aakhri lines (MT5 log UTF-16 hota hai) */
+function tailFile(dir, n){
+  let fs1 = []; try{ fs1 = fs.readdirSync(dir).filter(f => /\.log$/i.test(f)).sort() }catch(e){ return [] }
+  if(!fs1.length) return [];
+  try{
+    let b = fs.readFileSync(path.join(dir, fs1[fs1.length - 1]));
+    if(b.length > 200000) b = b.slice(b.length - 200000);
+    const txt = (b[0] === 0xFF && b[1] === 0xFE) || b.length > 1 && b[1] === 0 ? b.toString('utf16le') : b.toString('utf8');
+    return txt.split(/\r?\n/).map(l => l.replace(/^\uFEFF/, '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(-n).map(l => l.slice(0, 180));
+  }catch(e){ return [] }
+}
+function termLogTail(dir){ return tailFile(path.join(dir, 'logs'), 8).concat(tailFile(path.join(dir, 'MQL5', 'Logs'), 4)) }
 
 function readStatus(t){
   const base = {role: t.role, run: !!t.pid, at: Date.now(), msg: t.msg || ''};

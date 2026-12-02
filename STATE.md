@@ -2,6 +2,9 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## COPY MANAGER v1.05 — login na ho to asli wajah app me (2 Dec 2026)
+- v1.04 ke baad master 434151546 LIVE (5 khule trade). Slave 414627008 (Exness-MT5Trial6) "login nahi" (3 baar). Ab EA report na ho to naye MT5 ke `logs` + `MQL5\Logs` ki aakhri lines + `logDiag` (password / server / chart / EA) -> app. Slave ka chart symbol khaali ho to master ka (Exness me EURUSD nahi, EURUSDm). Slave sandesh me MAIN password. Test 7 pass.
+
 ## COPY MANAGER v1.04 — servers.dat (2 Dec 2026)
 - v1.03 ke baad master 434151546 ka MT5 (Doo ki copy) khula par "Login nahi hua 2 min se". Andaza: naye portable MT5 ko Exness-MT5Trial7 server pata nahi. Ab launch se pehle VPS ke us MT5 (AppData Terminal\<id>) ka `config\servers.dat` daalta jisme `bases\<server>` pehle se. 3 min login nahi -> terminal band + dobara (max 3), phir app me saaf sandesh. Test 6 pass.
 

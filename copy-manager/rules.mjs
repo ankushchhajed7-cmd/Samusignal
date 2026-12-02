@@ -45,7 +45,21 @@ export function desired(acc){
       master: role === 'S' ? String(v.master || '').trim() : '', chartSym: str(v.chartSym, 30),
       cfg: role === 'S' ? normCfg(v.cfg) : {}, cmd: str(v.cmd, 20).toUpperCase(), cmdId: Math.max(0, Math.floor(Number(v.cmdId) || 0))};
   }
+  // v1.05: slave ka chart symbol khaali ho to master wala (Exness jaise broker me EURUSD nahi, EURUSDm hota hai)
+  for(const a of Object.values(out)) if(a.role === 'S' && !a.chartSym && out[a.master] && out[a.master].chartSym) a.chartSym = out[a.master].chartSym;
   return out;
+}
+
+/* v1.05: naye MT5 ke apne log se login / EA na chalne ki asli wajah */
+export function logDiag(lines, role){
+  const t = (lines || []).join('\n').toLowerCase();
+  const pw = role === 'M' ? 'INVESTOR ya MAIN password' : 'MAIN (trading) password';
+  if(/authorization .*failed|invalid account|invalid password|account disabled/.test(t)) return {why: 'AUTH', txt: 'Broker ne login mana kiya — login number / ' + pw + ' galat. Edit karke dobara daalo'};
+  if(/no connection|connection to .* lost|cannot connect|server not found|common error/.test(t)) return {why: 'NOCONN', txt: 'Broker server se connection nahi — Server ka naam jaancho (jaise Exness-MT5Trial6)'};
+  if(/symbol .*not found|unknown symbol|cannot open .*chart|chart .*not/.test(t)) return {why: 'CHART', txt: 'Chart nahi khula — Advanced me Chart symbol daalo (Exness me XAUUSDm / EURUSDm)'};
+  if(/(cannot load|loading failed|load failed|initialization failed|removed)/.test(t)) return {why: 'EA', txt: 'EA nahi chala — MT5 log dekho (app me "और")'};
+  if(/authorized on/.test(t)) return {why: 'OKLOGIN', txt: 'Login ho gaya, par EA ki report nahi aa rahi — Chart symbol / Algo Trading jaancho'};
+  return null;
 }
 
 export function sig(a){
