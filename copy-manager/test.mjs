@@ -109,3 +109,12 @@ test('manager: Firebase band ho to terminal band nahi', async () => {
   await M.main({loops: 1, noLock: true});
   assert.equal(fs.existsSync(path.join(process.env.SAMUCOPY_BASE, 't', '14')), before);
 });
+
+test('servers.dat: us MT5 se jisme server ka data hai', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'samuterm-'));
+  const mk = (id, server) => { const d = path.join(root, id); fs.mkdirSync(path.join(d, 'config'), {recursive: true}); fs.writeFileSync(path.join(d, 'config', 'servers.dat'), id); if(server) fs.mkdirSync(path.join(d, 'bases', server), {recursive: true}) };
+  mk('A'.repeat(32), 'Vantage-Live'); mk('B'.repeat(32), 'Exness-MT5Trial7'); mk('C'.repeat(32), null);
+  const r = M.findServersDat('Exness-MT5Trial7', root);
+  assert.equal(r.known, true); assert.ok(r.f.includes('B'.repeat(32)));
+  assert.equal(M.findServersDat('Nahi-Hai', root).known, false);
+});

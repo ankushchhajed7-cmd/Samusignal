@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.03   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.04   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -50,6 +50,12 @@
           copy poori hone ka nishaan (samu.copied) — adhoori copy mit jaati hai
           aur agli baar shuru se.
 
+   v1.04: SERVER LIST — naya portable MT5 (jaise Doo ki copy) ko broker ka server
+          (Exness-MT5Trial7) pata nahi hota tha -> login nahi. Ab start se pehle
+          VPS ke us MT5 ka config\servers.dat daalta hai jisme us server ka data
+          (bases\<server>) pehle se hai. Login 3 min tak na ho to terminal band karke
+          dobara start (max 3 baar), phir app me saaf sandesh.
+
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
    ================================================================== */
@@ -61,7 +67,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.03';
+export const VER = '1.04';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';
@@ -282,10 +288,28 @@ function prepare(a){
   return dir;
 }
 
+/* v1.04: broker server ki list (servers.dat) — VPS ke us MT5 se jo is server se pehle jud chuka hai */
+export function findServersDat(server, root = TERM_ROOT){
+  let best = null;
+  let ds = []; try{ ds = fs.readdirSync(root, {withFileTypes: true}) }catch(e){}
+  for(const d of ds){
+    if(!d.isDirectory() || !/^[0-9A-F]{32}$/i.test(d.name)) continue;
+    const f = path.join(root, d.name, 'config', 'servers.dat');
+    let st; try{ st = fs.statSync(f) }catch(e){ continue }
+    const known = fs.existsSync(path.join(root, d.name, 'bases', server));
+    const sc = (known ? 2 : 1) * 1e13 + st.mtimeMs;
+    if(!best || sc > best.sc) best = {f, sc, known};
+  }
+  return best;
+}
 function launch(a, t){
   const pw = decryptPw(a.enc);
   const dir = prepare(a);
   fs.mkdirSync(path.join(dir, 'config'), {recursive: true});
+  const sd = findServersDat(a.server);
+  if(sd && (sd.known || !fs.existsSync(path.join(dir, 'config', 'servers.dat')))){
+    try{ fs.copyFileSync(sd.f, path.join(dir, 'config', 'servers.dat')); if(sd.known) log(a.login + ': ' + a.server + ' ki server list daali') }catch(e){}
+  }else if(!sd) log(a.login + ': VPS ke kisi MT5 me servers.dat nahi mila — MT5 khud server dhoondhega');
   const ini = path.join(dir, 'config', 'samu_start.ini');
   fs.writeFileSync(ini, u16(R.startIni(a, pw)));
   t.iniAt = Date.now();
@@ -414,6 +438,13 @@ export async function tick(){
     const st = readStatus(t);
     if(st.login === 0 && t.pid){ t.zeroSince = t.zeroSince || Date.now() } else t.zeroSince = 0;
     if(t.zeroSince && Date.now() - t.zeroSince > 120e3) st.warn = 'Login nahi hua 2 min se — login / password / server jaancho';
+    // v1.04: 3 min tak login nahi -> band karke dobara (servers.dat ke saath), max 3 baar
+    if(ACTIVE && t.zeroSince && Date.now() - t.zeroSince > 180e3 && (t.relog || 0) < 3){
+      t.relog = (t.relog || 0) + 1; log(t.login + ': login nahi hua — terminal dobara start (' + t.relog + '/3)');
+      await stop(t, false); t.zeroSince = 0; t.lastTry = 0; t.tries = 0; t.sig = ''; continue;
+    }
+    if(t.zeroSince && (t.relog || 0) >= 3) st.warn = '3 baar koshish ke baad bhi login nahi — app me login / INVESTOR password / server dobara jaancho (Edit)';
+    if(st.login) t.relog = 0;
     const key = JSON.stringify(Object.assign({}, st, {at: 0, age: 0}));
     if(lastSt[t.login] === key && Date.now() - (stSentAt[t.login] || 0) < 30e3) continue;
     if(Date.now() - (stSentAt[t.login] || 0) < 4000) continue;

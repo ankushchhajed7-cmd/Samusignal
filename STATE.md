@@ -2,6 +2,9 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## COPY MANAGER v1.04 — servers.dat (2 Dec 2026)
+- v1.03 ke baad master 434151546 ka MT5 (Doo ki copy) khula par "Login nahi hua 2 min se". Andaza: naye portable MT5 ko Exness-MT5Trial7 server pata nahi. Ab launch se pehle VPS ke us MT5 (AppData Terminal\<id>) ka `config\servers.dat` daalta jisme `bases\<server>` pehle se. 3 min login nahi -> terminal band + dobara (max 3), phir app me saaf sandesh. Test 6 pass.
+
 ## COPY MANAGER v1.03 — disk suraksha (2 Dec 2026)
 - v1.02 ke baad EA compile ho gaye, par master ka MT5 copy karte waqt `ENOSPC` — purane VPS ki C: me sirf 143 MB khaali (49.4 GB). Ab: C: par 3 GB se kam ho to naya MT5 nahi (saaf sandesh), sirf zaroori files copy (MQL5 / logs / Bases / Tester / Sounds / Help / metaeditor / metatester / uninstall nahi), `samu.copied` nishaan — adhoori copy turant mit jaati, agli baar shuru se. Report me `disk` GB.
 
