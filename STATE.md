@@ -20,6 +20,12 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Tests: `node --test copy-manager/test.mjs` (nakli Firebase + nakli MT5) 5 pass. MQL5 compile + asli MT5 /portable start yahan jaancha NAHI ja saka — VPS pe pehli baar dekhna.
 - Install: `copy-manager/install.ps1` (main branch se download karta hai — merge ke baad).
 
+## SAMU GOLD KILLER v1.12 — har START ka hisaab (2 Dec 2026)
+- User: "2 trade chhote profit me kat gaye, har trade ka hisaab chahiye" (pichhle 3).
+- `vps-ea/SAMU GOLD KILLER v1.12.mq5`: START par samay / price / balance; band par samay / balance / nateeja (sirf is EA ke deal) / kyun band / trade kaise band / max level / sabse bura floating. status.json `cyc` (3) + `cycNow`; file `SGK_cyc_<magic>.txt`. Close text "START band ke baad profit".
+- Aaj: 08:50 START +$8.54 (SAFE EXIT 10 min: 15 min $8.1 upar), 09:29 START +$5.72 (SAFE EXIT 3 min: 5 min $6.1). Aaj gold 30 min me $14–20 → $6 / $8 seema tight (owner se poochna).
+- App v1.4.0 (PR #10). Chart par v1.11 hata ke v1.12 lagana manual.
+
 ## SAMU GOLD KILLER v1.11 — news time me trade nahi, START par bhi (2 Dec 2026)
 - User: "high news time me START dabaya to bhi trade nahi — 30 min pehle aur 30 min baad". Jaanch: v1.07 StartOverride se START par news ki rok hat gayi thi.
 - `vps-ea/SAMU GOLD KILLER v1.11.mq5`: `NewsStartBlock()` — news ±30 min me app / chart START mana ("Ignored: NEWS TIME"); START chalu ho tab bhi naya pending nahi (`newsStop = newsBlock`); banner "NEWS TIME" laal; SafeNewsMin 30. StartOverride ab sirf Shaant check hatata hai.
@@ -97,7 +103,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 | Gold_Sl_Tp (bahar ka gold EA, sirf .ex5 — "Alox Software" v1.03; VPS Helper seedha copy karta hai) | 1.03 | `vps-ea/Gold_Sl_Tp.ex5` |
 | Btc_V1_Licence (bahar ka BTC EA, sirf .ex5 — "Telegram-@SuccessZonee / www.Btcv1.in"; VPS Helper seedha copy karta hai) | — | `vps-ea/Btc_V1_Licence_420841723.ex5` |
 | EMA20 M5 SCALPING (Tanisha Garg video: green EMA20 ke upar close -> agli 2 me red EMA ke upar -> red high pe BUY STOP; SELL ulta; saare forex pair ek chart se; 0.01 lot; hard SL + EMA close exit; v1.01: virtual stop (BID break), trailing SL, session 07-24) | **1.01** | `vps-ea/EMA20 M5 SCALPING v1.01.mq5` |
-| SAMU GOLD KILLER (app se START, JODO CODE, START = trade lagega, sirf naye command se, TP poore = cycle khatam, SAFE EXIT, news time me START nahi, demo 1546) | **1.11** | `vps-ea/SAMU GOLD KILLER v1.11.mq5` |
+| SAMU GOLD KILLER (app se START, JODO CODE, START = trade lagega, sirf naye command se, TP poore = cycle khatam, SAFE EXIT, news time me START nahi, START ka hisaab, demo 1546) | **1.12** | `vps-ea/SAMU GOLD KILLER v1.12.mq5` |
 | SAMU Universal EA (SAMU-BACKTEST-LAB repo: strategy JSON `MQL5\Files\step-basket.json` padhta hai, na mile to built-in Step Basket; Supertrend M15 pehla trade + $5 step grid, lot table, preset A/B/C, daily +1% / −5%, 07:00 IST reset; Gold Luxe dashboard + PAUSE / CLOSE ALL; v1.01: purane account pe safe — Own P/L mode ($1000 allocated), margin guard 300%, magic clash check; v1.02: dashboard laptop DPI pe theek + sirf EA ka P/L; v1.03: **default PAPER mode** (koi asli order nahi, InpLiveTrading=false); trade log CSV; chart XAUUSDm **M1**; v1.04: Friday stop + news filter; strategy JSON `vps-files/step-basket.json` = Step Basket $10 FINAL) | **1.04** | `vps-ea/SAMU Universal EA v1.04.mq5`, `vps-files/step-basket.json` |
 | VPS Helper (GitHub main -> VPS, .mq5 compile + .ex5 copy; v1.04: VPS scanner ki khaali / adhoori file khud theek; v1.05: Watcher token heal; v1.06: `vps-files/*.json` -> har terminal ka `MQL5\Files`; v1.07: naya `vps-scanner/scanner.mjs` turant VPS par + engine taaza) | **1.07** | `vps-helper/SamuVpsHelper.ps1` |
 | Kavach test | 256 test (26 pair test PASS; 14 purane FAIL v10.3.0 se chale aa rahe — neeche dekho) | `kavach.js` |
