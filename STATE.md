@@ -2,6 +2,16 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU GOLD KILLER v1.14 — loss hadd $1000 + raat 12–7 START band (3 Dec 2026)
+- `vps-ea/SAMU GOLD KILLER v1.14.mq5` (v1.13 + ). Input group "Raksha (v1.14)":
+  - `BasketLossUSD` = 1000: BUY + SELL ka KUL floating loss −$1000 → sab band + START band (`LossCap()` OnTick me pehle).
+  - `UseNightStop` / `NightStopFrom` 00:00 / `NightStopTo` 07:00 IST: app + chart START "Ignored: RAAT ..." ; chalu START 12 baje Disarm
+    (khuli basket v1.13 niyam: kul $5+ profit par band, ya loss hadd).
+  - status.json: `"ea":"1.14"`, `night {on, use, from, to}`, `loss {lim, t, why}`.
+- App: SAMUSIGNAL AI GOLD page v1.6.0 (SAI 1.46.0) — raat START band, loss alert, 85+ block hataya.
+- Live chart par abhi v1.12 tha (v1.13 bhi nahi laga) → v1.14 lagao. v1.13 ke badlav saath aate hain: kul $5 exit, SAFE EXIT $8 / $12.
+- MQL5 compile is container me nahi ho sakta — brace / bracket ginti v1.13 jaisi; VPS par compile ka nateeja dekhna.
+
 ## SamuSignal v10.12.1 — 🥇 GOLD page hataya (2 Dec 2026)
 - v10.12.0 (PR #290) me GK Command app ka GOLD page yahan galti se laga — user ne SAMUSIGNAL AI ke liye kaha tha. User: "SAMUSIGNAL AI me add karke Samusignal wale se remove kar dena".
 - Hataya: `gold-killer/`, `.github/workflows/gold-killer-sync.yml`, neeche patti ka GOLD, Signals ka button, `pgGold` / `gkGo` / `gkOnShow`, sw.js ka gold-killer niyam. Ab ye sab SAMUSIGNAL-AI v1.44.0 me.
