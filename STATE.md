@@ -17,6 +17,9 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Hataya: `gold-killer/`, `.github/workflows/gold-killer-sync.yml`, neeche patti ka GOLD, Signals ka button, `pgGold` / `gkGo` / `gkOnShow`, sw.js ka gold-killer niyam. Ab ye sab SAMUSIGNAL-AI v1.44.0 me.
 - Ye tabhi main me jaaye jab SAMUSIGNAL-AI v1.44.0 live ho (beech me GOLD kahin na rahe aisa na ho).
 
+## COPY MANAGER v1.08 HALKA MODE + VPS Helper v1.09 (3 Dec 2026)
+- User: "sab app se, VPS ki zarurat kam, ek VPS par 5-6 account". Bina MT5 ke backend sirf paid cloud API (MetaApi CopyFactory) se — abhi apna VPS. Ab: Copy Manager ke MT5 khidki chhupi (`winshow.ps1`: EnumWindows + ShowWindow, sirf apne PID ki class MetaQuotes::MetaTrader*), app VPS tab se dikhao / chhupao (`/copy2/opts/show`). Har start par khaali profile `MQL5\Profiles\Charts\SamuCopy` + ini `[Charts] ProfileLast=SamuCopy, MaxBars=5000` -> default 4 chart nahi, purane EA chart ki copy nahi (ek terminal me do EA kabhi nahi). Helper v1.09 + installer winshow.ps1 bhi; manager khud bhi le leta. Windows par jaancha nahi gaya (yahan pwsh nahi).
+
 ## EXECUTOR v1.08 + COPY MANAGER v1.07 — pending bhar ke trade bane to nigrani na chhoote (3 Dec 2026)
 - 3 Dec: master 160228093 (Exness Real20, **USC cent**, XAUUSDc) band, slave 414627008 (Trial6, USD) me buy 0.02 @3752.996 khula reh gaya (-26). Log: 21:55:56 copied pending #5563727154 @3752.996, 21:56:00 "band/delete hua (SL/TP/manual)" — pending bhar ke trade bana usi pal na order dikha na position -> manual maan ke MYCLOSE + map hataya -> 22:20:07 master band par baaki 5 band, ye nahi.
 - Executor v1.08: order history FILLED -> ORDER_POSITION_ID se joda; gayab ticket par 5 sec grace (`LostLong`); har 5 sec `RecoverByComment` (CP# wale bina map trade wapas). Manager v1.07 EA naam v1.08; suffix me pura naam (user ne `XAUUSDm` likha tha -> chart XAUUSDXAUUSDm) chart list me nahi.

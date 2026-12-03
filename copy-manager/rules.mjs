@@ -85,6 +85,7 @@ export function startIni(a, pw, chart){
   if(/[\r\n]/.test(pw)) throw new Error('password me nayi line');
   return ['[Common]', 'Login=' + a.login, 'Password=' + pw, 'Server=' + a.server, 'ProxyEnable=0', 'NewsEnable=0', 'CertInstall=0',
     '[Experts]', 'AllowLiveTrading=1', 'AllowDllImport=0', 'Enabled=1', 'Account=0', 'Profile=0',
+    '[Charts]', 'ProfileLast=SamuCopy', 'MaxBars=5000',          // v1.08 halka: apna khaali profile (purane 4 chart nahi), kam bars
     '[StartUp]', 'Expert=SamuCopy2\\' + EA[a.role], 'ExpertParameters=samucopy2.set', 'Symbol=' + (chart || chartSymOf(a)), 'Period=H1', ''].join('\n');
 }
 

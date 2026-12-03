@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.07   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.08   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -70,6 +70,11 @@
    v1.07: Executor v1.08 (pending bhar ke trade bane to nigrani na chhoote). Suffix me
           galti se pura naam (XAUUSDm) ho to chart symbol me nahi joda jaata.
 
+   v1.08: HALKA MODE — Copy Manager ke MT5 VPS ki screen / taskbar par CHHUPE
+          (app ke VPS tab se dikhao / chhupao: /copy2/opts/show). Har start par apna
+          khaali profile "SamuCopy" (default ke 4 chart nahi, aur purane EA chart ki
+          dobara copy nahi -> ek terminal me do EA kabhi nahi), MaxBars 5000.
+
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
    ================================================================== */
@@ -81,7 +86,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.07';
+export const VER = '1.08';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';
@@ -326,6 +331,10 @@ function launch(a, t){
     try{ fs.copyFileSync(sd.f, path.join(dir, 'config', 'servers.dat')); if(sd.known) log(a.login + ': ' + a.server + ' ki server list daali') }catch(e){}
   }else if(!sd) log(a.login + ': VPS ke kisi MT5 me servers.dat nahi mila — MT5 khud server dhoondhega');
   const ini = path.join(dir, 'config', 'samu_start.ini');
+  // v1.08: apna profile har baar khaali — sirf StartUp wala ek chart (ek EA)
+  const prof = path.join(dir, 'MQL5', 'Profiles', 'Charts', 'SamuCopy');
+  try{ fs.rmSync(prof, {recursive: true, force: true}) }catch(e){}
+  fs.mkdirSync(prof, {recursive: true});
   const chart = R.chartSymOf(a, t.ci || 0);
   fs.writeFileSync(ini, u16(R.startIni(a, pw, chart)));
   t.chart = chart;
@@ -393,13 +402,29 @@ function adopt(){
   }
 }
 
+/* v1.08: winshow.ps1 (isi folder me) se khidki chhupao (0) / dikhao (5) */
+async function winSet(cmd, pids){
+  const ps1 = path.join(BASE, 'winshow.ps1');
+  if(!fs.existsSync(ps1)){                                   // pehli baar: GitHub se le lo
+    try{ const r = await fetch('https://raw.githubusercontent.com/ankushchhajed7-cmd/samusignal/' + C.branch + '/copy-manager/winshow.ps1', {cache: 'no-store'});
+      const t = r.ok ? await r.text() : ''; if(t.includes('SamuWin')) fs.writeFileSync(ps1, t) }catch(e){}
+  }
+  return new Promise(res => {
+    if(!fs.existsSync(ps1)) return res(0);
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-cmd', String(cmd), '-pids', pids.join(',')],
+      {timeout: 30000, windowsHide: true}, (e, out) => { const n = parseInt(String(out || '').trim()) || 0; if(n) log('MT5 khidki ' + (cmd ? 'dikhai' : 'chhupai') + ': ' + n); res(n) });
+  });
+}
+
 /* ---------------- har loop ---------------- */
+let OPTS = {}, winAt = 0, winWant = null, winHidden = null;
 let ACC = null, accOkAt = Date.now(), fbLogAt = 0, accErr = '', lastHb = 0, lastSt = {}, stSentAt = {}, lastCfgW = {}, ACTIVE = null;
 export async function tick(){
   // 1) app ke accounts + kaun sa VPS chuna hai
   let pinRead = false;
   try{
-    const [acc, pin] = await Promise.all([fb('GET', 'copy2/acc'), fb('GET', 'copy2/pin')]);
+    const [acc, pin, opts] = await Promise.all([fb('GET', 'copy2/acc'), fb('GET', 'copy2/pin'), fb('GET', 'copy2/opts')]);
+    OPTS = opts || {};
     ACC = acc || {}; accOkAt = Date.now(); accErr = ''; pinRead = true;
     const act = pin === FP;
     if(act !== ACTIVE) log(act ? 'Ye VPS app me CHUNA hua hai — copy chalu' : 'Ye VPS app me chuna NAHI hai (chaabi ' + FP + ') — chup, koi terminal nahi');
@@ -474,12 +499,23 @@ export async function tick(){
     if(Date.now() - (stSentAt[t.login] || 0) < 4000) continue;
     try{ await fb('PUT', 'copy2/st/' + t.login, st); lastSt[t.login] = key; stSentAt[t.login] = Date.now() }catch(e){}
   }
+  // 6b) v1.08: MT5 khidki chhupao / dikhao
+  if(IS_WIN && !FAKE && ACTIVE){
+    const want = OPTS.show ? 5 : 0;
+    const fresh = [...T.values()].some(t => t.pid && t.startAt && Date.now() - t.startAt < 180e3);
+    if(want !== winWant || (fresh && Date.now() - winAt > 20e3) || Date.now() - winAt > 300e3){
+      const pids = [...T.values()].map(t => t.pid).filter(Boolean);
+      winAt = Date.now(); winWant = want;
+      if(pids.length) await winSet(want, pids);
+      winHidden = want === 0;
+    }
+  }
   // 7) VPS report
   if(Date.now() - lastHb > 15000){
     lastHb = Date.now();
     const terms = {};
     for(const t of T.values()) terms[t.login] = {role: t.role, run: !!t.pid, since: t.startAt || 0, tries: t.tries, msg: t.msg || ''};
-    const rep = {at: Date.now(), ver: VER, pub: PUB, fp: FP, host: os.hostname().slice(0, 40), active: !!ACTIVE, mt5: findMt5(), ea: EA_STATE.ok, eaMsg: EA_STATE.msg, accErr,
+    const rep = {at: Date.now(), ver: VER, hidden: winHidden, pub: PUB, fp: FP, host: os.hostname().slice(0, 40), active: !!ACTIVE, mt5: findMt5(), ea: EA_STATE.ok, eaMsg: EA_STATE.msg, accErr,
       ram: {free: Math.round(os.freemem() / 1048576), total: Math.round(os.totalmem() / 1048576)}, disk: isFinite(freeGB()) ? +freeGB().toFixed(2) : null, terms, log: LOGS.slice(-15)};
     try{ await fb('PUT', 'copy2/vpsl/' + FP, rep) }catch(e){}
   }
@@ -520,9 +556,9 @@ async function selfUpdate(){
   lastSelf = Date.now();
   try{
     const raw = 'https://raw.githubusercontent.com/ankushchhajed7-cmd/samusignal/' + C.branch + '/copy-manager/';
-    for(const f of ['rules.mjs', 'manager.mjs']){
+    for(const f of ['rules.mjs', 'manager.mjs', 'winshow.ps1']){
       const r = await fetch(raw + f, {cache: 'no-store'}); if(!r.ok) return;
-      const t = await r.text(); if(t.length < 2000 || !t.includes('SAMUCOPY_RULES_OK') && f === 'rules.mjs' || !t.includes('VPS COPY MANAGER') && f === 'manager.mjs') return;
+      const t = await r.text(); if(t.length < 500 || !t.includes('SAMUCOPY_RULES_OK') && f === 'rules.mjs' || !t.includes('VPS COPY MANAGER') && f === 'manager.mjs' || !t.includes('SamuWin') && f === 'winshow.ps1') return;
       const dst = path.join(BASE, f); let old = ''; try{ old = fs.readFileSync(dst, 'utf8') }catch(e){}
       if(old !== t){ fs.writeFileSync(dst + '.new', t); fs.renameSync(dst + '.new', dst); log('Naya ' + f + ' aaya — restart'); process.exitCode = 0; RUN = false }
     }

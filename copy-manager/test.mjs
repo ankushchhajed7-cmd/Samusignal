@@ -46,7 +46,7 @@ test('rules: ini / set files', () => {
   const a = R.desired({'15': {login: '15', role: 'S', server: 'Ex-Real', enc: 'y', master: '14', cfg: {suffix: 'm'}}})['15'];
   const ini = R.startIni(a, 'p@ss');
   assert.match(ini, /Login=15\nPassword=p@ss\nServer=Ex-Real/);
-  assert.match(ini, /Expert=SamuCopy2\\SamuSignal CopyTrade Executor v1\.08/);
+  assert.match(ini, /ProfileLast=SamuCopy/); assert.match(ini, /Expert=SamuCopy2\\SamuSignal CopyTrade Executor v1\.08/);
   assert.match(ini, /Symbol=XAUUSDm/);
   assert.match(R.setFile(a), /InpFolder=SamuCopy2\\s_15\nInpMasterDir=SamuCopy2/);
   assert.throws(() => R.startIni(a, 'a\nb'));

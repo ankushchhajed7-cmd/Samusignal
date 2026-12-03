@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.08  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.09  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -19,6 +19,7 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.09 (03-Dec-2026) Copy Manager ke saath winshow.ps1 bhi (halka mode: MT5 khidki chhupana).
 #   v1.08 (02-Dec-2026) COPY MANAGER DEPLOY (user: "VPS Helper pe bhej dena"):
 #                       SAMUSIGNAL AI ke naye COPY page ka VPS Copy Manager
 #                       (repo copy-manager/) C:\SamuCopy2 me: pehli baar Node
@@ -68,7 +69,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.08'
+$HelperVer     = '1.09'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -270,10 +271,10 @@ function Deploy-CopyManager([string]$commit) {
     }
     # manager + rules (dono theek aaye tabhi badlo)
     $changed = $false
-    foreach ($f in @(@('rules.mjs', 'SAMUCOPY_RULES_OK'), @('manager.mjs', 'VPS COPY MANAGER'))) {
+    foreach ($f in @(@('rules.mjs', 'SAMUCOPY_RULES_OK'), @('manager.mjs', 'VPS COPY MANAGER'), @('winshow.ps1', 'SamuWin'))) {
         $dst = Join-Path $CmDir $f[0]; $tmp = $dst + '.dl'
         Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/$Repo/$commit/copy-manager/" + $f[0]) -OutFile $tmp -Headers $Headers -UseBasicParsing
-        if (-not (Test-GoodFile $tmp 2000 @($f[1]))) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue; Log ('Copy Manager: ' + $f[0] + ' adhoori aayi'); return $false }
+        if (-not (Test-GoodFile $tmp 500 @($f[1]))) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue; Log ('Copy Manager: ' + $f[0] + ' adhoori aayi'); return $false }
         $same = (Test-Path -LiteralPath $dst) -and ((Get-FileHash -LiteralPath $tmp).Hash -eq (Get-FileHash -LiteralPath $dst).Hash)
         if ($same) { Remove-Item -LiteralPath $tmp -Force } else { Move-Item -LiteralPath $tmp -Destination $dst -Force; $changed = $true }
     }
