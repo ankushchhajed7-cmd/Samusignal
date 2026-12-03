@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.08   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.09   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -75,6 +75,9 @@
           khaali profile "SamuCopy" (default ke 4 chart nahi, aur purane EA chart ki
           dobara copy nahi -> ek terminal me do EA kabhi nahi), MaxBars 5000.
 
+   v1.09: RAM KAUN LE RAHA — VPS ke har MT5 (apne + Copy wale) ki RAM, broker ka
+          folder, login / server (apne MT5 ke config\common.ini se) app ke VPS tab tak.
+
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
    ================================================================== */
@@ -86,7 +89,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.08';
+export const VER = '1.09';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';
@@ -356,11 +359,11 @@ async function procs(){
   if(!IS_WIN) return [];
   if(Date.now() - PROCS.at < 8000) return PROCS.list;
   const list = await new Promise(res => execFile('powershell.exe', ['-NoProfile', '-Command',
-    "Get-CimInstance Win32_Process -Filter \"Name='terminal64.exe'\" | Select-Object ProcessId,ExecutablePath | ConvertTo-Json -Compress"],
+    "Get-CimInstance Win32_Process -Filter \"Name='terminal64.exe'\" | Select-Object ProcessId,ExecutablePath,WorkingSetSize | ConvertTo-Json -Compress"],
     {timeout: 20000, windowsHide: true}, (e, out) => {
       if(e) return res(null);
       try{ let j = JSON.parse(out || '[]'); if(!Array.isArray(j)) j = [j];
-        res(j.filter(x => x && x.ExecutablePath).map(x => ({pid: x.ProcessId, path: String(x.ExecutablePath).toLowerCase()}))) }catch(x){ res([]) }
+        res(j.filter(x => x && x.ExecutablePath).map(x => ({pid: x.ProcessId, path: String(x.ExecutablePath).toLowerCase(), orig: String(x.ExecutablePath), mb: Math.round((+x.WorkingSetSize || 0) / 1048576)}))) }catch(x){ res([]) }
     }));
   if(list) PROCS = {at: Date.now(), list};
   return PROCS.list;
@@ -400,6 +403,34 @@ function adopt(){
     try{ if(m.sig && !fs.existsSync(path.join(P.t, d.name, 'samu.copied')) && fs.existsSync(path.join(P.t, d.name, 'MQL5'))) fs.writeFileSync(path.join(P.t, d.name, 'samu.copied'), 'old') }catch(e){}
     T.set(d.name, {login: d.name, role: m.role || 'S', sig: m.sig || '', ci: +m.ci || 0, dir: termDir(d.name), pid: 0, startAt: 0, tries: 0, lastTry: 0, msg: '', iniAt: 0, zeroSince: 0});
   }
+}
+
+/* v1.09: VPS ke har MT5 ki RAM + pehchaan (app ke VPS tab ke liye) */
+const ACC_OF = {};                                          // install folder -> {login, server, at}
+function readText(f){ try{ const b = fs.readFileSync(f); return b[0] === 0xFF && b[1] === 0xFE ? b.slice(2).toString('utf16le') : b.toString('utf8') }catch(e){ return '' } }
+function accOfInstall(inst){
+  const k = inst.toLowerCase(), c = ACC_OF[k];
+  if(c && Date.now() - c.at < 600e3) return c;
+  const r = {login: '', server: '', at: Date.now()};
+  let ds = []; try{ ds = fs.readdirSync(TERM_ROOT, {withFileTypes: true}) }catch(e){}
+  for(const d of ds){
+    if(!d.isDirectory() || !/^[0-9A-F]{32}$/i.test(d.name)) continue;
+    if(readText(path.join(TERM_ROOT, d.name, 'origin.txt')).trim().toLowerCase() !== k) continue;
+    const ini = readText(path.join(TERM_ROOT, d.name, 'config', 'common.ini'));
+    const lg = /^\s*Login\s*=\s*(\d+)/m.exec(ini), sv = /^\s*Server\s*=\s*(.+?)\s*$/m.exec(ini);
+    if(lg) r.login = lg[1]; if(sv) r.server = sv[1];
+    break;
+  }
+  return (ACC_OF[k] = r);
+}
+function mt5Ram(list){
+  const tl = P.t.toLowerCase();
+  return list.map(p => {
+    const dir = path.dirname(p.orig || p.path);
+    if(dir.toLowerCase().startsWith(tl)){ const lg = path.basename(dir); const t = T.get(lg); return {copy: true, name: 'Copy ' + (t && t.role === 'M' ? 'MASTER' : 'SLAVE'), login: lg, mb: p.mb || 0} }
+    const a = accOfInstall(dir);
+    return {copy: false, name: path.basename(dir).slice(0, 40), login: a.login, server: a.server.slice(0, 40), mb: p.mb || 0};
+  }).sort((a, b) => b.mb - a.mb).slice(0, 25);
 }
 
 /* v1.08: winshow.ps1 (isi folder me) se khidki chhupao (0) / dikhao (5) */
@@ -515,7 +546,8 @@ export async function tick(){
     lastHb = Date.now();
     const terms = {};
     for(const t of T.values()) terms[t.login] = {role: t.role, run: !!t.pid, since: t.startAt || 0, tries: t.tries, msg: t.msg || ''};
-    const rep = {at: Date.now(), ver: VER, hidden: winHidden, pub: PUB, fp: FP, host: os.hostname().slice(0, 40), active: !!ACTIVE, mt5: findMt5(), ea: EA_STATE.ok, eaMsg: EA_STATE.msg, accErr,
+    let ram = []; try{ ram = mt5Ram(await procs()) }catch(e){}
+    const rep = {at: Date.now(), ver: VER, hidden: winHidden, mt5ram: ram, mgrMb: Math.round(process.memoryUsage().rss / 1048576), pub: PUB, fp: FP, host: os.hostname().slice(0, 40), active: !!ACTIVE, mt5: findMt5(), ea: EA_STATE.ok, eaMsg: EA_STATE.msg, accErr,
       ram: {free: Math.round(os.freemem() / 1048576), total: Math.round(os.totalmem() / 1048576)}, disk: isFinite(freeGB()) ? +freeGB().toFixed(2) : null, terms, log: LOGS.slice(-15)};
     try{ await fb('PUT', 'copy2/vpsl/' + FP, rep) }catch(e){}
   }

@@ -17,6 +17,9 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Hataya: `gold-killer/`, `.github/workflows/gold-killer-sync.yml`, neeche patti ka GOLD, Signals ka button, `pgGold` / `gkGo` / `gkOnShow`, sw.js ka gold-killer niyam. Ab ye sab SAMUSIGNAL-AI v1.44.0 me.
 - Ye tabhi main me jaaye jab SAMUSIGNAL-AI v1.44.0 live ho (beech me GOLD kahin na rahe aisa na ho).
 
+## COPY MANAGER v1.09 — RAM kaun le raha (3 Dec 2026)
+- User ne haan kaha: VPS ke har terminal64 (apne + Copy wale) ki RAM (Win32_Process WorkingSetSize), install folder ka naam, apne MT5 ka login / server (origin.txt -> config\common.ini) -> `vpsl.mt5ram`, Manager ki RSS `mgrMb`. App VPS tab me table.
+
 ## COPY MANAGER v1.08 HALKA MODE + VPS Helper v1.09 (3 Dec 2026)
 - User: "sab app se, VPS ki zarurat kam, ek VPS par 5-6 account". Bina MT5 ke backend sirf paid cloud API (MetaApi CopyFactory) se — abhi apna VPS. Ab: Copy Manager ke MT5 khidki chhupi (`winshow.ps1`: EnumWindows + ShowWindow, sirf apne PID ki class MetaQuotes::MetaTrader*), app VPS tab se dikhao / chhupao (`/copy2/opts/show`). Har start par khaali profile `MQL5\Profiles\Charts\SamuCopy` + ini `[Charts] ProfileLast=SamuCopy, MaxBars=5000` -> default 4 chart nahi, purane EA chart ki copy nahi (ek terminal me do EA kabhi nahi). Helper v1.09 + installer winshow.ps1 bhi; manager khud bhi le leta. Windows par jaancha nahi gaya (yahan pwsh nahi).
 
