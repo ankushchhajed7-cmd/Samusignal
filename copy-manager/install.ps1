@@ -45,7 +45,7 @@ if (-not (Test-Path $Node)) {
 } else { Write-Host '1/5  Node.js pehle se hai.' }
 
 Write-Host '2/5  manager download...'
-foreach ($f in @('rules.mjs', 'manager.mjs')) {
+foreach ($f in @('rules.mjs', 'manager.mjs', 'winshow.ps1')) {
     Invoke-WebRequest -Uri ($Raw + $f) -OutFile (Join-Path $Base $f) -UseBasicParsing
 }
 
