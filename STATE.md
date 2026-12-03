@@ -17,6 +17,10 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Hataya: `gold-killer/`, `.github/workflows/gold-killer-sync.yml`, neeche patti ka GOLD, Signals ka button, `pgGold` / `gkGo` / `gkOnShow`, sw.js ka gold-killer niyam. Ab ye sab SAMUSIGNAL-AI v1.44.0 me.
 - Ye tabhi main me jaaye jab SAMUSIGNAL-AI v1.44.0 live ho (beech me GOLD kahin na rahe aisa na ho).
 
+## COPY MANAGER v1.06 — chart symbol khud dhoondhe, master badle to slave restart nahi (3 Dec 2026)
+- Master 434151546 -> 160228093 (Exness-MT5Real20, Edit se) LIVE. Slave 414627008 (Trial6) "Executor 246 sec se chup" — v1.05 me slave ka chart master se aata tha aur sig me tha: master badla -> slave restart, aur Real ka XAUUSD demo me nahi (XAUUSDm) -> EA nahi chala.
+- Ab: `chartCands` (apna, master ka, suffix wale, XAUUSDm, XAUUSD, EURUSDm, EURUSD, GOLD, XAUUSD., EURUSD.); EA 2.5 min report na de (login 0 / status purana: M 60s, S 90s) -> agla symbol + terminal dobara (max 10), `ci` samu.json me. sig = role|server|enc|apna chartSym. Upgrade par purane terminal ek baar restart (sig ka formula badla). Test 8 pass.
+
 ## COPY MANAGER v1.05 — login na ho to asli wajah app me (2 Dec 2026)
 - v1.04 ke baad master 434151546 LIVE (5 khule trade). Slave 414627008 (Exness-MT5Trial6) "login nahi" (3 baar). Ab EA report na ho to naye MT5 ke `logs` + `MQL5\Logs` ki aakhri lines + `logDiag` (password / server / chart / EA) -> app. Slave ka chart symbol khaali ho to master ka (Exness me EURUSD nahi, EURUSDm). Slave sandesh me MAIN password. Test 7 pass.
 

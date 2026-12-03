@@ -47,7 +47,7 @@ test('rules: ini / set files', () => {
   const ini = R.startIni(a, 'p@ss');
   assert.match(ini, /Login=15\nPassword=p@ss\nServer=Ex-Real/);
   assert.match(ini, /Expert=SamuCopy2\\SamuSignal CopyTrade Executor v1\.07/);
-  assert.match(ini, /Symbol=EURUSDm/);
+  assert.match(ini, /Symbol=XAUUSDm/);
   assert.match(R.setFile(a), /InpFolder=SamuCopy2\\s_15\nInpMasterDir=SamuCopy2/);
   assert.throws(() => R.startIni(a, 'a\nb'));
 });
@@ -126,4 +126,15 @@ test('logDiag + slave chart symbol master se', () => {
   assert.equal(R.logDiag(['nothing here'], 'S'), null);
   const w = R.desired({'1': {login: '1', role: 'M', server: 's', enc: 'e', chartSym: 'XAUUSDm'}, '2': {login: '2', role: 'S', server: 's', enc: 'e', master: '1'}});
   assert.equal(R.chartSymOf(w['2']), 'XAUUSDm');
+});
+
+test('chart symbol list + master badle to slave restart nahi', () => {
+  const acc = {'1': {login: '1', role: 'M', server: 's', enc: 'e', chartSym: 'XAUUSD'}, '2': {login: '2', role: 'S', server: 's2', enc: 'e2', master: '1'}};
+  const w = R.desired(acc);
+  assert.deepEqual(w['2'].chartCands.slice(0, 3), ['XAUUSD', 'XAUUSDm', 'EURUSDm']);
+  assert.equal(R.chartSymOf(w['2'], 1), 'XAUUSDm');
+  const s1 = R.sig(w['2']);
+  acc['3'] = {login: '3', role: 'M', server: 'x', enc: 'y', chartSym: 'XAUUSDm'}; acc['2'].master = '3';
+  assert.equal(R.sig(R.desired(acc)['2']), s1);
+  assert.match(R.startIni(w['2'], 'p', 'GOLD'), /Symbol=GOLD/);
 });

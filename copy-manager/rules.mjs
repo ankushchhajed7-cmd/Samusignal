@@ -45,8 +45,13 @@ export function desired(acc){
       master: role === 'S' ? String(v.master || '').trim() : '', chartSym: str(v.chartSym, 30),
       cfg: role === 'S' ? normCfg(v.cfg) : {}, cmd: str(v.cmd, 20).toUpperCase(), cmdId: Math.max(0, Math.floor(Number(v.cmdId) || 0))};
   }
-  // v1.05: slave ka chart symbol khaali ho to master wala (Exness jaise broker me EURUSD nahi, EURUSDm hota hai)
-  for(const a of Object.values(out)) if(a.role === 'S' && !a.chartSym && out[a.master] && out[a.master].chartSym) a.chartSym = out[a.master].chartSym;
+  // v1.06: chart symbol ki list (pehla na chale to agla) — apna, master ka, phir aam naam.
+  // Master badalne se slave restart NAHI hota (sig me sirf apna chartSym).
+  for(const a of Object.values(out)){
+    const sf = a.role === 'S' ? (a.cfg.suffix || '') : '';
+    const mc = a.role === 'S' && out[a.master] ? out[a.master].chartSym : '';
+    a.chartCands = [...new Set([a.chartSym, mc, sf && 'XAUUSD' + sf, sf && 'EURUSD' + sf, 'XAUUSDm', 'XAUUSD', 'EURUSDm', 'EURUSD', 'GOLD', 'XAUUSD.', 'EURUSD.'].filter(Boolean))];
+  }
   return out;
 }
 
@@ -56,16 +61,16 @@ export function logDiag(lines, role){
   const pw = role === 'M' ? 'INVESTOR ya MAIN password' : 'MAIN (trading) password';
   if(/authorization .*failed|invalid account|invalid password|account disabled/.test(t)) return {why: 'AUTH', txt: 'Broker ne login mana kiya — login number / ' + pw + ' galat. Edit karke dobara daalo'};
   if(/no connection|connection to .* lost|cannot connect|server not found|common error/.test(t)) return {why: 'NOCONN', txt: 'Broker server se connection nahi — Server ka naam jaancho (jaise Exness-MT5Trial6)'};
-  if(/symbol .*not found|unknown symbol|cannot open .*chart|chart .*not/.test(t)) return {why: 'CHART', txt: 'Chart nahi khula — Advanced me Chart symbol daalo (Exness me XAUUSDm / EURUSDm)'};
+  if(/symbol .*not found|unknown symbol|cannot open .*chart|chart .*not/.test(t)) return {why: 'CHART', txt: 'Chart nahi khula — agla chart symbol aazma rahe hain (ya Advanced me sahi naam daalo)'};
   if(/(cannot load|loading failed|load failed|initialization failed|removed)/.test(t)) return {why: 'EA', txt: 'EA nahi chala — MT5 log dekho (app me "और")'};
   if(/authorized on/.test(t)) return {why: 'OKLOGIN', txt: 'Login ho gaya, par EA ki report nahi aa rahi — Chart symbol / Algo Trading jaancho'};
   return null;
 }
 
 export function sig(a){
-  return crypto.createHash('sha1').update([a.role, a.server, a.enc, chartSymOf(a)].join('|')).digest('hex').slice(0, 16);
+  return crypto.createHash('sha1').update([a.role, a.server, a.enc, a.chartSym || ''].join('|')).digest('hex').slice(0, 16);
 }
-export const chartSymOf = a => a.chartSym || ('EURUSD' + (a.role === 'S' ? (a.cfg && a.cfg.suffix || '') : ''));
+export const chartSymOf = (a, i = 0) => { const c = a.chartCands && a.chartCands.length ? a.chartCands : [a.chartSym || ('EURUSD' + (a.role === 'S' ? (a.cfg && a.cfg.suffix || '') : ''))]; return c[Math.abs(i) % c.length] };
 
 /* EA ke inputs (.set) */
 export function setFile(a){
@@ -75,11 +80,11 @@ export function setFile(a){
 }
 
 /* MT5 start config (password isi me — 90 sec baad file mita di jaati hai) */
-export function startIni(a, pw){
+export function startIni(a, pw, chart){
   if(/[\r\n]/.test(pw)) throw new Error('password me nayi line');
   return ['[Common]', 'Login=' + a.login, 'Password=' + pw, 'Server=' + a.server, 'ProxyEnable=0', 'NewsEnable=0', 'CertInstall=0',
     '[Experts]', 'AllowLiveTrading=1', 'AllowDllImport=0', 'Enabled=1', 'Account=0', 'Profile=0',
-    '[StartUp]', 'Expert=SamuCopy2\\' + EA[a.role], 'ExpertParameters=samucopy2.set', 'Symbol=' + chartSymOf(a), 'Period=H1', ''].join('\n');
+    '[StartUp]', 'Expert=SamuCopy2\\' + EA[a.role], 'ExpertParameters=samucopy2.set', 'Symbol=' + (chart || chartSymOf(a)), 'Period=H1', ''].join('\n');
 }
 
 /* Executor ka config.json (Bridge jaisa format) */
