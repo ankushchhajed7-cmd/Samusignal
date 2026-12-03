@@ -17,6 +17,11 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Hataya: `gold-killer/`, `.github/workflows/gold-killer-sync.yml`, neeche patti ka GOLD, Signals ka button, `pgGold` / `gkGo` / `gkOnShow`, sw.js ka gold-killer niyam. Ab ye sab SAMUSIGNAL-AI v1.44.0 me.
 - Ye tabhi main me jaaye jab SAMUSIGNAL-AI v1.44.0 live ho (beech me GOLD kahin na rahe aisa na ho).
 
+## EXECUTOR v1.08 + COPY MANAGER v1.07 — pending bhar ke trade bane to nigrani na chhoote (3 Dec 2026)
+- 3 Dec: master 160228093 (Exness Real20, **USC cent**, XAUUSDc) band, slave 414627008 (Trial6, USD) me buy 0.02 @3752.996 khula reh gaya (-26). Log: 21:55:56 copied pending #5563727154 @3752.996, 21:56:00 "band/delete hua (SL/TP/manual)" — pending bhar ke trade bana usi pal na order dikha na position -> manual maan ke MYCLOSE + map hataya -> 22:20:07 master band par baaki 5 band, ye nahi.
+- Executor v1.08: order history FILLED -> ORDER_POSITION_ID se joda; gayab ticket par 5 sec grace (`LostLong`); har 5 sec `RecoverByComment` (CP# wale bina map trade wapas). Manager v1.07 EA naam v1.08; suffix me pura naam (user ne `XAUUSDm` likha tha -> chart XAUUSDXAUUSDm) chart list me nahi.
+- Dhyan: master cent (USC) / slave USD — "Same lot" = slave par ~100x $ jokhim; RATIO balance currency nahi dekhta. User ko ×0.01 (MULT) samjhaya. Test 9 pass. MQL compile VPS pe.
+
 ## COPY MANAGER v1.06 — chart symbol khud dhoondhe, master badle to slave restart nahi (3 Dec 2026)
 - Master 434151546 -> 160228093 (Exness-MT5Real20, Edit se) LIVE. Slave 414627008 (Trial6) "Executor 246 sec se chup" — v1.05 me slave ka chart master se aata tha aur sig me tha: master badla -> slave restart, aur Real ka XAUUSD demo me nahi (XAUUSDm) -> EA nahi chala.
 - Ab: `chartCands` (apna, master ka, suffix wale, XAUUSDm, XAUUSD, EURUSDm, EURUSD, GOLD, XAUUSD., EURUSD.); EA 2.5 min report na de (login 0 / status purana: M 60s, S 90s) -> agla symbol + terminal dobara (max 10), `ci` samu.json me. sig = role|server|enc|apna chartSym. Upgrade par purane terminal ek baar restart (sig ka formula badla). Test 8 pass.
