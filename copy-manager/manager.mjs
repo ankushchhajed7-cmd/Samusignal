@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.05   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.06   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -61,6 +61,12 @@
           server / chart / EA) app tak. Slave ka Chart symbol khaali ho to master wala.
           Slave ke sandesh me MAIN password (investor nahi).
 
+   v1.06: CHART SYMBOL KHUD — master Real (XAUUSD) aur slave demo (XAUUSDm) jaise
+          alag naam par EA nahi chalta tha. Ab EA 2.5 min tak report na de (login 0 ya
+          status purana) to agla chart symbol (apna, master ka, XAUUSDm, XAUUSD,
+          EURUSDm, EURUSD, GOLD...) aazma ke terminal dobara (max 10). Jo chala wahi
+          yaad (samu.json ci). Master badalne par slave restart NAHI hota.
+
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
    ================================================================== */
@@ -72,7 +78,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.05';
+export const VER = '1.06';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';
@@ -289,7 +295,7 @@ function prepare(a){
   placeEAs(dir);
   fs.mkdirSync(path.join(dir, 'MQL5', 'Presets'), {recursive: true});
   fs.writeFileSync(path.join(dir, 'MQL5', 'Presets', 'samucopy2.set'), u16(R.setFile(a)));
-  fs.writeFileSync(path.join(dir, 'samu.json'), JSON.stringify({login: a.login, role: a.role, sig: R.sig(a), at: Date.now()}));
+  fs.writeFileSync(path.join(dir, 'samu.json'), JSON.stringify({login: a.login, role: a.role, sig: R.sig(a), ci: a._ci || 0, at: Date.now()}));
   return dir;
 }
 
@@ -309,6 +315,7 @@ export function findServersDat(server, root = TERM_ROOT){
 }
 function launch(a, t){
   const pw = decryptPw(a.enc);
+  a._ci = t.ci || 0;
   const dir = prepare(a);
   fs.mkdirSync(path.join(dir, 'config'), {recursive: true});
   const sd = findServersDat(a.server);
@@ -316,7 +323,9 @@ function launch(a, t){
     try{ fs.copyFileSync(sd.f, path.join(dir, 'config', 'servers.dat')); if(sd.known) log(a.login + ': ' + a.server + ' ki server list daali') }catch(e){}
   }else if(!sd) log(a.login + ': VPS ke kisi MT5 me servers.dat nahi mila — MT5 khud server dhoondhega');
   const ini = path.join(dir, 'config', 'samu_start.ini');
-  fs.writeFileSync(ini, u16(R.startIni(a, pw)));
+  const chart = R.chartSymOf(a, t.ci || 0);
+  fs.writeFileSync(ini, u16(R.startIni(a, pw, chart)));
+  t.chart = chart;
   t.iniAt = Date.now();
   if(FAKE){ t.pid = 100000 + (+a.login % 1000); FAKE_RUN.add(dir.toLowerCase()); }
   else{
@@ -377,7 +386,7 @@ function adopt(){
     if(!d.isDirectory() || !/^\d+$/.test(d.name)) continue;
     let m = {}; try{ m = JSON.parse(fs.readFileSync(path.join(P.t, d.name, 'samu.json'), 'utf8')) }catch(e){}
     try{ if(m.sig && !fs.existsSync(path.join(P.t, d.name, 'samu.copied')) && fs.existsSync(path.join(P.t, d.name, 'MQL5'))) fs.writeFileSync(path.join(P.t, d.name, 'samu.copied'), 'old') }catch(e){}
-    T.set(d.name, {login: d.name, role: m.role || 'S', sig: m.sig || '', dir: termDir(d.name), pid: 0, startAt: 0, tries: 0, lastTry: 0, msg: '', iniAt: 0, zeroSince: 0});
+    T.set(d.name, {login: d.name, role: m.role || 'S', sig: m.sig || '', ci: +m.ci || 0, dir: termDir(d.name), pid: 0, startAt: 0, tries: 0, lastTry: 0, msg: '', iniAt: 0, zeroSince: 0});
   }
 }
 
@@ -442,15 +451,21 @@ export async function tick(){
   for(const t of (ACTIVE ? T.values() : [])){
     const st = readStatus(t);
     if(st.login === 0 && t.pid){ t.zeroSince = t.zeroSince || Date.now() } else t.zeroSince = 0;
+    // v1.06: EA chal raha hai? (login 0 ya report purani)
+    const stale = !st.login || st.age < 0 || st.age > (t.role === 'M' ? 60 : 90);
+    if(stale && t.pid){ t.badSince = t.badSince || Date.now() } else { t.badSince = 0; if(t.pid) t.relog = 0 }
+    if(stale && t.pid && st.login && !st.whyTxt){ const tl = termLogTail(t.dir); if(tl.length){ st.tlog = tl; const d = R.logDiag(tl, t.role); if(d){ st.why = d.why; st.whyTxt = d.txt } } }
+    if(t.chart) st.chart = t.chart;
     if(!st.login && t.pid){ const tl = termLogTail(t.dir); if(tl.length){ st.tlog = tl; const d = R.logDiag(tl, t.role); if(d){ st.why = d.why; st.whyTxt = d.txt } } }
     if(t.zeroSince && Date.now() - t.zeroSince > 120e3) st.warn = st.whyTxt || ('Login nahi hua 2 min se — login / ' + (t.role === 'M' ? 'password' : 'MAIN (trading) password') + ' / server jaancho');
-    // v1.04: 3 min tak login nahi -> band karke dobara (servers.dat ke saath), max 3 baar
-    if(ACTIVE && t.zeroSince && Date.now() - t.zeroSince > 180e3 && (t.relog || 0) < 3){
-      t.relog = (t.relog || 0) + 1; log(t.login + ': login nahi hua — terminal dobara start (' + t.relog + '/3)');
-      await stop(t, false); t.zeroSince = 0; t.lastTry = 0; t.tries = 0; t.sig = ''; continue;
+    // v1.04/1.06: 2.5 min tak EA ki report nahi -> agla chart symbol + terminal dobara (max 10)
+    const since = Math.max(t.badSince || 0, t.startAt || 0);
+    if(ACTIVE && t.badSince && Date.now() - since > 150e3 && (t.relog || 0) < 10){
+      t.relog = (t.relog || 0) + 1; t.ci = (t.ci || 0) + 1;
+      log(t.login + ': EA ki report nahi (' + (t.chart || '?') + ') — agla chart symbol, terminal dobara (' + t.relog + '/10)');
+      await stop(t, false); t.zeroSince = 0; t.badSince = 0; t.lastTry = 0; t.tries = 0; t.sig = ''; continue;
     }
-    if(t.zeroSince && (t.relog || 0) >= 3) st.warn = st.whyTxt || ('3 baar koshish ke baad bhi login nahi — app me login / ' + (t.role === 'M' ? 'password' : 'MAIN (trading) password') + ' / server dobara jaancho (Edit)');
-    if(st.login) t.relog = 0;
+    if(t.badSince && (t.relog || 0) >= 10) st.warn = st.whyTxt || ('Kai koshish ke baad bhi EA nahi chala — login / ' + (t.role === 'M' ? 'password' : 'MAIN (trading) password') + ' / server, aur Advanced me Chart symbol jaancho (Edit)');
     const key = JSON.stringify(Object.assign({}, st, {at: 0, age: 0}));
     if(lastSt[t.login] === key && Date.now() - (stSentAt[t.login] || 0) < 30e3) continue;
     if(Date.now() - (stSentAt[t.login] || 0) < 4000) continue;
