@@ -1,5 +1,5 @@
 /* ==================================================================
-   SAMUSIGNAL AI — VPS COPY MANAGER v1.06   (Ankush New Vision)
+   SAMUSIGNAL AI — VPS COPY MANAGER v1.07   (Ankush New Vision)
    ------------------------------------------------------------------
    KAAM (VPS pe hamesha chalta hai, Task Scheduler har 1 min jaanchta hai):
     1. SAMUSIGNAL AI app ke 🔁 COPY page se accounts padhta hai
@@ -67,6 +67,9 @@
           EURUSDm, EURUSD, GOLD...) aazma ke terminal dobara (max 10). Jo chala wahi
           yaad (samu.json ci). Master badalne par slave restart NAHI hota.
 
+   v1.07: Executor v1.08 (pending bhar ke trade bane to nigrani na chhoote). Suffix me
+          galti se pura naam (XAUUSDm) ho to chart symbol me nahi joda jaata.
+
    Hatana ho to PowerShell me:
      Unregister-ScheduledTask -TaskName SamuCopyManager -Confirm:$false
    ================================================================== */
@@ -78,7 +81,7 @@ import {spawn, execFile} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import * as R from './rules.mjs';
 
-export const VER = '1.06';
+export const VER = '1.07';
 const BASE = process.env.SAMUCOPY_BASE || 'C:\\SamuCopy2';
 const FAKE = process.env.SAMUCOPY_FAKE === '1';            // test: asli MT5 nahi
 const IS_WIN = process.platform === 'win32';

@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 
 export const ROOT_FOLDER = 'SamuCopy2';
-export const EA = {M: 'SamuSignal CopyTrade Reader v1.03', S: 'SamuSignal CopyTrade Executor v1.07'};
+export const EA = {M: 'SamuSignal CopyTrade Reader v1.03', S: 'SamuSignal CopyTrade Executor v1.08'};
 export const folderOf = (role, login) => (role === 'M' ? 'm_' : 's_') + login;
 
 /* chaabi ki pehchaan — app (copyrules.js) me bhi bilkul yahi */
@@ -48,7 +48,8 @@ export function desired(acc){
   // v1.06: chart symbol ki list (pehla na chale to agla) — apna, master ka, phir aam naam.
   // Master badalne se slave restart NAHI hota (sig me sirf apna chartSym).
   for(const a of Object.values(out)){
-    const sf = a.role === 'S' ? (a.cfg.suffix || '') : '';
+    const sf0 = a.role === 'S' ? (a.cfg.suffix || '') : '';
+    const sf = /^[._a-z0-9+#-]{1,4}$/i.test(sf0) ? sf0 : '';   // v1.07: galti se 'XAUUSDm' jaisa pura naam ho to chart me mat jodo
     const mc = a.role === 'S' && out[a.master] ? out[a.master].chartSym : '';
     a.chartCands = [...new Set([a.chartSym, mc, sf && 'XAUUSD' + sf, sf && 'EURUSD' + sf, 'XAUUSDm', 'XAUUSD', 'EURUSDm', 'EURUSD', 'GOLD', 'XAUUSD.', 'EURUSD.'].filter(Boolean))];
   }
