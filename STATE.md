@@ -2,6 +2,17 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU GOLD KILLER v1.17 — GREEN alert: MT5 push + Telegram (4 Dec 2026)
+- `vps-ea/SAMU GOLD KILLER v1.17.mq5` (v1.16 + ). User: "ऐप नहीं खोला तो GREEN का पता नहीं चलता (aaj 26 min der)" → "दोनों बना देना, A और B; रेड वाली सूचना नहीं".
+- `GreenCalc()` = app `L.verdict` ka port (har 15 sec, OnTimer): 30/60 min trend (zigzag $0.80), aaj ki aam chaal (med30), $25 / $7 range,
+  news (newsTime, 30 min hard / 60 +25 / 120 +8), spread > $0.5, itihaas (history.json 48 slot × all/calm/normal/fast, `SLOTN`/`SLOTW`),
+  SAFE EXIT chalu / 30 min, 5/15 min tezi ($6 / $12), shaant-check, raat 0–7 IST. hard ya score ≥ 50 → RED.
+- `GreenTick()`: GREEN `GreenHoldSec` 120 sec tika → `SendNotification` (MT5 mobile) + Telegram `sendMessage`. RED ki khabar nahi.
+  Ek GREEN daur me ek khabar, `GreenGapMin` 30 min dobara nahi, START chalu (`armed`) ho to nahi, market band (tick 3 min purana) ho to nahi.
+- Telegram: `TelegramToken` input; chat id khaali → `getUpdates` se aakhri chat (user bot ko /start bheje), GlobalVariable `SGK_TGCHAT_<magic>` me yaad.
+  MT5 WebRequest list me `https://api.telegram.org` jodna zaroori. `AlertTestOnStart`: EA lagate hi test khabar (MT5 turant, Telegram chat milne par).
+- status.json: `"ea":"1.17"`, `grn` {use, lv, sc, why, txt, since, sent, push, tg}. Trade / strategy niyam v1.16 jaise.
+
 ## SAMU GOLD KILLER v1.16 — MEL / Smart Grid (Strategy 1 + 3) (4 Dec 2026)
 - `vps-ea/SAMU GOLD KILLER v1.16.mq5` (v1.15 + ). User ka Final ("मेल वाली स्ट्रैटेजी बना दो"), strategy lab (~300 niyam, ~3,500 backtest) se.
 - Naya input group "Smart Grid (v1.16 MEL)":
