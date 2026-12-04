@@ -2,6 +2,15 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU GOLD KILLER v1.15 — jodi lot + bounce band + range $7 START block (4 Dec 2026)
+- `vps-ea/SAMU GOLD KILLER v1.15.mq5` (v1.14 + ). User ka Final (4 Dec), wajah: 4 Dec 07:55 IST GREEN 20 START (30 min range $13.8, halka trend ↓) → BUY L9 + bounce, dd −$521, user ne CLOSE ALL kiya.
+- Lot: `PairLots` true, `LotRepeat` 2, `LotAdd` 0.01 → 0.01 0.01 0.02 0.02 0.03 0.03 … L22 0.11 (pehle 1.3x: L8 tak 0.24 + 0.20 ke 2 bounce = 0.64). `PairLots = false` → purana 1.3x.
+- `UseDeepBounce` default **false**: L8 ke baad bhi jodi lot, side TP $30 hi (deep $15 TP / $4000 niyam band).
+- `StartRangeMax` 7: pichhle 30 band M1 candle ka range ≥ $7 → app / chart START mana ("RANGE" jawab). status.json `rng` {r30,max,on}, `lots`.
+- Backtest (Exness M1 73 trading din, sirf GREEN par START, raat band, −$1000 hadd; do price-raasta): purana net +6603 / +3466, −$1000 loss 5 / 9 → naya lot +5676 / +8589 (6 / 4) → naya lot + range $7: +4182 / +4634, 1 / 1. Ulti chaal par floating: $10 → −182 (pehle −204), $20 → −1179 (pehle −844, kyunki ab L22 tak lagta hai; −$1000 hadd ~$19 par).
+- Bina-kaate upaay (L7/L8 par band, L6 ke baad freeze, 10 min −$150 exit, hadd $500) backtest me nuksaan wale nikle — nahi banaye.
+- App: SAMUSIGNAL AI GOLD v1.7.0 (range ≥ $7 = sidha RED + START button band, strategy text naya lot).
+
 ## SAMU GOLD KILLER v1.14 — loss hadd $1000 + raat 12–7 START band (3 Dec 2026)
 - `vps-ea/SAMU GOLD KILLER v1.14.mq5` (v1.13 + ). Input group "Raksha (v1.14)":
   - `BasketLossUSD` = 1000: BUY + SELL ka KUL floating loss −$1000 → sab band + START band (`LossCap()` OnTick me pehle).
