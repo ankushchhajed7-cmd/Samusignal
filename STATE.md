@@ -2,6 +2,18 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU GOLD KILLER v1.16 — MEL / Smart Grid (Strategy 1 + 3) (4 Dec 2026)
+- `vps-ea/SAMU GOLD KILLER v1.16.mq5` (v1.15 + ). User ka Final ("मेल वाली स्ट्रैटेजी बना दो"), strategy lab (~300 niyam, ~3,500 backtest) se.
+- Naya input group "Smart Grid (v1.16 MEL)":
+  - `UseReducer` true, `ReducerFromLevel` 4, `ReducerMinUSD` 1: side me 4+ trade → sabse naya trade + sabse ghate wala trade ka jod ≥ +$1 → dono band (`Reducer()` OnTick me NetClose ke baad).
+  - `VolGapMult` 0.3: agla level ka gap = max(MinGridGap $0.80, 0.3 × pichhle 5 band M1 candle ka range) (`GridGap()`).
+  - TP chhota: `TPMidFrom` 3 / `TPMidUSD` 10, `TPDeepFrom` 6 / `TPDeepUSD` 2 → side TP $30 (1–2 trade), $10 (3–5), $2 (6+) (`SideTP()`).
+- Default badle: `DefaultMaxTP` 2 → 1 (window 60 min), `BasketLossUSD` 1000 → 1500. Baaki sab v1.15 (jodi lot, range $7, raat band, SAFE EXIT, EndClose $5).
+- status.json: `"ea":"1.16"`, `sg` {red, redMin, redN, vg, gap, tp:[30,3,10,6,2]}. Panel TP bar ab side ka TP dikhata hai.
+- Backtest (Exness M1 100 din, 5 START-samay × 2 price-raasta = 10 run, median): net +7,898 (min +7,182) vs v1.15 +4,322; DD median −742 / max −1,499 (v1.15 −2,304); bada loss (≤ −300) 0 / 0 (v1.15 2.1 / 5); recovery 3.3 din (v1.15 25); spread +$0.30: +6,322 (v1.15 −1,157); pehle 50 / baad 50 din: +3,362 / +4,597, dono me 0 bada loss.
+- Seemayein: M1 simulator (tick nahi), slippage / news nahi. User ko: pehle demo par 1–2 hafte, chart badalna sirf jab koi trade khula na ho. MetaEditor me compile karna.
+- App: SAMUSIGNAL AI GOLD v1.8.0 (default 60 min / 1 TP, strategy text MEL).
+
 ## SAMU GOLD KILLER v1.15 — jodi lot + bounce band + range $7 START block (4 Dec 2026)
 - `vps-ea/SAMU GOLD KILLER v1.15.mq5` (v1.14 + ). User ka Final (4 Dec), wajah: 4 Dec 07:55 IST GREEN 20 START (30 min range $13.8, halka trend ↓) → BUY L9 + bounce, dd −$521, user ne CLOSE ALL kiya.
 - Lot: `PairLots` true, `LotRepeat` 2, `LotAdd` 0.01 → 0.01 0.01 0.02 0.02 0.03 0.03 … L22 0.11 (pehle 1.3x: L8 tak 0.24 + 0.20 ke 2 bounce = 0.64). `PairLots = false` → purana 1.3x.
