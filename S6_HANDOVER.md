@@ -1,11 +1,11 @@
-# PERSONAL FX — Strategy 6 (Hedge Ladder): पूरा हाल — **अभी का EA v10.9** (5 Dec 2026)
+# PERSONAL FX — Strategy 6 (Hedge Ladder): पूरा हाल — **अभी का EA v10.91** (5 Dec 2026)
 
 नए Claude session / account के लिए handover। पहले ये file पढ़ो, फिर `STATE.md` (repo का पूरा इतिहास)।
 
 > **27 Nov शाम:** user ने कहा "v9.0 तक का सब रखो, उसके बाद के सारे बदलाव हटाओ"। v9.1 / v9.2 / v9.3 हटाए गए।
 > **27 Nov रात:** user का नया प्लान backtest (round 17) के बाद **Final** → **EA v10.1** बना।
 > नाम 10.1 क्यों: पुरानी v9.1 file पहले VPS पर जा चुकी हो सकती है। उसी नाम से नई file भेजें तो गड़बड़ होती, इसलिए 10.1 से नई गिनती।
-> **27 Nov रात:** v10.1 में bug मिला → **v10.2** (नीचे 3.11)। फिर SELL अटकने की वजह मिली → **v10.3** (नीचे 3.13)। फिर user ने पूरे नियम दोबारा बताए → **v10.4** (नीचे 3.14, यही असली नियम)। **v10.5** = वही नियम + बारी वाले hedge पर S/L (phone पर दिखे)। **v10.6** (1 Dec) = + net trail, lock arm 1.2, safety fixes, target भाव line। **v10.7** (1 Dec) = v10.6 + Strategy default 6 + FirebaseAuth paste fix। **v10.8** (2 Dec) = + उसी pair का हाथ का extra trade cycle के हिसाब में। **v10.9** (5 Dec) = user का अपना नियम (S6_KeepFirstHedge, नीचे 21)। **अगला version: v10.10**।
+> **27 Nov रात:** v10.1 में bug मिला → **v10.2** (नीचे 3.11)। फिर SELL अटकने की वजह मिली → **v10.3** (नीचे 3.13)। फिर user ने पूरे नियम दोबारा बताए → **v10.4** (नीचे 3.14, यही असली नियम)। **v10.5** = वही नियम + बारी वाले hedge पर S/L (phone पर दिखे)। **v10.6** (1 Dec) = + net trail, lock arm 1.2, safety fixes, target भाव line। **v10.7** (1 Dec) = v10.6 + Strategy default 6 + FirebaseAuth paste fix। **v10.8** (2 Dec) = + उसी pair का हाथ का extra trade cycle के हिसाब में। **v10.9** (5 Dec) = user का अपना नियम (S6_KeepFirstHedge, नीचे 21)। **v10.91** = ऊपर वाले lock का trail $0.20 के कदम में (नीचे 22)। **अगला version: v10.92**।
 
 ---
 
@@ -29,7 +29,7 @@
 ## 2. Repos और files
 | चीज़ | जगह |
 |---|---|
-| **EA (अभी का, आखिरी)** | `Samusignal/vps-ea/PERSONAL FX v10.9 - GRID.mq5` (= v10.8 + user नियम S6_KeepFirstHedge=true; false = बिल्कुल v10.8) · पिछला `PERSONAL FX v10.8 - GRID.mq5` (= v10.6 नियम + default 6 + Firebase fix + हाथ का extra trade हिसाब में) (v10.4 नियम — नीचे 3.14 — + S/L + net trail — 3.16) |
+| **EA (अभी का, आखिरी)** | `Samusignal/vps-ea/PERSONAL FX v10.91 - GRID.mq5` (= v10.9 + trail $0.20 कदम) · `PERSONAL FX v10.9 - GRID.mq5` (= v10.8 + user नियम S6_KeepFirstHedge=true; false = बिल्कुल v10.8) · पिछला `PERSONAL FX v10.8 - GRID.mq5` (= v10.6 नियम + default 6 + Firebase fix + हाथ का extra trade हिसाब में) (v10.4 नियम — नीचे 3.14 — + S/L + net trail — 3.16) |
 | EA पिछला (backup, पुराने नियम) | `Samusignal/vps-ea/PERSONAL FX v9.0 - GRID.mq5` |
 | नए प्लान की बातचीत + backtest table | `Samusignal/S6_NEW_PLAN.md` |
 | इतिहास / हर version का कारण | `Samusignal/STATE.md` |
@@ -106,6 +106,7 @@
    - cycle: net (पक्का + खुले) ≥ +$2 → सब बंद, fixed (net trail बंद)। Cycle/Basket TP (`total`) इस mode में नहीं। Basket SL −$60 वैसा।
    - OCO `PFX6U` को नहीं छूता। Cycle चलते हाथ से नया trade **मत** लेना (main बदल जाएगा)।
    - Pending: 0.02 lot वाला point; ऊपर जाने के बाद के नियम live देखकर। Backtest (s6u.js): chain net +65 बनाम v10.8 975, DD 186/310 — कमज़ोर, इसलिए **पहले demo**।
+22. **v10.91** (5 Dec, user): ऊपर वाले lock का trail **$0.20 के कदम** में — input `S6_UpTrailStep_Usd=0.20`: lock = max($2, floor((peak − $1)/0.20) × 0.20) प्रति 0.01 lot → +$3.20 पर lock $2.20, +$3.40 पर $2.40, +$5 पर $4। Default settings ही user की final (कुछ बदलना नहीं)। बाकी v10.9 जैसा।
 15. **v10.5** (user "1"): सिर्फ़ सबसे नीचे वाला hedge जिसका lock चालू है, उस पर असली **S/L = +$1 वाला भाव** (phone के Trade tab में दिखे)। ऊपर वालों पर S/L नहीं (क्रम न टूटे)। Broker S/L से बंद हो तो EA slot free करता है (वहीं दोबारा) + push। जोड़ी / तिकड़ी पर S/L नहीं।
 14. **v10.4 = user के असली नियम (27 Nov रात, Final)** — उदाहरण main BUY 0.01 @ 4000:
    - **A. Main:** (1) BUY 0.01 हाथ से, EA खुद नहीं खोलता। (2) SELL न खुला हो → +$2 (4002) पर बंद।
