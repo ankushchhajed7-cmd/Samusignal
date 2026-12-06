@@ -24,12 +24,14 @@
 - पहले सुझाव, बनाना सिर्फ़ मेरे "Final" या साफ़ "बना दो" पर। Strategy बदलने से पहले backtest (Samusignal/research/s6sim)।
 - हर बदलाव पर version बढ़ाओ। Flow: branch ccr-… पर commit → PR (gh api REST) → squash-merge खुद → branch को main पर reset।
 - सच बोलो, गलत नंबर नहीं। असली पैसे के जोखिम से पहले चेतावनी। असली MT5 पर auto order कभी नहीं, बिना अलग "Final"।
+- **हाँ में हाँ मत मिलाओ:** मेरी बात सही हो तो सही कहो, गलत हो तो सीधे टोको ("ये गलत है, क्योंकि…") — code / backtest से जाँचकर। पक्का न हो तो "पता नहीं, backtest से पता चलेगा"। "100% profit" / "कभी SL नहीं" जैसी बात पर तुरंत टोको।
+- Experts screenshot मत माँगो — पहले app S6 LIVE के 🧾 LOG (EA v10.94+) से पूछो / पढ़ो।
 - Secrets (FirebaseAuth, TwelveData, Telegram, Gemini key) कभी chat / commit में नहीं, chat में माँगना भी नहीं। Public GitHub log में balance / login / server / ticket नहीं।
 - SAMUSIGNAL-PRO (paid repo) को मत छूना।
 
 अभी की हालत (6 Dec 2026):
 - PERSONAL FX EA = v10.94 (vps-ea/PERSONAL FX v10.94 - GRID.mq5; trade नियम = v10.93 + Firebase LOG, app S6 LIVE 🧾 LOG tab): मेरा अपना S6 नियम (S6_KeepFirstHedge=true) + app को target भाव + 2 SELL खुले हों तो ऊपर वाला BUY 0.02 (S6_UpLot2Sell)।
-- खुला सवाल: BTC live में बाज़ार ऊपर जाने पर cycle बंद नहीं हुआ (2 पुराने SELL −$43, 1 BUY)। सुधार के आइडिया A–E (S6_HANDOVER sec 24) का backtest करके दिखाओ, फिर मैं Final बोलूँगा।
+- खुला सवाल: 2 SELL (पहला पक्का + एक अटका) वाली हालत — v10.93 में ऊपर BUY 0.02 बन चुका; अब "0.02 के बाद बाज़ार लौटे / cycle −$13 के आसपास जम जाए" का हल। sec 3 point 28 पढ़ो (A, B खारिज; C बाकी)। पहले मौजूदा नियम का backtest: cycle कितनी बार / कितने घंटे जमे, अपने आप +$2 पर कितने निकले।
 - SAMUSIGNAL-AI app = v1.47.5 (PATTERN page पर 🚀 TRADE TO MT5 · PERSONAL FX, "नहीं भरा" अपने आप हटते)।
 - Scheduled tasks (रोज़ की paper report रात ~10 बजे, GOLD START 20 वाली जाँच) पुराने account के session में थे — इस account में चाहिए तो S6_HANDOVER sec 25 देखकर दोबारा बनाने को पूछो।
 ```
@@ -46,6 +48,8 @@
    - squash-merge खुद करो
    - branch को main पर reset करो
 5. सच बोलो। गलत नंबर मत दो। Real पैसे के जोखिम से पहले चेतावनी दो।
+5a. **हाँ में हाँ मत मिलाओ (user, 6 Dec):** user की बात सही हो तो "सही" (code / हिसाब से जाँचकर), गलत हो तो सीधे "गलत है, क्योंकि…"। पक्का न हो तो साफ़ कहो। "100% profit", "60 का SL कभी नहीं" जैसी बात पर टोकना ज़रूरी।
+5b. Claude message के बीच अपने आप काम नहीं करता — "समय है, सोचते रहो" पर साफ़ बताओ; अगली बार ठोस backtest / नंबर लाओ।
 6. **Secrets कभी chat या commit में नहीं:** FirebaseAuth, TwelveData key, Telegram token, Gemini key। Public GitHub Actions log (INVESTOR-ID) में balance, login या server मत छापो।
 7. SAMUSIGNAL-PRO (paid repo) को मत छूना।
 
@@ -150,6 +154,14 @@
    - User को कहा: हाथ से एक-दो SELL बंद मत करो (घाटा "पक्का" में जुड़कर cycle कभी +$2 नहीं); बंद करना हो तो पूरा cycle।
 26. **v10.93** (6 Dec, user Final, backtest बाद में "real backtest में देखेंगे"): **सिर्फ़ एक बदलाव** — ऊपर +$3 वाला नया main-दिशा trade (PFX6U) खुलते / pending लगते समय cycle में **2 (या ज़्यादा) hedge खुले** हों → lot **2 × S6_HedgeLot = 0.02** (max 2x); 1 hedge → 0.01 (पहले जैसा)। हर नए trade पर फिर गिनती; पहले से लगा pending गलत lot का हो तो हटाकर सही lot का। Lock / trail lot के हिसाब से (0.02 पर कम से कम $4, $0.40 के कदम — पुराना code `f = vol/0.01`)। उदाहरण: BUY 100, SELL 97 + 94 (अटका) → 103 पर BUY 0.02 → हर $1 ऊपर net +$1 (पहले −$1)। खतरा: 0.02 खुलने के बाद नीचे लौटे तो हर $1 −$1। Switch `S6_UpLot2Sell` (false = v10.92)। hb `cfg` में `kfh, ugap, u2`। App S6 LIVE v2.6.1 नियम card में दिखाता है। **बाकी (बाद में):** इसका backtest (`s6u.js` में hn≥2 → 0.02) + SELL वाले नियम पर विचार।
 27. **v10.94** (6 Dec, user "Yes": "Experts tab का screenshot माँगना न पड़े, आप खुद ढूँढो — BUY LIMIT कब / कहाँ लगा"): trade नियम बिल्कुल v10.93। Firebase `/personalfx/s6live/<S6_LiveKey>/log/<IST दिन YYYYMMDD>/l<ms>_<n>` = `{t, k, s, m, …}`: **k=D** हर trade खुला / बंद (`io` in/out, `d` BUY/SELL, `p`, `v`, `pl`, `pos`, `c` comment, कारण TP/S/L/EA/haath) · **k=O** हर pending लगा / भरा / हटा / expire (BUY LIMIT भी — हाथ, app या EA; magic अपना या 0) · **k=L** EA की मुख्य lines (PEHLA hedge, LOCK S/L, UPAR LOCK chalu, UPAR trade lot, jodi lock, pending level / FAILED, bina main pending hataya) — `S6Log(sym, m)` = Print + log · **k=E** हर push संदेश · **k=H** हर 60 sec HAAL (`b` भाव, `tot`, `net`, `h`)। 10 sec में एक PATCH (या 20 जमा), fail पर अगली बार; `S6_LogKeepDays` (7) से पुराने दिन PUT null से मिटते। Inputs `S6_LogOn`, `S6_LogKeepDays`। Balance / login नहीं। App S6 LIVE **v2.7.0**: 🧾 LOG tab — 7 दिन, filter (सब / Trade / EA / HAAL), cycle चुनो तो सिर्फ़ उसका log। **Claude के लिए:** यह session Firebase host तक नहीं पहुँचता (Default environment; "SamuSignal projects" environment में host allowed है — उस पर switch user ने 6 Dec को मना किया)। Firebase `?auth=` माँगता है, proxy वाला credential header में जाता है — काम करे यह पक्का नहीं; तब तक user app के LOG tab से पढ़कर बताए।
+28. **6 Dec बातचीत — 2 SELL / 0.02 BUY के बाद क्या (user के साथ तय):**
+   - **हालत (100 / 97 उदाहरण):** BUY 0.01 @100, SELL @97 पक्का, SELL @94 अटका, 103 पर BUY 0.02 (v10.93)। 103 पर main +$3 → $2 lock। भाव 102 → main +$2 बंद → बचे BUY 0.02 vs SELL 0.02 = **बराबर, cycle ~−$13 पर जमा** (खुले −15 + पक्का +2)। 94 से 106 के बीच net नहीं बदलता। (पहले Claude ने "हर $1 नीचे −$1" कहा था — वो सिर्फ़ ~$1 तक सही, सुधारा।)
+   - **निकलना:** ऊपर 106 पर नया 0.02, 103 वाला $4 lock से बंद, हर झटका ~+$4 पक्का → net +2 पर cycle बंद (~113 तक सीधा)। नीचे 92.80 पर 94 वाले का lock, 91 पर नया SELL + जोड़ी। **कमज़ोरी:** 97–105 में छोटे कदम → कोई lock नहीं → cycle घंटों / दिनों जमा।
+   - **A (थैली: BUY lock की कमाई से अटका SELL काटो) — खारिज:** user ने सही पकड़ा — net = पक्का (cycle के सारे बंद trade, main lock भी) + खुले; BUY की lock-कमाई पहले से net +$2 में जुड़ती है। A से net नहीं बढ़ता, उल्टा BUY 0.02 vs SELL 0.01 बचकर गिरावट में −$1/$।
+   - **B / F (अटके SELL पर −$3 SL) — खारिज:** user ने सही पकड़ा — 94↔97 झूलने पर हर बार नया SELL + −$3 पक्का (5 झूले = −$15)। बिना SL झूलना कुछ नहीं बिगाड़ता।
+   - **C (cycle बराबर lot पर बहुत देर जमा → छोटे घाटे पर निकलो) — बाकी, सिर्फ़ सुरक्षा;** तभी जब backtest दिखाए कि cycle सच में लंबे जमते हैं। **D zone recovery (हर बार lot बढ़ाना) — मत करो** (martingale)।
+   - **Claude ने user को टोका:** "0.02 के बाद profit 100%" और "60 का SL इसके आगे नहीं होगा" — दोनों पक्के नहीं (जमाव, weekend gap, BTC slippage, बार-बार पलटना); DD कम ज़रूर होगा।
+   - **अगला:** मौजूदा नियम (v10.94) का backtest — cycle कितनी बार जमे, औसत घंटे, अपने आप +$2 पर बनाम Basket SL; + live 🧾 LOG। ज़्यादातर अपने आप निकलें तो कुछ नहीं बदलना। User भी सोच रहा है — नए आइडिया पर ऊपर वाला "हाँ में हाँ नहीं" नियम।
 25. **Scheduled tasks (पुराने account के session में; नए account में अपने आप नहीं आते):**
    - रोज़ ~22:00 IST: SAMUSIGNAL AI paper report — INVESTOR-ID में `paper-sync.yml` + `feed-check.yml` चलाओ (`gh api -X POST repos/ankushchhajed7-cmd/INVESTOR-ID/actions/workflows/<file>/dispatches -f ref=main`), `data/paper/summary.json` + `paper.json` (origin/main) पढ़ो, 11 point Hindi report, "📈 नए trade: X / 100" (6 Dec: 82 / 100)। Candle (S5) का हिसाब मत देना।
    - GOLD START जाँच: GK repo `live/journal.json` + `status.json`, `JR_FROM` 1796268600 से START गिनो; 20 होते ही (6 Dec: 15) एक बार विश्लेषण + notification, फिर task बंद।
@@ -290,7 +302,7 @@ Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 ---
 
 ## 7. बाकी काम / खुले सवाल
-0. **सबसे पहले:** v10.93 (point 26) का demo पर नज़र + backtest; फिर बाकी आइडिया (B, C, E, F = extra SELL पर −$3 SL) का backtest — sec 3 point 24 के आइडिया A–E का backtest (`research/s6sim`, `s6u.js` में जोड़कर, `run_u.js` से तुलना) → user को Hindi table → "Final" पर v10.93। साथ में user से Experts log ("S6 HAAL / UPAR / PEHLA hedge / LOCK") + खुले trades के comment माँगो ताकि 5–6 Dec वाली कहानी पक्की हो। 0.02 lot point भी pending।
+0. **सबसे पहले:** point 28 — मौजूदा नियम (v10.94) का backtest: cycle कितनी बार / कितने घंटे जमे (BUY lot = SELL lot, net < 0), अपने आप +$2 पर कितने निकले, Basket SL कितने; ज़रूरत हो तो C। (A, B/F खारिज।) पुराना नोट: sec 3 point 24 के आइडिया A–E का backtest (`research/s6sim`, `s6u.js` में जोड़कर, `run_u.js` से तुलना) → user को Hindi table → "Final" पर v10.93। साथ में user से Experts log ("S6 HAAL / UPAR / PEHLA hedge / LOCK") + खुले trades के comment माँगो ताकि 5–6 Dec वाली कहानी पक्की हो। 0.02 lot point भी pending।
 1. **Chart पर अभी v10.94 चलना चाहिए** (log के साथ; app 🧾 LOG tab) (default settings = user की final; `S6_KeepFirstHedge` true)। पुराने cycle के खुले hedge हों तो नया main लेने से पहले देखो (point 24)।
 2. **VPS Helper report ~55 दिन पुरानी (v1.02):** Helper / Bridge EA चालू करना है, ताकि compile नतीजा app CHECK में दिखे। तब तक file हाथ से।
 3. **News नियम:** high-impact news के ±30 min नया main trade न लेना। पूरा block या सिर्फ़ चेतावनी? User का जवाब बाकी।
