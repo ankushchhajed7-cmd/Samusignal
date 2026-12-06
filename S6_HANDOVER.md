@@ -24,6 +24,7 @@
 - पहले सुझाव, बनाना सिर्फ़ मेरे "Final" या साफ़ "बना दो" पर। Strategy बदलने से पहले backtest (Samusignal/research/s6sim)।
 - हर बदलाव पर version बढ़ाओ। Flow: branch ccr-… पर commit → PR (gh api REST) → squash-merge खुद → branch को main पर reset।
 - सच बोलो, गलत नंबर नहीं। असली पैसे के जोखिम से पहले चेतावनी। असली MT5 पर auto order कभी नहीं, बिना अलग "Final"।
+- **सबसे बड़ी प्राथमिकता (6 Dec): DD control।** Profit बाद में; हर आइडिया / backtest में सबसे पहले max DD, औसत DD, Basket SL गिनती दिखाओ। दूसरा फोकस: अटका SELL कैसे संभलें (sec 3 point 28)।
 - **हाँ में हाँ मत मिलाओ:** मेरी बात सही हो तो सही कहो, गलत हो तो सीधे टोको ("ये गलत है, क्योंकि…") — code / backtest से जाँचकर। पक्का न हो तो "पता नहीं, backtest से पता चलेगा"। "100% profit" / "कभी SL नहीं" जैसी बात पर तुरंत टोको।
 - Experts screenshot मत माँगो — पहले app S6 LIVE के 🧾 LOG (EA v10.94+) से पूछो / पढ़ो।
 - Secrets (FirebaseAuth, TwelveData, Telegram, Gemini key) कभी chat / commit में नहीं, chat में माँगना भी नहीं। Public GitHub log में balance / login / server / ticket नहीं।
@@ -161,6 +162,7 @@
    - **B / F (अटके SELL पर −$3 SL) — खारिज:** user ने सही पकड़ा — 94↔97 झूलने पर हर बार नया SELL + −$3 पक्का (5 झूले = −$15)। बिना SL झूलना कुछ नहीं बिगाड़ता।
    - **C (cycle बराबर lot पर बहुत देर जमा → छोटे घाटे पर निकलो) — बाकी, सिर्फ़ सुरक्षा;** तभी जब backtest दिखाए कि cycle सच में लंबे जमते हैं। **D zone recovery (हर बार lot बढ़ाना) — मत करो** (martingale)।
    - **Claude ने user को टोका:** "0.02 के बाद profit 100%" और "60 का SL इसके आगे नहीं होगा" — दोनों पक्के नहीं (जमाव, weekend gap, BTC slippage, बार-बार पलटना); DD कम ज़रूर होगा।
+   - **DD control के आइडिया (6 Dec, सिर्फ़ सुझाव):** (1) **DD पर ताला** — net −X (जैसे −$20) पर BUY lot = SELL lot कर दो, DD वहीं रुके (घाटा पक्का नहीं), फिर खोलने का नियम; खतरा: BTC swap रोज़ कटता है + cycle जमता है। (2) छोटा Basket SL (−$25/−30) — DD सीमित पर घाटा पक्का। (3) main लेने से पहले filter (news, तेज़ volatility, weekend)। (4) C समय वाला निकास। (5) account के हिसाब से lot (Basket SL = balance का छोटा %)। Backtest में तुलना: max DD पहले, फिर profit।
    - **अगला:** मौजूदा नियम (v10.94) का backtest — cycle कितनी बार जमे, औसत घंटे, अपने आप +$2 पर बनाम Basket SL; + live 🧾 LOG। ज़्यादातर अपने आप निकलें तो कुछ नहीं बदलना। User भी सोच रहा है — नए आइडिया पर ऊपर वाला "हाँ में हाँ नहीं" नियम।
 25. **Scheduled tasks (पुराने account के session में; नए account में अपने आप नहीं आते):**
    - रोज़ ~22:00 IST: SAMUSIGNAL AI paper report — INVESTOR-ID में `paper-sync.yml` + `feed-check.yml` चलाओ (`gh api -X POST repos/ankushchhajed7-cmd/INVESTOR-ID/actions/workflows/<file>/dispatches -f ref=main`), `data/paper/summary.json` + `paper.json` (origin/main) पढ़ो, 11 point Hindi report, "📈 नए trade: X / 100" (6 Dec: 82 / 100)। Candle (S5) का हिसाब मत देना।
