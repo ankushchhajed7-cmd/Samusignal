@@ -4,7 +4,7 @@ if (process.argv[2] === 'w') {
   const S = require('./s6.js'), U = require('./s6u.js'), B = S.load(__dirname + '/btc_1m.csv.gz', 0.01);
   process.on('message', v => {
     const M = v.eng === 'U' ? U : S, out = { ch: {}, ind: [] };
-    for (const sp of [0.18, 0.25]) {
+    for (const sp of (process.env.SPREADS ? process.env.SPREADS.split(',').map(Number) : [0.18, 0.25])) {
       const cfg = Object.assign({}, M.BASE, v.cfg, { spread: sp }), C = [];
       for (const [mode, off] of [[1, 0], [1, 7000], [-1, 0], [-1, 7000], ['alt', 0], ['alt', 7000]]) {
         const L = M.chain(B, cfg, 0, B.n - 1, mode, off); let cum = 0, peak = 0, dd = 0, bsl = 0, longest = 0, worstF = 0;
@@ -26,7 +26,7 @@ function rep() {
   const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
   for (const v of V) {
     const { out } = R.find(r => r.v.name === v.name); console.log('\n' + v.name);
-    for (const sp of ['0.18', '0.25']) {
+    for (const sp of Object.keys(out.ch)) {
       const C = out.ch[sp];
       console.log('  spread ' + sp + ': kamai med ' + med(C.map(c => c.net)).toFixed(0) + ' min ' + Math.min(...C.map(c => c.net)).toFixed(0) +
         ' | DD med ' + med(C.map(c => c.dd)).toFixed(0) + ' max ' + Math.max(...C.map(c => c.dd)).toFixed(0) +
