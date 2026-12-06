@@ -9,6 +9,33 @@
 
 ---
 
+## 0. 🔑 नए account / नए session के लिए PROMPT (copy-paste)
+
+नीचे वाला पूरा block नए Claude Code session (repos: Samusignal, GRID-STARTAGY-2, SAMUSIGNAL-AI, INVESTOR-ID) में पहला message बनाकर paste करो:
+
+```
+तुम मेरे trading projects पर काम कर रहे हो। सबसे पहले ये पढ़ो, फिर काम:
+1) Samusignal/S6_HANDOVER.md (पूरा) — PERSONAL FX EA Strategy 6, VPS Helper, apps, बाकी काम
+2) Samusignal/STATE.md — हर version का कारण
+3) SAMUSIGNAL-AI/STATE.md — नया app (PATTERN, DECIDE, GOLD, COPY)
+
+मेरे नियम (हमेशा):
+- जवाब हिंदी (देवनागरी), numbered points, असली भाव के उदाहरण, आसान भाषा।
+- पहले सुझाव, बनाना सिर्फ़ मेरे "Final" या साफ़ "बना दो" पर। Strategy बदलने से पहले backtest (Samusignal/research/s6sim)।
+- हर बदलाव पर version बढ़ाओ। Flow: branch ccr-… पर commit → PR (gh api REST) → squash-merge खुद → branch को main पर reset।
+- सच बोलो, गलत नंबर नहीं। असली पैसे के जोखिम से पहले चेतावनी। असली MT5 पर auto order कभी नहीं, बिना अलग "Final"।
+- Secrets (FirebaseAuth, TwelveData, Telegram, Gemini key) कभी chat / commit में नहीं, chat में माँगना भी नहीं। Public GitHub log में balance / login / server / ticket नहीं।
+- SAMUSIGNAL-PRO (paid repo) को मत छूना।
+
+अभी की हालत (6 Dec 2026):
+- PERSONAL FX EA = v10.92 (vps-ea/PERSONAL FX v10.92 - GRID.mq5): मेरा अपना S6 नियम (S6_KeepFirstHedge=true) + app को target भाव।
+- खुला सवाल: BTC live में बाज़ार ऊपर जाने पर cycle बंद नहीं हुआ (2 पुराने SELL −$43, 1 BUY)। सुधार के आइडिया A–E (S6_HANDOVER sec 24) का backtest करके दिखाओ, फिर मैं Final बोलूँगा।
+- SAMUSIGNAL-AI app = v1.47.5 (PATTERN page पर 🚀 TRADE TO MT5 · PERSONAL FX, "नहीं भरा" अपने आप हटते)।
+- Scheduled tasks (रोज़ की paper report रात ~10 बजे, GOLD START 20 वाली जाँच) पुराने account के session में थे — इस account में चाहिए तो S6_HANDOVER sec 25 देखकर दोबारा बनाने को पूछो।
+```
+
+---
+
 ## 1. काम करने का तरीका (user की पसंद)
 1. जवाब **हिंदी (देवनागरी)** में दो, Hinglish भी चलता है। कुछ पूछना हो तो **नंबर वाले format (1, 2, 3…)** में।
 2. समझाते समय **trade नंबर** (1 नंबर, 2 नंबर…) और असली भाव के उदाहरण दो, जैसे "BUY 0.02 @ 4000 → 1 नंबर SELL 3997"।
@@ -108,6 +135,21 @@
    - Pending: 0.02 lot वाला point; ऊपर जाने के बाद के नियम live देखकर। Backtest (s6u.js): chain net +65 बनाम v10.8 975, DD 186/310 — कमज़ोर, इसलिए **पहले demo**।
 22. **v10.91** (5 Dec, user): ऊपर वाले lock का trail **$0.20 के कदम** में — input `S6_UpTrailStep_Usd=0.20`: lock = max($2, floor((peak − $1)/0.20) × 0.20) प्रति 0.01 lot → +$3.20 पर lock $2.20, +$3.40 पर $2.40, +$5 पर $4। Default settings ही user की final (कुछ बदलना नहीं)। बाकी v10.9 जैसा।
 23. **v10.92** (6 Dec, user: "app बताए किस point पर सारे trade बंद होंगे"): trade नियम बिल्कुल v10.91। EA का target भाव (chart की हरी line: net +$2 / trail lock) और Basket SL भाव (लाल line) अब live JSON `tg` में (`p, usd, tr, pk, net, sl, slUsd`); hisaab `S6_ShowTarget` off हो तब भी। hb `cfg` में `trail, tgap, tmin`। App S6 LIVE v2.6.0 → LIVE में 🎯 "सब trade कहाँ बंद होंगे" (पुराने EA पर app खुद वही सीधी line निकालता है)।
+24. **5–6 Dec live (BTC demo) — cycle ऊपर बंद नहीं हुआ, सुधार अभी PENDING (backtest बाकी):**
+   - हालत (6 Dec, भाव 45,156): SELL 43,413.71 (−$17.43) + SELL 42,548.73 (−$26.08) + BUY 45,280.79 (−$1.31) = खुले **−$44.82**। Pending: BUY STOP 45,580.79 (= आखिरी BUY + $3, नियम सही) + SELL STOP 42,257 / 41,957 / 41,657 / 41,357 (एक-दूसरे से $3 पर; ये 44,957 पर लगे main के level से मिलते हैं)।
+   - अंदाज़ा (पक्का नहीं — Experts log / comment चाहिए थे, user ने अभी नहीं भेजे): user का BUY LIMIT ~44,957 भरा → +$3 पर 45,280 वाला दूसरा BUY खुला → भाव लौटा → main $2+ lock पर बंद (नियम सही)। **असली दिक्कत:** 2 पुराने SELL (पिछले cycle के बचे, पहले से घाटे में) नए cycle में जुड़ गए; 43,413 "पहला SELL" बना। 2 SELL vs 1 BUY → ऊपर हर $1 पर −$1; 45,580 पर BUY2 → बराबर (~−$49 पर अटका); +$2 के लिए ~51,000 बिना रुके चाहिए; नीचे से ~40,500। हर गिरावट पर पुराना BUY $2 lock पर बंद → BUY की गिनती नहीं बढ़ती ("loop का घाटा", backtest में भी)।
+   - User ने अपना नियम दोबारा बताया (6 Dec) — **EA में वैसा ही है:** BUY 100 → 97 SELL1 → वापस 103 → नया BUY 103 + 100 वाले पर $2 lock; ऊपर जाए तो cycle +$2 पर (1 SELL हो तो ~107 पर: 7+4+1−10), नीचे आए तो 100 वाला +$2 पर बंद।
+   - **सुझाए आइडिया (user को बताए, कुछ नहीं बना; backtest `research/s6sim` पर करना है):**
+     - **A.** नया main लगते समय पुराने (पिछले cycle के) hedge नए cycle में न जुड़ें — अलग अपने lock / Basket SL पर; या app/EA पहले चेतावनी दे।
+     - **B.** पहला SELL + सबसे ज़्यादा profit वाला BUY (या पक्का मिलाकर) ≥ $0 → दोनों बंद (ऊपर SELL का बोझ हटे)।
+     - **C.** cycle net घाटे में हो तो पुराने BUY का lock नहीं (BUY गिनती बढ़े) — खतरा: गिरावट में ये भी घाटे में।
+     - **D.** 0.02 point (BUY lot = खुले SELL के बराबर) — पिछला backtest खराब (−96)।
+     - **E.** छोटा Basket SL (−$25/−$30)।
+     - मेरी सलाह: **A + B**, C/D/E से तुलना करके backtest, फिर user "Final"।
+   - User को कहा: हाथ से एक-दो SELL बंद मत करो (घाटा "पक्का" में जुड़कर cycle कभी +$2 नहीं); बंद करना हो तो पूरा cycle।
+25. **Scheduled tasks (पुराने account के session में; नए account में अपने आप नहीं आते):**
+   - रोज़ ~22:00 IST: SAMUSIGNAL AI paper report — INVESTOR-ID में `paper-sync.yml` + `feed-check.yml` चलाओ (`gh api -X POST repos/ankushchhajed7-cmd/INVESTOR-ID/actions/workflows/<file>/dispatches -f ref=main`), `data/paper/summary.json` + `paper.json` (origin/main) पढ़ो, 11 point Hindi report, "📈 नए trade: X / 100" (6 Dec: 82 / 100)। Candle (S5) का हिसाब मत देना।
+   - GOLD START जाँच: GK repo `live/journal.json` + `status.json`, `JR_FROM` 1796268600 से START गिनो; 20 होते ही (6 Dec: 15) एक बार विश्लेषण + notification, फिर task बंद।
 15. **v10.5** (user "1"): सिर्फ़ सबसे नीचे वाला hedge जिसका lock चालू है, उस पर असली **S/L = +$1 वाला भाव** (phone के Trade tab में दिखे)। ऊपर वालों पर S/L नहीं (क्रम न टूटे)। Broker S/L से बंद हो तो EA slot free करता है (वहीं दोबारा) + push। जोड़ी / तिकड़ी पर S/L नहीं।
 14. **v10.4 = user के असली नियम (27 Nov रात, Final)** — उदाहरण main BUY 0.01 @ 4000:
    - **A. Main:** (1) BUY 0.01 हाथ से, EA खुद नहीं खोलता। (2) SELL न खुला हो → +$2 (4002) पर बंद।
@@ -245,11 +287,8 @@ Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 ---
 
 ## 7. बाकी काम / खुले सवाल
-1. **v10.6 chart पर लगाना** (user; 1 Dec):
-   - पुराना हटाओ, v10.5 लगाओ (खुले trades वैसे ही रहते हैं)। `S6_SecondBuyOn` = **true**।
-   - Inputs जाँचो (ऊपर 3.7)।
-   - Main 0.01 हाथ से।
-   - चलता cycle (0.02 main वाला) पहले बंद होने दो, फिर बदलो।
+0. **सबसे पहले (6 Dec):** S6 user नियम का सुधार — sec 3 point 24 के आइडिया A–E का backtest (`research/s6sim`, `s6u.js` में जोड़कर, `run_u.js` से तुलना) → user को Hindi table → "Final" पर v10.93। साथ में user से Experts log ("S6 HAAL / UPAR / PEHLA hedge / LOCK") + खुले trades के comment माँगो ताकि 5–6 Dec वाली कहानी पक्की हो। 0.02 lot point भी pending।
+1. **Chart पर अभी v10.92 चलना चाहिए** (default settings = user की final; `S6_KeepFirstHedge` true)। पुराने cycle के खुले hedge हों तो नया main लेने से पहले देखो (point 24)।
 2. **VPS Helper report ~55 दिन पुरानी (v1.02):** Helper / Bridge EA चालू करना है, ताकि compile नतीजा app CHECK में दिखे। तब तक file हाथ से।
 3. **News नियम:** high-impact news के ±30 min नया main trade न लेना। पूरा block या सिर्फ़ चेतावनी? User का जवाब बाकी।
 4. **Sideways / chop से बचाव:** main trade कब लें (समय या हालात)। ADX/ATR filter से फ़ायदा नहीं मिला। नया सोचना है।
@@ -276,12 +315,13 @@ Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 
 ## 9. SAMUSIGNAL AI app (नया app)
 - Repo **`ankushchhajed7-cmd/SAMUSIGNAL-AI`** (public), GitHub Pages: `https://ankushchhajed7-cmd.github.io/SAMUSIGNAL-AI/`
-- **Version 1.45.0** (3 Dec 2026) — तीन जगह एक जैसा रखना: `src/app.js` (`VERSION`), `sw.js` (`VERSION`), `package.json`। `tests/version.test.mjs` जाँचता है।
+- **Version 1.47.5** (6 Dec 2026; पहले 1.45.0 / 3 Dec) — तीन जगह एक जैसा रखना: `src/app.js` (`VERSION`), `sw.js` (`VERSION`), `package.json`। `tests/version.test.mjs` जाँचता है।
 - अपना `STATE.md` है (हर version का इतिहास) — काम से पहले पढ़ो।
 - Tests: `npm test` (engine, version, flow, candle, sentinel, decide, s6paper, copy, gold) — 3 Dec: **85 / 85 pass**, सारी `src/*.js` syntax ठीक। (news tests v1.43.0 में हटे।)
 - **Pages:**
   1. `index.html` + `src/app.js`: चार्ट signal (सिर्फ़ BUY / SELL LIMIT, Grade A/B/C; 15m + 1H trend → impulse → Fib 50–61.8%; SL 78.6% पार; TP 1R/2R/3R; 60 min valid), 📋 Scanner (सारे pair), History, 🚀 MT5 पे लगाओ (`/personalfx/orders` → PERSONAL FX EA), ✋ मैंने trade लिया, Gemini AI (दूसरी राय + screenshot से signal), Council, Order Flow
   2. ~~`news.html`~~ और ~~`sentinel.html`~~ — **v1.43.0 (2 Dec) में हटाए** (user: "अभी ज़रूरत नहीं")। `news.js`, `newsrules.js`, `newsbrief.js`, `sentinel.js` + उनके tests भी गए। **रखा:** `src/sentinelrules.js` (+ test, `tools/sentinel-report.mjs`) — VPS scanner यही file Pages से पढ़ता है (FX SENTINEL auto paper), हटाया तो scanner टूटेगा।
+  2b. **🧩 PATTERN (`pattern.html`, `src/pattern.js`, `patternrules.js`; PATTERN v1.4.1, app v1.47.5):** TradingView chart + 14 pattern → एक ⭐ FINAL trade (MARKET/LIMIT/STOP + SL/TP) + Backtest Lab record (✅/⚠/ℹ), 📝 Paper / ✋ लिया। **v1.47.4 (5 Dec, user):** हरा बटन **🚀 TRADE TO MT5 · PERSONAL FX** — सिर्फ़ entry (dir + type + भाव) `/personalfx/orders` (src `SAMUSIGNAL AI PATTERN`), lot / SL / TP / hedge / cycle EA के; गलत तरफ़ / पास का pending → MARKET; REAL पर चेतावनी; Setting में ON/OFF + account (default पहला DEMO)। **v1.47.5:** "⌛ नहीं भरा" trade list से अपने आप हटते (गिनती `sai_pt_expN`)। Tests 107।
   3. `decide.html` (`src/decide.js` v1.41.x, `deciderules.js`, `s6paper.js`): 🤖 AI agents BUY/SELL + MT5 button + 📝 paper trading (S6 नियम); verdict 5 मिनट बाद अपने आप हटता (v1.41.2)।
   4. `copy.html` (`src/copy.js`, `copyrules.js`, copy page v1.1.3) — **🔁 COPY TRADING (v1.42.0, 2 Dec)**: कोई भी MASTER + कई SLAVE, VPS पर कुछ बदले बिना। Firebase `/copy2/acc/<login>` (cfg: lotMode, mult, fixLot, maxLot, reverse, sltp, copyOld, copyPend, maxDev, maxPos, ddUsd, ddClose, symMap, suffix…), VPS लिखता `/copy2/st/<login>`, `/copy2/vps`, `/copy2/vpsl/<chaabi>`, `/copy2/pin`। Password phone पर ही VPS की public चाबी (RSA-OAEP-SHA256) से ताला; चाबी pin `sai_copy_fp`। Tabs: COPY / अकाउंट / VPS (disk GB — 3 GB से कम पर लाल; login न हो तो असली वजह AUTH / NOCONN / CHART / EA)। VPS side: Samusignal `copy-manager/` (Copy Manager v1.05) + Reader v1.03 + Executor v1.07, VPS Helper v1.08 रखता है। पुराना Samusignal COPY tab (`/copytrade/*`) अलग चलता रहता है।
   5. **🥇 GOLD (v1.44.0–1.44.1, 2–3 Dec)**: SAMU GOLD KILLER Command app इसी app में — `gold-killer/` = repo SAMU-GOLD-KILLER-COMMAND की app files की हू-ब-हू copy (3 Dec: दोनों v1.4.4)। **v1.45.0 (3 Dec, user): SAMUSIGNAL AI ही primary app — GOLD का code (`gold-killer/index.html`, sw, manifest, icons) अब यहीं बदलता है** (GK app v1.5.0: ANALYSIS के हर कदम का असली नतीजा; SAFE EXIT 30 min के अंदर / 5 min $6+ / 15 min $12+ → AVOID; EA शांत-check fail → चेतावनी)। Workflow `gold-killer-sync.yml` अब GK repo से **सिर्फ़ `data/` + `strategy/`** लाता है, code कभी overwrite नहीं। GK repo के app में किए बदलाव अब अपने आप नहीं आते। Home पर "🥇 SAMU GOLD KILLER · START / STOP" (`#gkBtn`), नीचे पट्टी 6 button (Chart · History · ANALYZE · GOLD · Pairs · Settings), screen `s-gold` = iframe; ऊपर ← BACK (v1.44.1, phone का back भी)। सीधा link `#gold`। GK का PIN token `sgkc_tok`, settings `sgkc_cfg` (same domain)। EA = GK repo `live` branch, कुछ नहीं बदला। (Samusignal v10.12.0 में गलती से लगा GOLD वहाँ से हटाया।)
