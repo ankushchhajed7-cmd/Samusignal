@@ -5,7 +5,8 @@
 // 3) bhaav anchor BUY + $G -> naya BUY; purane BUY par +$2 lock (wapas +2 par band). Naya BUY ab anchor.
 // 4) cycle net (pakka + khule) >= tgt -> sab band. Khule ka jod <= -bsl -> sab band (BSL).
 'use strict';
-const BASE = { spread: 0.18, G: 3, tick: 0.1, arm: 1.2, lock: 1.0, pairArm: 1.0, buyLock: 2.0, tgt: 2.0, bsl: 60, ladderSL: null, maxHours: 168, upGap: null, trailStep: 0, trailGap: 1.0, u2: false, defFlips: 0, defBreak: null, timeExitH: 0, timeExitUsd: 0, exitFlip: 0 };
+const BASE = { spread: 0.18, G: 3, tick: 0.1, arm: 1.2, lock: 1.0, pairArm: 1.0, buyLock: 2.0, tgt: 2.0, bsl: 60, ladderSL: null, maxHours: 168, upGap: null, trailStep: 0, trailGap: 1.0, u2: false, defFlips: 0, defBreak: null, timeExitH: 0, timeExitUsd: 0, exitFlip: 0, defLock: false };
+// defLock = bachaav mode chalu hote hi BUY lot = SELL lot karne wala ek 'taala' trade (k 'Q'), DD wahin ruke.
 // exitFlip = n: jis trade se n-va palataav banta, use kholne ki jagah poora cycle band (chhota ghaata pakka).
 // v10.94 ke liye (6 Dec): trailStep 0.2 = EA v10.91 trail; u2 = v10.93 (2 SELL khule -> naya BUY 0.02);
 // defFlips = bachaav mode (itne palataav ke baad naye trade band jab tak range +defBreak se na toote);
@@ -17,10 +18,10 @@ function runCycle(B, start, d, cfg) {
   let P = [{ side: 1, o: 0, k: 'M', lockOn: false }];  // side: +1 = main disha, -1 = ulta (hedge)
   let anchor = P[0], s1 = null, banked = 0, minf = 0, minnet = 0, used = 0, uid = 0, last = 0;
   const lvlState = new Map(); // ladder level k -> 'free' | 'used' | 'need_up'
-  let pairOn = null, lastSide = 0, flips = 0, def = false, rHi = 0, rLo = 0, balSince = null, balMax = 0;
+  let needLock = false, pairOn = null, lastSide = 0, flips = 0, def = false, rHi = 0, rLo = 0, balSince = null, balMax = 0;
   const DB = cfg.defBreak == null ? G : cfg.defBreak;
   const flipX = side => cfg.exitFlip && lastSide && side !== lastSide && flips + 1 >= cfg.exitFlip;
-  const opened = side => { if (lastSide && side !== lastSide) flips++; lastSide = side; if (cfg.defFlips && flips >= cfg.defFlips && !def) { def = true; } };
+  const opened = side => { if (lastSide && side !== lastSide) flips++; lastSide = side; if (cfg.defFlips && flips >= cfg.defFlips && !def) { def = true; needLock = cfg.defLock; } };
   const res0 = (kind, bi) => { let tot = 0; for (const q of P) tot += (q.lot || 1) * (q.side * (last - q.o) - s); return { kind, pl: banked + (kind === 'OPEN' ? tot : 0) + (kind !== 'OPEN' ? closeTot : 0), minf, minnet, dur: B.T[Math.min(bi, B.n - 1)] - t0, used, flips, balMax }; };
   const res = (kind, bi) => res0(kind, bi);
   let closeTot = 0, bi = start, lastMid = mid0, rHiD = 0, rLoD = 0;
@@ -37,6 +38,8 @@ function runCycle(B, start, d, cfg) {
         const net = banked + tot; if (net < minnet) minnet = net;
         if (net >= cfg.tgt) { closeTot = tot; return res('TGT', bi); }
         if (cfg.bsl && tot <= -cfg.bsl) { closeTot = tot; return res('BSL', bi); }
+        if (needLock) { needLock = false; let bl = 0, sl = 0; for (const q of P) { if (q.side === 1) bl += (q.lot || 1); else sl += (q.lot || 1); }
+          if (bl !== sl) { P.push({ side: bl > sl ? -1 : 1, o: x, k: 'Q', lot: Math.abs(bl - sl), id: ++uid }); used++; } }
         if (x > rHi) rHi = x; if (x < rLo) rLo = x;
         if (def && (x > rHi - 1e-9 && x >= rHiD + DB || x <= rLoD - DB)) { def = false; flips = 0; }
         if (!def) { rHiD = rHi; rLoD = rLo; }
