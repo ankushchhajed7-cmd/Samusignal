@@ -2,6 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU GOLD KILLER v1.18 — GREEN par WhatsApp + dobara koshish + GREEN hisaab (8 Dec 2026)
+- `vps-ea/SAMU GOLD KILLER v1.18.mq5` (v1.17 + ). User Final: "GREEN aane par WhatsApp par bhi: 'अंकुश आपको ग्रीन सिग्नल आ गया है, आप एक बार ट्रेड चेक कीजिए'".
+- WhatsApp = CallMeBot `https://api.callmebot.com/whatsapp.php?phone=&text=&apikey=` (GET, 8 sec). Inputs `AlertWhatsApp`, `WaPhone`, `WaApiKey` (VPS par hi, kabhi commit nahi), `WaName` (khaali = "अंकुश").
+  Hindi text source me percent-encoded (ASCII), `UrlEnc` UTF-8. Bheja = HTTP 200 + koi galti shabd nahi. WebRequest list me `https://api.callmebot.com` jodna. EA lagate hi test sandesh.
+- `AlertRetrySec` 60: GREEN ka Telegram / WhatsApp fail → ek baar dobara. status `grn.wa`, `grn.log` (aakhri 15 GREEN daur: since, sec, SENT / SHORT / START / GAP, mt5 / tg / wa 1 ok, 2 dobara me ok, 0 fail, -1 nahi). Restart par log khaali.
+- GREEN niyam, 2 min, 30 min, trade niyam - sab v1.17 jaise. App = SAMUSIGNAL-AI v1.47.6 (GK app v1.8.2).
+
 ## SAMU GOLD KILLER v1.17 — GREEN alert: MT5 push + Telegram (4 Dec 2026)
 - `vps-ea/SAMU GOLD KILLER v1.17.mq5` (v1.16 + ). User: "ऐप नहीं खोला तो GREEN का पता नहीं चलता (aaj 26 min der)" → "दोनों बना देना, A और B; रेड वाली सूचना नहीं".
 - `GreenCalc()` = app `L.verdict` ka port (har 15 sec, OnTimer): 30/60 min trend (zigzag $0.80), aaj ki aam chaal (med30), $25 / $7 range,
