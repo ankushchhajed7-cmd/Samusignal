@@ -1,11 +1,11 @@
-# PERSONAL FX — Strategy 6 (Hedge Ladder): पूरा हाल — **अभी का EA v10.94** (6 Dec 2026)
+# PERSONAL FX — Strategy 6 (Hedge Ladder): पूरा हाल — **अभी का EA v10.95** (8 Dec 2026)
 
 नए Claude session / account के लिए handover। पहले ये file पढ़ो, फिर `STATE.md` (repo का पूरा इतिहास)।
 
 > **27 Nov शाम:** user ने कहा "v9.0 तक का सब रखो, उसके बाद के सारे बदलाव हटाओ"। v9.1 / v9.2 / v9.3 हटाए गए।
 > **27 Nov रात:** user का नया प्लान backtest (round 17) के बाद **Final** → **EA v10.1** बना।
 > नाम 10.1 क्यों: पुरानी v9.1 file पहले VPS पर जा चुकी हो सकती है। उसी नाम से नई file भेजें तो गड़बड़ होती, इसलिए 10.1 से नई गिनती।
-> **27 Nov रात:** v10.1 में bug मिला → **v10.2** (नीचे 3.11)। फिर SELL अटकने की वजह मिली → **v10.3** (नीचे 3.13)। फिर user ने पूरे नियम दोबारा बताए → **v10.4** (नीचे 3.14, यही असली नियम)। **v10.5** = वही नियम + बारी वाले hedge पर S/L (phone पर दिखे)। **v10.6** (1 Dec) = + net trail, lock arm 1.2, safety fixes, target भाव line। **v10.7** (1 Dec) = v10.6 + Strategy default 6 + FirebaseAuth paste fix। **v10.8** (2 Dec) = + उसी pair का हाथ का extra trade cycle के हिसाब में। **v10.9** (5 Dec) = user का अपना नियम (S6_KeepFirstHedge, नीचे 21)। **v10.91** = ऊपर वाले lock का trail $0.20 के कदम में (नीचे 22)। **v10.92** (6 Dec) = v10.91 + app को "किस भाव पर सब बंद" (नीचे 23)। **v10.93** (6 Dec) = 2 SELL खुले हों तो ऊपर वाला नया BUY 0.02 (नीचे 26)। **v10.94** (6 Dec) = Firebase LOG — हर trade / pending / EA line (नीचे 27)। **अगला version: v10.95**।
+> **27 Nov रात:** v10.1 में bug मिला → **v10.2** (नीचे 3.11)। फिर SELL अटकने की वजह मिली → **v10.3** (नीचे 3.13)। फिर user ने पूरे नियम दोबारा बताए → **v10.4** (नीचे 3.14, यही असली नियम)। **v10.5** = वही नियम + बारी वाले hedge पर S/L (phone पर दिखे)। **v10.6** (1 Dec) = + net trail, lock arm 1.2, safety fixes, target भाव line। **v10.7** (1 Dec) = v10.6 + Strategy default 6 + FirebaseAuth paste fix। **v10.8** (2 Dec) = + उसी pair का हाथ का extra trade cycle के हिसाब में। **v10.9** (5 Dec) = user का अपना नियम (S6_KeepFirstHedge, नीचे 21)। **v10.91** = ऊपर वाले lock का trail $0.20 के कदम में (नीचे 22)। **v10.92** (6 Dec) = v10.91 + app को "किस भाव पर सब बंद" (नीचे 23)। **v10.93** (6 Dec) = 2 SELL खुले हों तो ऊपर वाला नया BUY 0.02 (नीचे 26)। **v10.94** (6 Dec) = Firebase LOG — हर trade / pending / EA line (नीचे 27)। **v10.95** (8 Dec) = दोनों तरफ़ सीढ़ी, switch `S6_BothLadder` (नीचे 29)। **अगला version: v10.96**।
 
 ---
 
@@ -195,6 +195,15 @@
 12. **User का विचार (B), round 18 में कमज़ोर (SL 5m 2 → 11), EA में नहीं** (`S6_NEW_PLAN.md`): कोई SELL खुला न हो तो ladder अभी के भाव से $3 (3645.09 → 3642.09, 3639.09…), भाव main की तरफ़ आए तो ladder साथ ऊपर। Research में `pxreset=True`।
 
 ---
+
+29. **v10.95** (8 Dec, user **Final**: "दोनों तरफ़ सीढ़ी" — user का 6 Dec वाला sym idea, backtest point 28 में): switch `S6_BothLadder` (default **true**; false = बिल्कुल v10.94)। सिर्फ़ जब पहला hedge (SELL) खुला हो:
+    - main BUY भी पक्का — अकेला lock / trail से बंद नहीं। पुराना "ऊपर +$3 BUY + पिछले पर $2 lock / trail" और v10.93 का 0.02 नियम इस mode में **बंद**।
+    - BUY सीढ़ी = SELL सीढ़ी का उल्टा: main + $3, +$6, +$9 … (`S6_UpGap_Usd`) पर BUY STOP 0.01 (`S6_HedgeLot`), comment `PFX6U<n>`। Pending अगले खाली level पर, तभी जब उस भाव पर सब BUY (main + सीढ़ी) spread के बाद profit में हों।
+    - Lock: सबसे ऊपर वाला +$1.2 (`S6_LockArmUsd`) पार → +$1 (`S6_LockUsd`) पर बंद (GV `PFX6LA_<tk>`)। खुद +$1.2 न पहुँचे तो ऊपर के 2 मिलाकर +$1 पार → +$1 पर दोनों बंद (GV `PFX6PB_<magic>_<sym>`)। बंद level पर नया BUY तभी जब भाव उस level से नीचे जाकर फिर आए (pending हमेशा भाव से आगे, इसलिए अपने आप)।
+    - Cycle net +$2 पर सब बंद, Basket SL −$60 — वैसे ही। अकेला main (कोई SELL नहीं) पहले जैसा +$2 पर बंद।
+    - Push: "BUY SEEDHI level n", "BUY SEEDHI LOCK"; log k=L में pending / jodi lines। Live JSON `ups` (n, o, pl, lot, a) + `upend`; hb `v` अब असली "10.95" (पहले हमेशा "10.6" जाता था), cfg `sym`।
+    - App S6 LIVE **v2.8.0**: ⬆️ BUY सीढ़ी card, 🎯 card में अगला सीढ़ी pending, नियम card में नया USER नियम; 🔮 अंदाज़ा BUY सीढ़ी नहीं गिनता (चेतावनी)।
+    - Backtest (point 28, spread $6.4, swap नहीं): Basket SL ~27 → ~14 (8 महीने), profit लगभग दुगना; spread $12 पर DD v10.94 से बुरा; swap का असर बाकी (MT5 Specification से BTCUSDm swap चाहिए)। **पहले DEMO**। MQL5 compile यहाँ नहीं हो सकता — VPS helper / MetaEditor पर 0 error देखना।
 
 ## 3b. v9.0 के trade नियम (पुराने, backup) (= v8.9 के नियम + app का CHECK data)
 उदाहरण main BUY 0.02 @ 4000, SELL 0.01 हर 3 point:
