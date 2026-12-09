@@ -2,6 +2,11 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.01 — CYCLE TRAIL +$0.5 + SEEDHI SL -$4.5 (9 Dec 2026, user "Final" raasta (a))
+- `vps-ea/PERSONAL FX v11.01 - GRID.mq5` = v11.00 + (1) A3: niyam L me fixed net +$2 ki jagah net (pakka + khule) +$0.5 par trail, peak − $0.3, kam se kam +$0.2 (`S6_RLTrailOn` ON, `S6_RLTrailStartUsd` 0.5, `S6_RLTrailGapUsd` 0.3, `S6_RLTrailMinUsd` 0.2; `trailM = ... || rlTr`, peak GV `PFX6PK_<mainTk>`); akela main bhi isi se, broker TP nahi. (2) Seedhi SL -$4.5: input naya naam `S6_SeedhiCutUsd` (purane chart ka 0 na aaye), sirf seedhi trade, main / pehla SELL kabhi nahi. (3) Panel GBT: trail + "ASLI DD (khule + gullak)" (`g_LvTgN`); GMX me CYCLE TRAIL. hb cfg `trail/tgap/tmin` A3 se + `rltr`, v "11.01".
+- Wajah: Demo me +1.6 net par cycle +$2 ka intezaar karta raha, phir BUY seedhi 121 atki (−19, DD −22). Backtest (gold M1, 0.24): v11.00 2.78/ghanta, SL 0.2%, DD −6 andar 86%, 1% bura −19.2 → v11.01 6.19, 0.0%, 93%, −14.3; spread 0.35: 2.18 → 5.03; aadhe data 5.39 / 7.60.
+- Ulti seedhi (B, CX) Final nahi — IDEAS.md A9 me yaad (user). G2 app abhi ruka. Compile yahan nahi hota. **Agla version: v11.02.**
+
 ## YAAD — user ke vichar, abhi Final NAHI (9 Dec 2026)
 - **Sab vichar ek jagah: `IDEAS.md`** (aaidia bank — har vichar ka backtest + faisla). Naya vichar aaye to wahi jodna.
 - BRAHMASTRA backtest ho gaya: v11 ke saath 2.00 / 0.2% / DD −6 andar 80% (v11 akela 86%) -> abhi nahi. Sabse achha agla vichar = cycle NET trail ("strategy 2"): trail $1 -> prati ghanta 2.78 -> 6.05, SL 0.2%; trail $2 -> 11.16, SL 0.3%. Final user se poochna.
