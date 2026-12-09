@@ -30,6 +30,24 @@ v11.00 Demo पर चल रहा है। उसके नतीजे द�
 - Panel पर: "NET TRAIL: ऊँचा +$x, बंद +$y"।
 - Backtest: प्रति घंटा 2.78 → 6.05, SL 0.2%, DD−6 86% (कोई बदलाव नहीं)।
 
+**A2. Cycle target $2 → $1** (user, 9 Dec)
+- `S6_CycleNetUsd` (अभी चालू cycle target) 2 → 1।
+- बाकी target भी $1: `S6_TP_Usd`, `S6_BasketTP_Usd`, `S6_CycleTP_Usd`, `S6_HoldTP_Usd`।
+- NET trail के साथ: +$1 पार होते ही trail शुरू होगा, peak से $1 पीछे चलेगा, कम से कम +$0.8 पक्का।
+- EA में पुराना net trail (v10.6, `S6_UseNetTrail` / `S6_NetTrailStart` / `S6_NetTrailGap` / `S6_NetTrailMin`) पहले से है, पर नियम L (newM) में बंद है (`trailM = S6_UseNetTrail && !newM`)। v11.01 में इसे नियम L में चालू करना है: Start = 1, Gap = 1, Min = 0.8।
+- Backtest (spread 0.24 / 0.35):
+
+| | प्रति cycle | प्रति घंटा | SL | DD−6 | 1% सबसे बुरा DD |
+|---|---|---|---|---|---|
+| target $2 (v11.00) | 2.00 / 1.94 | 2.78 / 2.18 | 0.2 / 0.4% | 86 / 83% | −19.2 / −24.1 |
+| target $1 | 1.02 / 0.98 | 2.16 / 1.61 | 0.1 / 0.3% | **90 / 87%** | −16.5 / −22.0 |
+| target $2 + NET trail $1 | 3.21 (5% ऊँचे हटा के) | 6.05 / 4.69 | 0.2 / 0.2% | 86 / 82% | −19.2 / −22.9 |
+| **target $1 + NET trail $1** | median 1.03 | **5.67 / 4.54** | **0.1 / 0.2%** | **90 / 87%** | **−16.8 / −21.0** |
+
+  - Target $1 अकेले: DD कम, पर कमाई 22–26% कम।
+  - **NET trail के साथ target $1 सबसे संतुलित है:** कमाई लगभग बराबर (5.67 बनाम 6.05), और DD सबसे कम।
+  - आधे data पर (target $1): 1.03 / SL 0.1% और 1.02 / SL 0.1%। टिकाऊ है।
+
 **B. Seedhi gap अलग input**
 - `S6_SeedhiGapUsd`। पहला SELL 97 और पहला BUY सीढ़ी 103 पक्के रहेंगे, उसके आगे यह gap।
 - v11.01 में default 3 रहेगा, यानी अभी जैसा।
