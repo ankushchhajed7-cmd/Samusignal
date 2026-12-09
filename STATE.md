@@ -2,8 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
-## BAAKI — agle version (v11.00) me karna (user, 9 Dec)
-- Experts tab me "PERSONAL FX APP: HTTP 200 on GET/POST …" har request par chhapta hai. Wajah: AppHttp me `if((code<200 || code>=300) && method!="GET")` ke baad braces nahi — sirf S6LvErr if ke andar, `Print("PERSONAL FX APP: HTTP …")` hamesha chalta hai. Theek: Print bhi if ke andar + 200 sirf ek baar (pehli safalta / haal badle tab). User: "ek hi baar aaya to bahut hai". Abhi mat karna - agle version ke saath.
+## PERSONAL FX v11.00 — GULLAK + BACHAO/TRAIL (9 Dec 2026)
+- `vps-ea/PERSONAL FX v11.00 - GRID.mq5` = v10.99 + user "gullak niyam Final" + "profit protection sahi ho to ON, sab default". User ko koi setting nahi badalni.
+- GULLAK (`S6_GullakOn` ON, `S6_GullakStuckUsd` 0.5, `S6_GullakKeepUsd` 0): sabse ghate wali seedhi trade (main / pehla hedge nahi) ≤ −$0.5 aur cycle pakka + uska ghata ≥ 0 → band (push "GULLAK"). Level khali.
+- BACHAO/TRAIL (`S6_PPOn` ON): seedhi trade peak ≥ +0.3 → kam se kam +0.05; peak ≥ +0.6 → peak − 0.3; +1.2 paar → kam se kam +1. Chhota munafa (+0.5→+0.25) iski jagah. Peak GV `PFX6PP_<tk>`. User ka "+$1 par band" (`S6_PPTpUsd`) 0 = OFF — backtest 1.67 / SL 1.1%.
+- HOLD default OFF. Experts "HTTP 200" ab sirf pehli baar + galti par (AppHttp braces).
+- hb cfg `gul gsk gkp pp ppa ppl pps ppg pptp`, v "11.00".
+- Backtest (gold M1, spread 0.24, avg/cycle, SL%, DD −6 ke andar): v10.97 1.89 / 0.7 / 77%; GULLAK 1.97 / 0.3 / 81%; GULLAK+BACHAO 2.00 / 0.2 / 86%. Aadhe data 1.98 / 0.3, 2.01 / 0.1; spread 0.35: 1.94 / 0.4. Khaarij: BACHAO bina gullak 1.05 / 4.6; "ulta seedhi atki ho to mat kholo" 0.44 / 3.9; "ek taraf book, ek taraf hold" 0.73–1.26 / 1.9–3.2. **Agla version: v11.01.**
 
 ## PERSONAL FX v10.99 — cycle MAX DD phone sandesh (9 Dec 2026)
 - `vps-ea/PERSONAL FX v10.99 - GRID.mq5` = v10.98 + `S6_CycleDDPush` (default ON): har cycle band (S6LvFinalize) par SendNotification — nateeja, MAX DD khule + net, sabse bura bhaav 100-scale + samay, cycle lambai, ek saath max trade. DD GV `PFX6DF_/DN_/DP_/DT_/DC_<mainTk>` (restart ke baad yaad), band par mitte. Beech me chetavni nahi (user). Niyam koi nahi badla. **Agla version: v11.00.**
