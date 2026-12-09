@@ -2,6 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v10.98 — S6 HOLD mode (9 Dec 2026)
+- `vps-ea/PERSONAL FX v10.98 - GRID.mq5` = v10.97 + HOLD (`S6_HoldMode`, default ON; OFF = bilkul v10.97). User: "isko aap bana ke Final karna… galat hua to second dekhenge".
+- Main haath se (BUY 100) → ulta pehla −$3 (97, `S6_Gap_Usd`) → dono taraf har $2 (`S6_HoldGap_Usd`) nayi 0.01: SELL 95/93/91.., BUY 102/104.. (sirf sabse aage ke aage, ek pending har taraf: `PFX6HO` / `PFX6UH`). Koi trade akeli band nahi (broker TP/SL hataya). Sab khule ≥ +$2 (`S6_HoldTP_Usd`) → sab band. `S6_HoldSL_Usd` 0 = OFF (user). Basket SL / net SL / niyam L / lock / jodi HOLD me nahi. `S6_HoldDemoOnly` true: asli account par HOLD nahi. MaxOpenTrades 30 tak.
+- `S6_LadderSL_Usd` → `S6_SeedhiSL_Usd` (naya naam, purana 3 chart se na aaye).
+- hb cfg `hold`, `hgap`, `htp`, `hsl`; v "10.98". Push "HOLD +$2 … band".
+- Backtest (gold M1, spread 0.24): bina SL avg +$2.25/cycle par worst −$11,000, 226 trade, 908 ghante; SL −$60 ke saath avg −$0.66 (SL 4.5%). User ne jaan kar DEMO par maanga. **Agla version: v10.99.**
+
 ## PERSONAL FX v10.97 — seedhi −$3 SL default OFF (9 Dec 2026)
 - `vps-ea/PERSONAL FX v10.97 - GRID.mq5` = v10.96, sirf default `S6_LadderSL_Usd` 3 → **0** (user: chop me −$3 baar-baar kat raha tha, "loss booking bakwas"; input MT5 me nahi mila to "default karke bhejo"). Niyam L (b) +$0.5 → +$0.25 / +$1.2 → +$1 aur (c) net −$40, Basket SL −$60 waise hi. 3 likho = bilkul v10.96. Panel GMX / Loaded print me "SL OFF". hb v "10.97".
 - Backtest (asli gold M1, spread 0.24, 6 chain): avg cycle +$1.93 → +$1.89, SL 0.3% → 0.7%, net −$12 ke andar 92% → 88%.
