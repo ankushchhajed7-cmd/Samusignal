@@ -2,6 +2,9 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## BAAKI — agle version (v11.00) me karna (user, 9 Dec)
+- Experts tab me "PERSONAL FX APP: HTTP 200 on GET/POST …" har request par chhapta hai. Wajah: AppHttp me `if((code<200 || code>=300) && method!="GET")` ke baad braces nahi — sirf S6LvErr if ke andar, `Print("PERSONAL FX APP: HTTP …")` hamesha chalta hai. Theek: Print bhi if ke andar + 200 sirf ek baar (pehli safalta / haal badle tab). User: "ek hi baar aaya to bahut hai". Abhi mat karna - agle version ke saath.
+
 ## PERSONAL FX v10.99 — cycle MAX DD phone sandesh (9 Dec 2026)
 - `vps-ea/PERSONAL FX v10.99 - GRID.mq5` = v10.98 + `S6_CycleDDPush` (default ON): har cycle band (S6LvFinalize) par SendNotification — nateeja, MAX DD khule + net, sabse bura bhaav 100-scale + samay, cycle lambai, ek saath max trade. DD GV `PFX6DF_/DN_/DP_/DT_/DC_<mainTk>` (restart ke baad yaad), band par mitte. Beech me chetavni nahi (user). Niyam koi nahi badla. **Agla version: v11.00.**
 
