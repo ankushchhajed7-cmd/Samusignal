@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v10.97 — seedhi −$3 SL default OFF (9 Dec 2026)
+- `vps-ea/PERSONAL FX v10.97 - GRID.mq5` = v10.96, sirf default `S6_LadderSL_Usd` 3 → **0** (user: chop me −$3 baar-baar kat raha tha, "loss booking bakwas"; input MT5 me nahi mila to "default karke bhejo"). Niyam L (b) +$0.5 → +$0.25 / +$1.2 → +$1 aur (c) net −$40, Basket SL −$60 waise hi. 3 likho = bilkul v10.96. Panel GMX / Loaded print me "SL OFF". hb v "10.97".
+- Backtest (asli gold M1, spread 0.24, 6 chain): avg cycle +$1.93 → +$1.89, SL 0.3% → 0.7%, net −$12 ke andar 92% → 88%.
+- Jaanche aur khaarij: breakout (Donchian) filter sirf seedhi par (SL 2.2–2.4%), user ka "sab hold, $2 gap pyramid, net +$2 par band" (avg −$0.66/cycle, SL 4.5%; bina SL worst −$11,000), seedhi trade trail (koi fayda nahi).
+- Agla vichar (Final baaki): cycle NET trail — net +$2 par band nahi, +$1.8 tala, phir peak − $2 par sab band. Backtest avg +$1.89 → +$3.82 (top 1% hata ke +$2.82), SL 0.8%. 1 min bar ki seema; pehle Demo. **Agla version: v10.98.**
+
 ## PERSONAL FX v10.96 — S6 NIYAM L (9 Dec 2026)
 - `vps-ea/PERSONAL FX v10.96 - GRID.mq5` (v10.95 + ). User: "नियम L फाइनल करना". Switch `S6_RuleL` (default ON; OFF = bilkul v10.95). Sirf jab pehla hedge khula ho (dono taraf seedhi, `S6_BothLadder`).
 - Har SEEDHI trade (neeche hedge + upar PFX6U; main aur pehla hedge nahi):
