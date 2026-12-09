@@ -2,6 +2,9 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v10.99 — cycle MAX DD phone sandesh (9 Dec 2026)
+- `vps-ea/PERSONAL FX v10.99 - GRID.mq5` = v10.98 + `S6_CycleDDPush` (default ON): har cycle band (S6LvFinalize) par SendNotification — nateeja, MAX DD khule + net, sabse bura bhaav 100-scale + samay, cycle lambai, ek saath max trade. DD GV `PFX6DF_/DN_/DP_/DT_/DC_<mainTk>` (restart ke baad yaad), band par mitte. Beech me chetavni nahi (user). Niyam koi nahi badla. **Agla version: v11.00.**
+
 ## PERSONAL FX v10.98 — S6 HOLD mode (9 Dec 2026)
 - `vps-ea/PERSONAL FX v10.98 - GRID.mq5` = v10.97 + HOLD (`S6_HoldMode`, default ON; OFF = bilkul v10.97). User: "isko aap bana ke Final karna… galat hua to second dekhenge".
 - Main haath se (BUY 100) → ulta pehla −$3 (97, `S6_Gap_Usd`) → dono taraf har $2 (`S6_HoldGap_Usd`) nayi 0.01: SELL 95/93/91.., BUY 102/104.. (sirf sabse aage ke aage, ek pending har taraf: `PFX6HO` / `PFX6UH`). Koi trade akeli band nahi (broker TP/SL hataya). Sab khule ≥ +$2 (`S6_HoldTP_Usd`) → sab band. `S6_HoldSL_Usd` 0 = OFF (user). Basket SL / net SL / niyam L / lock / jodi HOLD me nahi. `S6_HoldDemoOnly` true: asli account par HOLD nahi. MaxOpenTrades 30 tak.
