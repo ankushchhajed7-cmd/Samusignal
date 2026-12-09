@@ -2,6 +2,16 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v10.96 — S6 NIYAM L (9 Dec 2026)
+- `vps-ea/PERSONAL FX v10.96 - GRID.mq5` (v10.95 + ). User: "नियम L फाइनल करना". Switch `S6_RuleL` (default ON; OFF = bilkul v10.95). Sirf jab pehla hedge khula ho (dono taraf seedhi, `S6_BothLadder`).
+- Har SEEDHI trade (neeche hedge + upar PFX6U; main aur pehla hedge nahi):
+  (a) `S6_LadderSL_Usd` 3: −$3 par band (phansa trade nahi rukega), level phir khali → bhaav laute to wahi naya trade.
+  (b) `S6_SmallArmUsd` 0.5 / `S6_SmallLockUsd` 0.25: +$0.5 dikha aur +$1.2 tak nahi → palte to +$0.25 par band; +$1.2 paar → +$1 (ab har seedhi trade, sirf sabse aage wala nahi). GV `PFX6SM_<tk>`.
+  (c) `S6_CycleNetSL_Usd` 40: cycle net (pakka + khule) −$40 → sab band ("NET SL"). Basket SL −$60 (khule) waisa hi.
+- hb cfg: `rl`, `lsl`, `sa`, `sk`, `nsl`. Push "NIYAM L ... seedhi trade band".
+- Backtest asli XAUUSDm M1 (user ka export, 28 Aug – 9 Dec, 73 din, spread median 0.24), 6 chain: SL 1.4% → 0.3% cycle, ghate wale 1.4 → 0.4%, avg cycle +$1.74 → +$1.93; dono aadhe data me aur spread 0.35 par bhi behtar. Gap 6 / 9 / 12 bura (SL ~4%). Seemayein: 1 min candle sim, cycle turant dobara (asli me main haath se), tez daur (4625 → 3431).
+- Pehle DEMO. MetaEditor / VPS Helper se compile.
+
 ## SAMU GOLD KILLER v1.18 — GREEN par WhatsApp + dobara koshish + GREEN hisaab (8 Dec 2026)
 - `vps-ea/SAMU GOLD KILLER v1.18.mq5` (v1.17 + ). User Final: "GREEN aane par WhatsApp par bhi: 'अंकुश आपको ग्रीन सिग्नल आ गया है, आप एक बार ट्रेड चेक कीजिए'".
 - WhatsApp = CallMeBot `https://api.callmebot.com/whatsapp.php?phone=&text=&apikey=` (GET, 8 sec). Inputs `AlertWhatsApp`, `WaPhone`, `WaApiKey` (VPS par hi, kabhi commit nahi), `WaName` (khaali = "अंकुश").
