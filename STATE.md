@@ -2,6 +2,11 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## YAAD — user ke vichar, abhi Final NAHI (9 Dec 2026)
+- **App G2 (GRID-STARTAGY-2) ruka hai** (user): EA ki poori strategy Final hone ke baad hi app me ek saath lagana. Tab tak G2 me koi badlaav nahi (v2.11.0 par hai).
+- **Seedhi gap test** (pehla SELL 97 aur pehla BUY seedhi 103 pakka, aage gap badla, v11.00 niyam, gold M1): gap 3 = 2.00 / SL 0.2% / DD −6 andar 86% (aadhaar 100); gap 2 = 2.01 / 0.1 / 86% (kul 115); gap 1.5 = 2.06 / 0.0 / 86% (kul 129); gap 1 = 2.06 / 0.1 / 84% (kul 138) par spread 0.5 par sabse kamzor (1.70 / SL 1.1 / 73%). "Jodi/tikdi/chaukdi mila ke +$1 par band" khaarij (gap 1: 0.99 / SL 3.0%). User: **abhi gap 3 par Demo, agla test gap 2** (v11.01 tabhi, user ke kehne par).
+- **BRAHMASTRA vichar** (user, sirf yaad): main BUY 100 / SELL 97 / seedhi SELL 94 atki aur bhaav upar aaya -> 97 + 94 mila ke +$1 (bhaav 95) par dono band, usi pal naya SELL (95), aur BUY STOP 3 upar (98); wo bhare to 98/95 naya lock, 100 wala BUY azaad (upar jaaye to profit par band). Ganit: karte hi kul barabar (paisa nahi banta, lock −3 -> −5 khula); upar gaya to atki trade sasti nikli (achha); 95–98 ke beech poora bachaav; 98 chhoo ke tez neeche gaya to 100 wala BUY bina bachaav (bada khatra, iska SL chahiye). Backtest baaki, user ke kehne par.
+
 ## PERSONAL FX v11.00 — GULLAK + BACHAO/TRAIL (9 Dec 2026)
 - `vps-ea/PERSONAL FX v11.00 - GRID.mq5` = v10.99 + user "gullak niyam Final" + "profit protection sahi ho to ON, sab default". User ko koi setting nahi badalni.
 - GULLAK (`S6_GullakOn` ON, `S6_GullakStuckUsd` 0.5, `S6_GullakKeepUsd` 0): sabse ghate wali seedhi trade (main / pehla hedge nahi) ≤ −$0.5 aur cycle pakka + uska ghata ≥ 0 → band (push "GULLAK"). Level khali.
