@@ -2,6 +2,11 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.04 — BUG FIX: haath se band ka GHATA cycle me hi (10 Dec 2026)
+- User: v11.03 lagane ke baad ek trade haath se band kiya → saare trade band, balance = pehle ki equity (khula ghata ~$21.6 pakka, Demo).
+- Wajah (sabse sambhav): v11.03 reset haath wale band ka GHATA bhi cycle ke hisaab se hata deta tha (offset). Baaki trade (lock / freeze ka jeetne wala hissa) akele munafe me dikhe → cycle trail +$0.25 ne sab band kiya → ghata pakka. Kaaran ki pushti user ke push / History se baaki.
+- Fix: `PERSONAL FX v11.04 - GRID.mq5` — reset par offset sirf tab badhe jab pichhle reset se pakka (`got`) > 0 (munafa jeb me). Ghata cycle net me hi; trail peak / target / ATKA phir bhi naye sire se. Push me "MUNAFA jeb me" / "GHATA cycle me hi gina". v "11.04". v11.03 mat chalana.
+
 ## PERSONAL FX v11.03 — HAATH SE BAND = RESET (10 Dec 2026, user)
 - `vps-ea/PERSONAL FX v11.03 - GRID.mq5` = v11.02 + `S6_ManualReset` (ON). `S6ManualCloseAt()`: cycle shuru se ab tak koi OUT deal reason CLIENT / MOBILE / WEB, position humari (main ya IN deal magic) → naya samay GV `PFX6RS_<mainTk>`; us pal ka pakka (`real`) offset GV `PFX6RO_<mainTk>` (cycle net aur app live dono me ghatta), trail peak `PFX6PK_` aur ATKA GV hatte, ATKA umar reset se. Push "HAATH SE BAND pakda … naye sire se". Broker SL/TP (reason SL/TP) aur EA ke band = reset nahi.
 - Pehla hedge (`PFX6FH_`) band mila → bache hedge me sabse purana naya pehla (push). Koi hedge na bache (hn 0) → niyam L block phir bhi (seedhi / freeze / ulti), ulti "M" lock ka yaad bhaav `PFX6S1_` se; purana pending niyam main −3 par naya lock lagata hai. Cleanup `S6CloseCycle` me. hb `mr`, v "11.03".
