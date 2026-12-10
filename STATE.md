@@ -63,6 +63,14 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Backtest asli XAUUSDm M1 (user ka export, 28 Aug – 9 Dec, 73 din, spread median 0.24), 6 chain: SL 1.4% → 0.3% cycle, ghate wale 1.4 → 0.4%, avg cycle +$1.74 → +$1.93; dono aadhe data me aur spread 0.35 par bhi behtar. Gap 6 / 9 / 12 bura (SL ~4%). Seemayein: 1 min candle sim, cycle turant dobara (asli me main haath se), tez daur (4625 → 3431).
 - Pehle DEMO. MetaEditor / VPS Helper se compile.
 
+## SAMU GOLD KILLER v1.19 — 15 min / kul $5 + START par sirf news ki rok (10 Dec 2026)
+- `vps-ea/SAMU GOLD KILLER v1.19.mq5` (v1.18 + ). User Final: "START dabaun to 15 min me $5 profit aaya to sab band, ya 15 min ke baad jab bhi $5 aaye; rules kuch nahi, sirf news ke 30 min pehle / baad trade nahi."
+- `KulTP_USD` 5, `KulWinMax` 15: window <= 15 min -> START ke beech bhi BUY+SELL kul >= $5 par sab band + START khatam (`KulMode()`, NetClose), side TP ($30/$10/$2) nahi; window ke baad bhi kul $5. 30/60/90 min pehle jaise.
+- Defaults: `DefaultWindowMin` 15 (MaxTP 1), `UseNightStop` false, `StartRangeMax` 0, `SafeMove5` 0, `SafeTrend15` 0, `SafeLevel` 0. Wahi: news START rok + naya pending nahi + `SafeNewsMin` 30, `BasketLossUSD` 1500, `MaxLevels` 22, reducer, GREEN alert.
+- status `kul {tp, win, on}`. App = SAMUSIGNAL-AI v1.48.1 (GK app v1.8.3: 15m chip, default 15/1, app ki raat / range rok sirf EA status se).
+- Backtest (lab, 100 din, har 30 min START 24 ghante, 10 run): har START +$4.66, aadhe 13 min / 90% 40 min me band, −$1500 ~920 START me 1 (raat band ~2100 me 1); spike/L6 SAFE hatane se nafa 10,539 -> 12,458, bada loss utna hi.
+- Pehle DEMO. MetaEditor / VPS Helper se compile.
+
 ## SAMU GOLD KILLER v1.18 — GREEN par WhatsApp + dobara koshish + GREEN hisaab (8 Dec 2026)
 - `vps-ea/SAMU GOLD KILLER v1.18.mq5` (v1.17 + ). User Final: "GREEN aane par WhatsApp par bhi: 'अंकुश आपको ग्रीन सिग्नल आ गया है, आप एक बार ट्रेड चेक कीजिए'".
 - WhatsApp = CallMeBot `https://api.callmebot.com/whatsapp.php?phone=&text=&apikey=` (GET, 8 sec). Inputs `AlertWhatsApp`, `WaPhone`, `WaApiKey` (VPS par hi, kabhi commit nahi), `WaName` (khaali = "अंकुश").
