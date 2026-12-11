@@ -2,12 +2,17 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.07 — MAX DD sandesh wapas (11 Dec 2026, user "MAX DD wala message wapas chahiye")
+- `vps-ea/PERSONAL FX v11.07 - GRID.mq5` = v11.06 + v10.99 ka cycle MAX DD sandesh (`S6_CycleDDPush` ON): cycle band → phone/Experts/S6 LOG: nateeja, MAX DD khule + net, sabse bura bhaav (100-scale) + samay, lambai, ek saath max trade. GV `PFX6DF/DN/DP/DT/DC_<main>` (restart ke baad bhi). Code v11.04 se hu-ba-hu; S6LvFinalize me S6LiveOK ka return DD sandesh ke BAAD (v11.04 jaisa). Trade niyam = v11.06 (seedhi SL -$0.5).
+- S6 LIVE (S6_LiveOn + FirebaseAuth) chalu ho tabhi track hota hai (v10.99 jaisa; default chalu).
+- Compile yahan nahi — MetaEditor F7. Pehle Demo.
+
 ## PERSONAL FX v11.06 — SEEDHI SL -$0.5 + HTTP 200 fix (11 Dec 2026, user "jo achha lage wo banana, default rakhna")
 - User screenshot (Demo): main BUY 100 + lock SELL 97 + 2 seedhi SELL (≈95.6, ≈94.9) teeno minus. Wajah: v11.05 me seedhi ka trail sirf +$1 par chalu; dono seedhi +$1 tak nahi pahunchi, bhaav palta, koi rok nahi (seedhi SL v11.05 me hata tha). User: "ghate me sirf 97 wali dikhe".
 - `vps-ea/PERSONAL FX v11.06 - GRID.mq5` = v11.05 + `S6_NPLadderSL_Usd = 0.5` (default ON; 0 = bilkul v11.05): har seedhi trade (PFX6HNL/M) -$0.5 par turant band. Main + lock (PFX6HNK) par nahi. Level re-arm wahi ($0.5 peeche jaakar dobara). Panel title me "SEEDHI SL".
 - Backtest (s7c/s8c, gold M1, spread 0.25): v11.05 7.46/ghanta, SL 1/249h, 1% bura -25.6 → **gap $1 + SL 0.5: 8.57, SL lagbhag kabhi nahi, 1% bura -12.6**; aadhe 6.95 / 11.04; spread 0.35: 7.24 (SL 1/746h); 0.50: 5.43 (SL 1/63h). Gap $2 + SL 0.5: 5.96 (worst -33.6) — user ne choice di, gap $1 chuna. User ka "pichhli +$2 par tabhi agli" niyam: 3.50/ghanta, SL 1/72h, worst -46.5 — kharab, nahi banaya. SL 0.3 bhi achha dikha (8.54, 1% -9.6) par spread ke itna paas - asli fill me bharosa nahi.
 - Reminder fix: (1) AppHttp "HTTP 200" ab sirf pehli baar + galti par (v11.00 fix wapas, `g_AppHttpOk1`); (2) heartbeat "v":"11.06". 10.97–11.04 diff check: baaki sab strategy niyam the (HOLD, FREEZE, haath-band reset) - NAYA PLAN me laagu nahi; generic bug-fix sirf HTTP 200 tha.
-- BAAKI: v10.99 ka cycle MAX DD sandesh — user se poochna (wapas chahiye ya nahi).
+- v10.99 MAX DD sandesh: user ne wapas maanga → v11.07 me laga.
 - **REMINDER (user 11 Dec, FINAL NAHI):** agar v11.06 fail ho to agli strategy "EK TARAFA" — IDEAS.md "⏳ रिमाइंडर" dekho: -$3 par sirf EK ulta lock, uske baad us taraf koi trade nahi; saare niyam sirf main ki disha me; munafa nahi to user haath se -$3 book karega. User ko yaad dilana jab wo v11.06 ke nateeje bataye.
 - Compile yahan nahi — MetaEditor F7. Pehle DEMO. Khula cycle (v11.05) band hone ke baad lagana. Inputs badalne ki zaroorat nahi (default).
 
@@ -24,7 +29,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - GV: `PFX6NK_/NT_<main>`, `PFX6NA_<main>_<s>_<n>`, `PFX6NP_<ticket>`, `PFX6NG_<main>_<s>`; adhura band GV "C" (10 min dobara). MaxOpenTrades par naya nahi (push), exit chalte rehte.
 - Backtest (gold M1, spread 0.25): gullak ke bina 6.71/ghanta SL 1/80h → gullak 7.16 SL 1/244h → net $1 trail **7.46/ghanta**, cycle avg +3.47, ghate wale cycle 0.2%, SL 1/249h, sabse bura −40.2; aadhe data 6.06 / 9.56; spread 0.35: 6.44. (fixed net $1: 3.34, fixed $2: 4.16.)
 - Compile yahan nahi hua — user MetaEditor F7. Pehle Demo. v11.04 ke saare khule trade CLOSE ALL karke lagana (purane PFX6 trade cycle me gine jaate aur saath band hote). Main haath se. **Agla version: v11.06.**
-- **(v11.06 me 1, 2, 4 HO GAYE; 3 baaki) REMINDER — agle version (v11.06) me ZAROOR (user 11 Dec: "abhi rehne do, naya version banaye tab"):**
+- **(SAB HO GAYE: 1, 2, 4 v11.06 me; 3 v11.07 me) REMINDER — agle version (v11.06) me ZAROOR (user 11 Dec: "abhi rehne do, naya version banaye tab"):**
   1. BUG: Experts me "PERSONAL FX APP: HTTP 200 on POST/GET ..." har request par chhap raha hai. v11.00 ka fix (`AppHttp`: Print sirf galti par `{...}`, `g_AppHttpOk1` se 200 sirf ek baar) v11.05 me chhoot gaya, kyunki v11.05 10.96 se bana. Wapas lagana.
   2. BUG: app heartbeat me `"v":"10.96"` ja raha hai → "11.06" karna.
   3. v10.99 ka cycle MAX DD sandesh (sabse bura bhaav / samay / ek saath max trade) bhi 10.96 base me nahi — user se poochna, wapas chahiye ya nahi.
