@@ -8,6 +8,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Backtest (s7c/s8c, gold M1, spread 0.25): v11.05 7.46/ghanta, SL 1/249h, 1% bura -25.6 → **gap $1 + SL 0.5: 8.57, SL lagbhag kabhi nahi, 1% bura -12.6**; aadhe 6.95 / 11.04; spread 0.35: 7.24 (SL 1/746h); 0.50: 5.43 (SL 1/63h). Gap $2 + SL 0.5: 5.96 (worst -33.6) — user ne choice di, gap $1 chuna. User ka "pichhli +$2 par tabhi agli" niyam: 3.50/ghanta, SL 1/72h, worst -46.5 — kharab, nahi banaya. SL 0.3 bhi achha dikha (8.54, 1% -9.6) par spread ke itna paas - asli fill me bharosa nahi.
 - Reminder fix: (1) AppHttp "HTTP 200" ab sirf pehli baar + galti par (v11.00 fix wapas, `g_AppHttpOk1`); (2) heartbeat "v":"11.06". 10.97–11.04 diff check: baaki sab strategy niyam the (HOLD, FREEZE, haath-band reset) - NAYA PLAN me laagu nahi; generic bug-fix sirf HTTP 200 tha.
 - BAAKI: v10.99 ka cycle MAX DD sandesh — user se poochna (wapas chahiye ya nahi).
+- **REMINDER (user 11 Dec, FINAL NAHI):** agar v11.06 fail ho to agli strategy "EK TARAFA" — IDEAS.md "⏳ रिमाइंडर" dekho: -$3 par sirf EK ulta lock, uske baad us taraf koi trade nahi; saare niyam sirf main ki disha me; munafa nahi to user haath se -$3 book karega. User ko yaad dilana jab wo v11.06 ke nateeje bataye.
 - Compile yahan nahi — MetaEditor F7. Pehle DEMO. Khula cycle (v11.05) band hone ke baad lagana. Inputs badalne ki zaroorat nahi (default).
 
 ## SAMU GOLD KILLER v1.20 — START ki rok POORI hati (11 Dec 2026, user bug)
