@@ -2,6 +2,14 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.05 — NAYA PLAN (10.96 se) + GULLAK + NET +$1 TRAIL (11 Dec 2026, user "Final")
+- `vps-ea/PERSONAL FX v11.05 - GRID.mq5` = v10.96 + `S6_NewPlan` (ON; OFF = bilkul v10.96, purana `S6ManageSymbol`). Naya `S6NewPlan()` (S6 hedge me).
+- 100-scale (main BUY 100): akela main +$2 (`S6_TP_Usd`) par sab band; 97 par LOCK SELL (`PFX6HNK`, `S6_Gap_Usd` 3). Lock ke baad main ka broker TP hata. Seedhi dono taraf har $1 (`S6_NPStepUsd`): main-disha 104, 105, … (`PFX6HNM<n>`), lock-disha 96, 95, … (`PFX6HNL<n>`); ek tarah max 6 (`S6_NPMaxSide`), nayi tabhi jab us taraf sab munafe me (`S6_NPAllProfit`), ek tick me ek, band level $0.5 peeche jaane par dobara (`S6_NPRearmUsd`).
+- Exit: har seedhi +$1 par trail (peak −0.5, kam se kam +0.5); ek taraf 2+ ho to jod bhi trail (sab saath). GULLAK (`S6_NPGullakOn`): sabse ghate wali seedhi (≥ −$0.5) tab band jab pakka + uska ghata ≥ 0 (jeb se kabhi nahi). Cycle net (pakka + khule) +$1 par trail, peak −0.3, kam se kam +0.7 → sab band (user: fixed +$2 ki jagah "$1 se trail"). Net SL −40, khule SL −60 wahi.
+- GV: `PFX6NK_/NT_<main>`, `PFX6NA_<main>_<s>_<n>`, `PFX6NP_<ticket>`, `PFX6NG_<main>_<s>`; adhura band GV "C" (10 min dobara). MaxOpenTrades par naya nahi (push), exit chalte rehte.
+- Backtest (gold M1, spread 0.25): gullak ke bina 6.71/ghanta SL 1/80h → gullak 7.16 SL 1/244h → net $1 trail **7.46/ghanta**, cycle avg +3.47, ghate wale cycle 0.2%, SL 1/249h, sabse bura −40.2; aadhe data 6.06 / 9.56; spread 0.35: 6.44. (fixed net $1: 3.34, fixed $2: 4.16.)
+- Compile yahan nahi hua — user MetaEditor F7. Pehle Demo. v11.04 ke saare khule trade CLOSE ALL karke lagana (purane PFX6 trade cycle me gine jaate aur saath band hote). Main haath se. **Agla version: v11.06.**
+
 ## PERSONAL FX v11.04 — BUG FIX: haath se band ka GHATA cycle me hi (10 Dec 2026)
 - User: v11.03 lagane ke baad ek trade haath se band kiya → saare trade band, balance = pehle ki equity (khula ghata ~$21.6 pakka, Demo).
 - Wajah (sabse sambhav): v11.03 reset haath wale band ka GHATA bhi cycle ke hisaab se hata deta tha (offset). Baaki trade (lock / freeze ka jeetne wala hissa) akele munafe me dikhe → cycle trail +$0.25 ne sab band kiya → ghata pakka. Kaaran ki pushti user ke push / History se baaki.
