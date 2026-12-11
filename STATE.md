@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU GOLD KILLER v1.20 — START ki rok POORI hati (11 Dec 2026, user bug)
+- User: "saare rules hataane ko bola tha, START dabata hoon to trade nahi lagta". Live status (EA 1.19): `night.use` true, `rng.max` 7, range $15.3 → app START bhejta hi nahi tha (lastCmd 8 Dec ka). Wajah: v1.19 me default band the, par chart par purani setting / preset (UseNightStop true, StartRangeMax 7) se wapas chalu.
+- `vps-ea/SAMU GOLD KILLER v1.20.mq5` = v1.19 + ye input HATA kar `const`: UseNightStop false, StartRangeMax 0, SafeMove5 0, SafeTrend15 0, SafeLevel 0, StartOverride true, CalmRangeUSD 0. Preset load karne par bhi wapas nahi aayenge. Sirf NEWS rok (30 min pehle / baad, START ke beech SAFE EXIT). Baaki: 15 min / kul $5 (andar ya baad me), -$1500 hadd, max 22 level. status `ea` "1.20".
+- App GK v1.8.4 (SAMUSIGNAL-AI 1.48.3): app bhi raat / range par START nahi rokta.
+- Compile yahan nahi — MetaEditor F7. Pehle se khuli basket ho to band hone ke baad lagana.
+
 ## PERSONAL FX v11.05 — NAYA PLAN (10.96 se) + GULLAK + NET +$1 TRAIL (11 Dec 2026, user "Final")
 - `vps-ea/PERSONAL FX v11.05 - GRID.mq5` = v10.96 + `S6_NewPlan` (ON; OFF = bilkul v10.96, purana `S6ManageSymbol`). Naya `S6NewPlan()` (S6 hedge me).
 - 100-scale (main BUY 100): akela main +$2 (`S6_TP_Usd`) par sab band; 97 par LOCK SELL (`PFX6HNK`, `S6_Gap_Usd` 3). Lock ke baad main ka broker TP hata. Seedhi dono taraf har $1 (`S6_NPStepUsd`): main-disha 104, 105, … (`PFX6HNM<n>`), lock-disha 96, 95, … (`PFX6HNL<n>`); ek tarah max 6 (`S6_NPMaxSide`), nayi tabhi jab us taraf sab munafe me (`S6_NPAllProfit`), ek tick me ek, band level $0.5 peeche jaane par dobara (`S6_NPRearmUsd`).
