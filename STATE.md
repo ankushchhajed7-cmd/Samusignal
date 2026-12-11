@@ -9,6 +9,11 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - GV: `PFX6NK_/NT_<main>`, `PFX6NA_<main>_<s>_<n>`, `PFX6NP_<ticket>`, `PFX6NG_<main>_<s>`; adhura band GV "C" (10 min dobara). MaxOpenTrades par naya nahi (push), exit chalte rehte.
 - Backtest (gold M1, spread 0.25): gullak ke bina 6.71/ghanta SL 1/80h → gullak 7.16 SL 1/244h → net $1 trail **7.46/ghanta**, cycle avg +3.47, ghate wale cycle 0.2%, SL 1/249h, sabse bura −40.2; aadhe data 6.06 / 9.56; spread 0.35: 6.44. (fixed net $1: 3.34, fixed $2: 4.16.)
 - Compile yahan nahi hua — user MetaEditor F7. Pehle Demo. v11.04 ke saare khule trade CLOSE ALL karke lagana (purane PFX6 trade cycle me gine jaate aur saath band hote). Main haath se. **Agla version: v11.06.**
+- **REMINDER — agle version (v11.06) me ZAROOR (user 11 Dec: "abhi rehne do, naya version banaye tab"):**
+  1. BUG: Experts me "PERSONAL FX APP: HTTP 200 on POST/GET ..." har request par chhap raha hai. v11.00 ka fix (`AppHttp`: Print sirf galti par `{...}`, `g_AppHttpOk1` se 200 sirf ek baar) v11.05 me chhoot gaya, kyunki v11.05 10.96 se bana. Wapas lagana.
+  2. BUG: app heartbeat me `"v":"10.96"` ja raha hai → "11.06" karna.
+  3. v10.99 ka cycle MAX DD sandesh (sabse bura bhaav / samay / ek saath max trade) bhi 10.96 base me nahi — user se poochna, wapas chahiye ya nahi.
+  4. Niyam: purane base se naya version banaye to beech ke versions ke saare bug-fix (10.97–11.04) diff karke check karna.
 
 ## PERSONAL FX v11.04 — BUG FIX: haath se band ka GHATA cycle me hi (10 Dec 2026)
 - User: v11.03 lagane ke baad ek trade haath se band kiya → saare trade band, balance = pehle ki equity (khula ghata ~$21.6 pakka, Demo).
