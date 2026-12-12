@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+### v11.07 BTC par jaanch (12 Dec 2026, user screenshot: BTCUSDm par ghata book)
+- Backtest (s8c engine, v11.07 = v11.05 + seedhi SL 0.5): GOLD (spread 0.25) **+$7.71/ghanta**, 0% ghata cycle, worst −40.
+- BTC (Binance 1m Apr–Dec 2026, 0.01 lot): spread $18 → **+$0.37/ghanta** (20 guna kam), 21% cycle 4h+; spread $30 → **−$0.03/ghanta**, net SL −40 har ~147h. Aadhe: +0.18 / +0.57.
+- Wajah: 0.01 lot par BTC ki 1-min chaal $0.38 vs gold $2.17 (5.7 guna dheemi), spread / chaal BTC 0.47 vs gold 0.12 (4 guna mehenga). Dooriyan x2 / x3 / gold-jaisi (÷5.7) — sab ghate me (−0.01 / −0.02 / −45 per ghanta).
+- Faisla: Strategy 6 sirf GOLD par. BTC par koi setting kaam nahi aayi — kuch nahi banaya.
+
 ## PERSONAL FX v11.07 — MAX DD sandesh wapas (11 Dec 2026, user "MAX DD wala message wapas chahiye")
 - `vps-ea/PERSONAL FX v11.07 - GRID.mq5` = v11.06 + v10.99 ka cycle MAX DD sandesh (`S6_CycleDDPush` ON): cycle band → phone/Experts/S6 LOG: nateeja, MAX DD khule + net, sabse bura bhaav (100-scale) + samay, lambai, ek saath max trade. GV `PFX6DF/DN/DP/DT/DC_<main>` (restart ke baad bhi). Code v11.04 se hu-ba-hu; S6LvFinalize me S6LiveOK ka return DD sandesh ke BAAD (v11.04 jaisa). Trade niyam = v11.06 (seedhi SL -$0.5).
 - S6 LIVE (S6_LiveOn + FirebaseAuth) chalu ho tabhi track hota hai (v10.99 jaisa; default chalu).
