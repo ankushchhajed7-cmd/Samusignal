@@ -2,6 +2,15 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.08 — SEEDHI GAP $2 + PICHHLI PLUS ME (14 Dec 2026, user)
+- User (14 Dec, gold Demo par v11.07): "1 ka gap 2 kar dena… 97 par lock SELL… nayi 95 tabhi khulegi jab 97 wali plus me dikhe, 93 tabhi jab 95 plus me".
+- `vps-ea/PERSONAL FX v11.08 - GRID.mq5` = v11.07 + (100-scale, main BUY 100): lock SELL 97 waisa hi (`S6_Gap_Usd` 3); lock-disha seedhi ab **95, 93, 91…** (naya input `S6_NPLockFirstUsd` 5, `S6_NPGapUsd` 2; pehle 96, 95… har $1). Main-disha bhi har $2: 104, 106, 108… (`S6_NPMainSideStartUsd` 4 waisa hi).
+- Naya `S6_NPPrevPlus` (ON): nayi seedhi tabhi jab usse pichhli trade plus me ho — 95 ke liye lock 97, 93 ke liye 95 (agar 95 khuli ho), 104 ke liye main. Ruke to Experts me "ruki - pichhli … plus me nahi" (har 60 sec). Purana `S6_NPAllProfit` (us taraf koi seedhi ghate me ho to nayi nahi) bhi chalu.
+- Input naye naam (`S6_NPStepUsd` → `S6_NPGapUsd`, `S6_NPLockSideStartUsd` → `S6_NPLockFirstUsd`), taaki purana preset / chart value $1 wapas na laaye.
+- BADLA NAHI (user ka jawab baaki): seedhi SL −$0.5 (`S6_NPLadderSL_Usd`), re-arm $0.5, trail +$1 par (`S6_NPArmUsd` 1.0). 14 Dec jaanch: screenshot ke BUY ghate isi SL se; 3710 level 4 baar khula / kata kyunki SL aur re-arm dono ~$0.5. User ka "+$0.50 lock" code me sirf +$1 ke baad chalu — sujhav `S6_NPArmUsd` 0.6 (input, bina code). User se poochha: kabhi plus me na aane wali seedhi ka SL rakhein (re-arm 1.5) ya band.
+- Dhyan: 11 Dec ke 1-min backtest me gap $2 (+SL 0.5) $5.96/ghanta tha, gap $1 ka $8.57 — wahi 1-min sim, bharosa kam; Demo hi batayega. Naya backtest nahi kiya.
+- Compile yahan nahi — MetaEditor F7. v11.07 ka khula cycle band hone ke baad lagana (level number gap ke hisaab se badal gaye). hb "v":"11.08". **Agla version: v11.09.**
+
 ### v11.07 BTC par jaanch (12 Dec 2026, user screenshot: BTCUSDm par ghata book)
 - Backtest (s8c engine, v11.07 = v11.05 + seedhi SL 0.5): GOLD (spread 0.25) **+$7.71/ghanta**, 0% ghata cycle, worst −40.
 - BTC (Binance 1m Apr–Dec 2026, 0.01 lot): spread $18 → **+$0.37/ghanta** (20 guna kam), 21% cycle 4h+; spread $30 → **−$0.03/ghanta**, net SL −40 har ~147h. Aadhe: +0.18 / +0.57.
