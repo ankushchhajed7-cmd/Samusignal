@@ -2,11 +2,18 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.10 — S6 SARAL PLAN (14 Dec 2026, user "saral plan, max $1 pocket")
+- User ka maksad: signal se main haath se (TP $1, SL $3); strategy sirf $3 SL ko samay de ki seedhi se ghate ya plus bane; na bane to user haath se band kare. "Sab setting default, mujhe kuch badalna na pade."
+- `vps-ea/PERSONAL FX v11.10 - GRID.mq5` = v11.09 + naya `S6Saral()` (`S6_Saral` ON; OFF = bilkul v11.09 NAYA PLAN). Sab naye input naam `S6_SRL_*` (purana preset value na laaye).
+- Niyam (100-scale, main BUY 100): akela main +$1 chhoo le -> +$0.50 pakka, peak se $0.50 trail (chhat nahi; `S6_SRL_MainCapUsd` 0; EA broker TP nahi lagata). −$3 par lock SELL 97. Nayi SELL tab jab us taraf ki sabse aage wali (bina thami) trade +$3 me (~94, ~91) + M5 filter (ADX14 ≥ 20, aur strong BUY nahi: EMA20>EMA50, close>EMA20, ADX ≥ 25, +DI>−DI). BUY ki disha same (main +$3 -> BUY ~103). Seedhi +$1 -> +$0.50 -> trail, jod bhi; trail band ke baad usi taraf nayi tab jab bhaav $0.50 aage. Seedhi −$0.50 -> ulti trade se THAMI (comment `PFX6HNF<seedhi ticket>`), jodi ~−$0.75 par; gullak (pakke se) ya cycle ke saath band; akeli bachi thamne wali turant band. Cycle net (pakka + khule) ≥ +$1 -> sab band (fixed, trail nahi). Cycle me ek baar: lock-disha seedhi thami/−$0.5 + lock ≥ +$1 -> lock book; bhaav lock ke bhaav par wapas -> naya lock, ya book ke bhaav se $0.50 lock ki disha me -> turant naya lock (suraksha). Aapaat −$40 net / −$60 khule. Chart par neeche-baayen "ABHI SAB BAND = $X".
+- Samajh jo user ko batai: "main $0.50 lock karke $1 tak trail" = +$1 par trail chalu, +$0.50 pakka, aage trail. "Max $1" = cycle ka kul +$1.
+- DD: lock ~−$3.25 + har thami seedhi ~−$0.75. Backtest nahi kiya (1-min sim bharosemand nahi). Compile yahan nahi — MetaEditor F7. Main par broker SL −$3 par na lagayein (lock usi samay khulta hai). **Agla version: v11.11.**
+
 ## PERSONAL FX v11.09 — SEEDHI SL BAND (14 Dec 2026, user "SL band karein")
 - `vps-ea/PERSONAL FX v11.09 - GRID.mq5` = v11.08 + seedhi ka −$0.5 SL default BAND. Naya input naam `S6_NPSeedhiSL_Usd` = 0 (purana `S6_NPLadderSL_Usd` 0.5 preset se wapas na aaye); >0 likho to wahi purana SL. Panel title me "SEEDHI SL BAND".
 - Ab seedhi (95, 93.. / 104, 106..) ghate me kabhi nahi katti. Band sirf: +$1 chhoone ke baad +$0.50 lock + peak se $0.50 trail (akeli ya jodi/tikdi/chaukdi ka kul) — user ka niyam, v11.08 me pehle se. Ulti gayi seedhi minus me khuli rehti hai; use gullak (cycle ke pakke munafe se, ≥ −$0.5) ya cycle band karta hai. Suraksha waisi: net SL −$40, khule −$60.
 - Dhyan (user ko bataya): ye 11 Dec wali haalat jaisa ho sakta hai (lock + seedhi minus me ek saath). "Pichhli plus me" niyam se minus wali ke neeche nayi seedhi nahi khulegi.
-- Baaki sab v11.08 (gap $2, pichhli plus me, arm +$1, lock 0.5, trail 0.5, re-arm 0.5). Backtest nahi kiya. Compile yahan nahi — MetaEditor F7. **Agla version: v11.10.**
+- Baaki sab v11.08 (gap $2, pichhli plus me, arm +$1, lock 0.5, trail 0.5, re-arm 0.5). Backtest nahi kiya. Compile yahan nahi — MetaEditor F7.
 
 ## PERSONAL FX v11.08 — SEEDHI GAP $2 + PICHHLI PLUS ME (14 Dec 2026, user)
 - User (14 Dec, gold Demo par v11.07): "1 ka gap 2 kar dena… 97 par lock SELL… nayi 95 tabhi khulegi jab 97 wali plus me dikhe, 93 tabhi jab 95 plus me".
