@@ -2,11 +2,16 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.17 — trail ki broker SL pakki (15 Dec 2026, user "trailing chal nahi raha shayad")
+- Jaanch (v11.16 code): trail ka hisaab sahi (+$0.60 -> +$0.50, har $0.10, +$1 band; EA ka apna band lock par). Kami: broker SL sirf lock-kadam badalne par EK baar lagta tha; us pal bhaav broker ki stops/freeze seema (~$0.10-0.20 ke andar) me ho to chhoot jaata, dobara koshish nahi, aur koi sandesh nahi -> trade par SL line nahi dikhti.
+- `vps-ea/PERSONAL FX v11.17 - GRID.mq5` = v11.16 + broker SL har tick dobara (jab tak lock ke bhaav par na lage), seema me stops + freeze dono, na lage to Experts me wajah (har 30 sec), har lock kadam app log me. Input koi naya nahi.
+- User se trade + Experts screenshot maanga (agar ab bhi na chale). Compile MetaEditor F7. **Agla version: v11.18.**
+
 ## PERSONAL FX v11.16 — SL par poora cycle band (wapas) (15 Dec 2026, user sudhar)
 - User: lock ke baad haath ke kisi trade ka $3 SL lage to poora cycle band, jo ghata ho book. (v11.14 me galat samjha gaya tha.)
 - `vps-ea/PERSONAL FX v11.16 - GRID.mq5` = v11.15 + naya input `S6_MNL_SLStopAll` = true (v11.15 ka `S6_MNL_SLCloseAll` false preset se wapas na aaye). Sirf ghate wala SL ginta (trail wala plus SL nahi).
 - Udaharan: BUY 100, lock SELL 97 (~−3.25), 2 TP (+2), teesra −$3 SL -> kul ~−4.25, sab band. Sabse bura (lock ke baad pehla hi SL) ~−6.25.
-- Lakshya +$5 (100 -> 105), trail, aapaat −$10 waise hi. Compile MetaEditor F7. **Agla version: v11.17.**
+- Lakshya +$5 (100 -> 105), trail, aapaat −$10 waise hi. Compile MetaEditor F7.
 
 ## PERSONAL FX v11.15 — cycle lakshya balance +$5 (15 Dec 2026, user)
 - User: "opening balance 100, pehla $3 par lock, uske baad manual trade, balance 105 ho jaaye to saara cycle close; naya cycle 105 se."
