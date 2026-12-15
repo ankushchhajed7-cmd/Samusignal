@@ -2,12 +2,20 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.12 — S6 MANUAL PLAN (15 Dec 2026, user "manual plan", chuna "1")
+- Wajah: v11.11 Demo raat me −$41.50 (atki main-disha SELL, bina tham/SL). User ne seedhi wala tareeka chhod kar naya manual plan diya.
+- `vps-ea/PERSONAL FX v11.12 - GRID.mq5` = v11.11 + naya `S6Manual()` (`S6_Manual` ON; OFF = v11.11 SARAL). Naye input `S6_MNL_*`.
+- Niyam (100-scale): pehla trade user haath se (BUY 100) -> EA broker TP $1 (101), SL nahi. Bhaav −$3 (97) -> ulti LOCK (SELL, main ke lot ka, comment `PFX6HMK`), main ka TP/SL hata diya jaata hai; DD ~−$3.25. Aage ke sab trade user haath se, koi bhi disha -> EA har ek par TP $1 + SL $3 (agar user ne khud TP/SL nahi lagaya). Kul (cycle ka pakka + sab khule) > 0 -> sab band (4 TP ~ +$0.75). Lock ke baad kisi trade ka SL (DEAL_REASON_SL) -> sab band. Aapaat: kul −$10 -> sab band. Koi seedhi / filter / trail nahi. Chart neeche-baayen "S6 MANUAL ... ABHI SAB BAND = $X | TP n / SL n".
+- Ganit: 2 TP phir SL ~ −$4.25; sabse bura (lock ke baad pehla hi SL) ~ −$6.25 (gap me zyada).
+- Dhyan: pehle trade par broker SL na lagayein (lock usi bhaav par). GV: `PFX6ML_/MM_/MS_<magic>_<sym>`; lock + main dono haath se band ho to naya cycle.
+- Backtest nahi (manual entry). Compile MetaEditor F7. **Agla version: v11.13.**
+
 ## PERSONAL FX v11.11 — BUG FIX: ek jagah ek hi trade (14 Dec 2026, user Demo screenshot)
 - User (v11.10 gold Demo, main SELL 3659.377, lock BUY 3662.553): "ek jagah do trade khul rahi, ek time ek hi trade" + "dono side khul rahi, galat". Screenshot: SELL 3656.036 + BUY 3656.551, SELL 3654.473 + BUY 3654.983, SELL 3654.783 + BUY 3655.420, SELL 3655.265 — kul −$6.71.
 - Wajah (bug): v11.10 me thami seedhi "sabse aage wali" ki ginti se bahar thi. SELL thami -> anchor phir main (+$3) -> usi jagah nayi SELL -> phir thami ... har baar ~−$0.75. BUY = thamne wali (−$0.50) trade.
 - `vps-ea/PERSONAL FX v11.11 - GRID.mq5` = v11.10 + (1) nayi seedhi sirf sabse aage wali seedhi (thami bhi) +$3 me ho tab (ek jagah ek hi). (2) Thamne wali ulti trade default BAND — naya input `S6_SRL_ThamUsd` = 0 (purana `S6_SRL_FreezeUsd` 0.5 preset se wapas na aaye; >0 = v11.10 jaisa). Title "THAM BAND".
 - Ab ghate wali seedhi khuli rehti hai (ghate me nahi katti); uske aage nayi nahi (+$3 chahiye) -> ek taraf max ek atki seedhi. DD = lock ~−$3.25 + atki seedhi ka ghata (bhaav jitna door, utna). Gullak / cycle +$1 / haath se band; aapaat −$40/−$60. Purane cycle ki thamne wali trade (comment PFX6HNF) jodi ki tarah gullak/cycle se band.
-- Backtest nahi. Compile MetaEditor F7. **Agla version: v11.12.**
+- Backtest nahi. Compile MetaEditor F7.
 
 ## PERSONAL FX v11.10 — S6 SARAL PLAN (14 Dec 2026, user "saral plan, max $1 pocket")
 - User ka maksad: signal se main haath se (TP $1, SL $3); strategy sirf $3 SL ko samay de ki seedhi se ghate ya plus bane; na bane to user haath se band kare. "Sab setting default, mujhe kuch badalna na pade."
