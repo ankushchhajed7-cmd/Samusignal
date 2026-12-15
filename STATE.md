@@ -2,6 +2,11 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU GOLD KILLER v1.21 — SAFE GRID (15 Dec 2026, user "v1.21 banao", pehle DEMO)
+- SAMU Backtest Lab v0.9.38 (`research/gold-killer/SAFEGRID.md`): 1,005 USC cent khata, Dukascopy 2021 -> 4 Dec 2026 lagataar, spread $0.26. v1.20 +30,493 par khata 9 baar khatam; **hadd 200 + L10 + din hadd 300 = +21,962, khata 0 baar khatam, DD 2,135 (87%), koi saal minus nahi**. Par $0.35 spread par 6 baar khatam aur padosi hadd 150 / 250 par 1-2 baar -> poora surakshit nahi (user ko bataya).
+- `vps-ea/SAMU GOLD KILLER v1.21.mq5` = v1.20 + default `BasketLossUSD` 1500 -> **200**, `MaxLevels` 22 -> **10**, naya input `DayLossUSD` = **300** (aaj 00:00 IST se is EA ka pakka P/L <= -300 -> app / chart START "Ignored", dashboard "DIN KI HADD"). status `ea` "1.21". Baaki v1.20 jaisa.
+- Live v1.20 nahi chheda. Compile yahan nahi — MetaEditor F7. Demo par lagao, purani preset / setting load mat karo (warna 1500 / 22 wapas aa jaayenge). **Agla version: v1.22.**
+
 ## PERSONAL FX v11.17 — trail ki broker SL pakki (15 Dec 2026, user "trailing chal nahi raha shayad")
 - Jaanch (v11.16 code): trail ka hisaab sahi (+$0.60 -> +$0.50, har $0.10, +$1 band; EA ka apna band lock par). Kami: broker SL sirf lock-kadam badalne par EK baar lagta tha; us pal bhaav broker ki stops/freeze seema (~$0.10-0.20 ke andar) me ho to chhoot jaata, dobara koshish nahi, aur koi sandesh nahi -> trade par SL line nahi dikhti.
 - `vps-ea/PERSONAL FX v11.17 - GRID.mq5` = v11.16 + broker SL har tick dobara (jab tak lock ke bhaav par na lage), seema me stops + freeze dono, na lage to Experts me wajah (har 30 sec), har lock kadam app log me. Input koi naya nahi.
