@@ -2,11 +2,17 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.16 — SL par poora cycle band (wapas) (15 Dec 2026, user sudhar)
+- User: lock ke baad haath ke kisi trade ka $3 SL lage to poora cycle band, jo ghata ho book. (v11.14 me galat samjha gaya tha.)
+- `vps-ea/PERSONAL FX v11.16 - GRID.mq5` = v11.15 + naya input `S6_MNL_SLStopAll` = true (v11.15 ka `S6_MNL_SLCloseAll` false preset se wapas na aaye). Sirf ghate wala SL ginta (trail wala plus SL nahi).
+- Udaharan: BUY 100, lock SELL 97 (~−3.25), 2 TP (+2), teesra −$3 SL -> kul ~−4.25, sab band. Sabse bura (lock ke baad pehla hi SL) ~−6.25.
+- Lakshya +$5 (100 -> 105), trail, aapaat −$10 waise hi. Compile MetaEditor F7. **Agla version: v11.17.**
+
 ## PERSONAL FX v11.15 — cycle lakshya balance +$5 (15 Dec 2026, user)
 - User: "opening balance 100, pehla $3 par lock, uske baad manual trade, balance 105 ho jaaye to saara cycle close; naya cycle 105 se."
 - `vps-ea/PERSONAL FX v11.15 - GRID.mq5` = v11.14 + cycle shuru (pehla haath ka trade) par account balance yaad (GV `PFX6MB_<magic>_<sym>`); lock ke baad cycle ka kul (is pair ka pakka + khule) ≥ +$5 -> sab band. Naya input `S6_MNL_TargetUsd` = 5 (purana `S6_MNL_CloseUsd` 0 hata). Panel: "shuru $X -> lakshya $X+5". Sirf isi pair ke cycle trade gine jaate hain (doosre EA / pair ka P/L nahi), isliye account me aur kuch na ho to 100 -> 105 barabar.
 - Lock se pehle pehla trade +$1 / lock-trail par band ho to wahi cycle khatam (+$0.50-1), agla trade naye balance se naya cycle.
-- Aapaat −$10 rakha. Baaki v11.14. Compile MetaEditor F7. **Agla version: v11.16.**
+- Aapaat −$10 rakha. Baaki v11.14. Compile MetaEditor F7.
 
 ## PERSONAL FX v11.14 — SL par cycle chalu (15 Dec 2026, user)
 - User: "3 ka SL lag gaya, uske baad bhi main manual trade lunga, wahi niyam sab par. Aapka kaam sirf cycle close karna."
