@@ -2,11 +2,17 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.14 — SL par cycle chalu (15 Dec 2026, user)
+- User: "3 ka SL lag gaya, uske baad bhi main manual trade lunga, wahi niyam sab par. Aapka kaam sirf cycle close karna."
+- `vps-ea/PERSONAL FX v11.14 - GRID.mq5` = v11.13 + lock ke baad SL lagne par ab sab band NAHI. Naya input `S6_MNL_SLCloseAll` = false (purana `S6_MNL_CloseOnSL` true preset se wapas na aaye; true = v11.13 jaisa).
+- Har haath ka trade: TP $1, SL $3, +$0.60 -> +$0.50 lock, $0.10 trail. Cycle sirf kul (pakka + khule) > 0 par band. Aapaat kul −$10 par sab band — RAKHA (user ko bataya: lock −3.25 + do SL −6 = ~−9.25, teesra SL lagbhag −$10 par sab band; badalna ho to batayein).
+- Baaki v11.13. Compile MetaEditor F7. **Agla version: v11.15.**
+
 ## PERSONAL FX v11.13 — MANUAL + PROFIT LOCK (15 Dec 2026, user)
 - User: "trade main hi haath se kholunga, auto nahi. +$0.50 par lock, $1 tak trail: 0.60 par 0.50, 0.70 par 0.60, 0.80 par 0.70 .. $1 par band."
 - `vps-ea/PERSONAL FX v11.13 - GRID.mq5` = v11.12 + `S6MnlTrail()`: har haath ke trade par (pehla trade lock se pehle, aur lock ke baad ke sab; lock ke baad main par nahi) +$0.60 -> +$0.50 pakka, har +$0.10 -> lock +$0.10 aage, +$1 par band (broker TP + EA backup). Lock broker SL par bhi (stops level ho to) + EA backup (GV `PFX6MTL_<ticket>`). Naye input `S6_MNL_Trail*` (ON, 0.60 / 0.50 / 0.10).
 - Fix saath me: plus me laga SL (trail) "doosra SL" nahi ginta (sirf ghate wala SL -> sab band); panel TP ginti me plus wale SL/EA band bhi.
-- EA khud sirf −$3 wala lock kholta hai. Baaki v11.12. Backtest nahi. Compile MetaEditor F7. **Agla version: v11.14.**
+- EA khud sirf −$3 wala lock kholta hai. Baaki v11.12. Backtest nahi. Compile MetaEditor F7.
 
 ## PERSONAL FX v11.12 — S6 MANUAL PLAN (15 Dec 2026, user "manual plan", chuna "1")
 - Wajah: v11.11 Demo raat me −$41.50 (atki main-disha SELL, bina tham/SL). User ne seedhi wala tareeka chhod kar naya manual plan diya.
