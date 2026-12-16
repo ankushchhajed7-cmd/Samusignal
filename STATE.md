@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## AI GOLD INTELLIGENCE EA v1.00 — Phase 1 guard (16 Dec 2026, user "Yes")
+- Asli ghar: repo AI-SAMU-INTELLIGENCE `ea/` (v0.2.0). Yahan `vps-ea/` me sirf VPS Helper ke liye (auto compile har terminal me; chart par khud lagana hai — sirf ...8433 demo par).
+- KOI NAYA TRADE NAHI kholta. Local guard: daily loss 3% (din shuru equity) -> aaj naye trade band; max DD 5% (start balance) -> magic 26121600-699 wale apne trade band + ruk (RESET 2 baar); EMERGENCY / PAUSE. Doosre EA / haath ke trade kabhi band nahi.
+- Common\Files\AISamu\ea_status_<last4>.json likhta (Python collector + phone AI GOLD page padhte), py_heartbeat padhta. Full-screen Gold Luxe dashboard.
+- Compile yahan nahi — MetaEditor F7 / VPS Helper ka nateeja COPY tab me. **Agla version: v1.01.**
+
 ## SAMU GOLD KILLER v1.21 — SAFE GRID (15 Dec 2026, user "v1.21 banao", pehle DEMO)
 - SAMU Backtest Lab v0.9.38 (`research/gold-killer/SAFEGRID.md`): 1,005 USC cent khata, Dukascopy 2021 -> 4 Dec 2026 lagataar, spread $0.26. v1.20 +30,493 par khata 9 baar khatam; **hadd 200 + L10 + din hadd 300 = +21,962, khata 0 baar khatam, DD 2,135 (87%), koi saal minus nahi**. Par $0.35 spread par 6 baar khatam aur padosi hadd 150 / 250 par 1-2 baar -> poora surakshit nahi (user ko bataya).
 - `vps-ea/SAMU GOLD KILLER v1.21.mq5` = v1.20 + default `BasketLossUSD` 1500 -> **200**, `MaxLevels` 22 -> **10**, naya input `DayLossUSD` = **300** (aaj 00:00 IST se is EA ka pakka P/L <= -300 -> app / chart START "Ignored", dashboard "DIN KI HADD"). status `ea` "1.21". Baaki v1.20 jaisa.
