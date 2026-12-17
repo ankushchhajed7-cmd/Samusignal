@@ -8,6 +8,13 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - `vps-ea/PERSONAL FX v11.18 - GRID.mq5` = v11.17 + naya input `AppMaxLot` = 0.01 (app order ka lot isse bada -> SKIP "LOT: ..."); broker min/step lot ko upar kheenche -> SKIP (pehle chupchaap bada); app order par terminal GV pakad `AppClaim` (ek order sirf ek chart); PLACED sandesh me "lot (broker min / step)"; heartbeat me `amax` + `ea`. Baaki v11.17 jaisa (S6 ke apne trade / hedge lot nahi chhede).
 - Khula 0.05 DEMO trade user khud sambhale (chheda nahi). Compile MetaEditor F7 / VPS Helper. **Agla version: v11.19.**
 
+## PERSONAL FX v11.19 — S6 MANUAL me app se bhi agla trade + kul +$1 par sab band (17 Dec 2026, user)
+- User: "BUY liya, phir SELL (lock) laga, aage ke trade main haath se leta hoon aur $1 aane par saara cycle band. Ab app se trade le raha hoon to doosra trade nahi lag raha. App se bhi lage, wahi TP / lock niyam (0.60 par 0.50 lock, har 0.10 aage), alag-alag har trade par; kul net $1 -> saare khule band."
+- Wajah (v11.18): `ProcessAppOrder` pair par koi bhi trade khula ho to SKIP "grid pehle se chal raha hai".
+- `vps-ea/PERSONAL FX v11.19 - GRID.mq5` = v11.18 + Strategy 6 + `S6_Manual` me app order par ye rok nahi (`s6Hand`); app ka trade (magic EA, comment PFXA…) S6Manual me pehle se "haath ka trade" gina jaata hai -> wahi TP $1, trail +$0.60 -> +$0.50, har +$0.10, lock ke baad SL $3. Grid engine me nahi judta. MaxOpenTrades, AppMaxLot 0.01, spread, news ki rok waisi hi.
+- Naya input `S6_MNL_CycleUsd` = 1.0: cycle ka kul (pakka + khule) ≥ +$1 -> saare trade band — lock ke baad, aur lock se pehle bhi jab 2+ trade khule hon. 0 rakho to purana `S6_MNL_TargetUsd` (+$5) chalega. Dashboard title: "APP / HAATH SE AGLA TRADE | KUL +$1.00 -> SAB BAND".
+- Dashboard ke apne BUY / SELL button ki rok ("Grid already active") nahi badli. Compile MetaEditor F7 / VPS Helper. **Agla version: v11.20.**
+
 ## AI GOLD INTELLIGENCE EA v1.00 — Phase 1 guard (16 Dec 2026, user "Yes")
 - Asli ghar: repo AI-SAMU-INTELLIGENCE `ea/` (v0.2.0). Yahan `vps-ea/` me sirf VPS Helper ke liye (auto compile har terminal me; chart par khud lagana hai — sirf ...8433 demo par).
 - KOI NAYA TRADE NAHI kholta. Local guard: daily loss 3% (din shuru equity) -> aaj naye trade band; max DD 5% (start balance) -> magic 26121600-699 wale apne trade band + ruk (RESET 2 baar); EMERGENCY / PAUSE. Doosre EA / haath ke trade kabhi band nahi.
