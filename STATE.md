@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.18 — app order ka lot kabhi bada nahi (17 Dec 2026, user "0.05 lot liya, 0.01 lena tha")
+- Ghatna: SAMU FX PRIME ⚡ card se US30 BUY MARKET (DEMO 414599532) MT5 par 0.05 lot par laga; user ka lot 0.01.
+- Code (v11.17): app order ka lot = `NormalizeLot(sym, g_LotInput)`. `g_LotInput` = FixedLot, par dashboard LOT SIZE +/- se badalta hai; aur NormalizeLot broker ke **min lot** tak chupchaap upar kheench deta hai. Yahi do raaste 0.05 de sakte the (asli wajah user ke dashboard / US30 Specification se pakki hogi). Teesra: EA ek account me kai chart par ho to ek app order par race.
+- `vps-ea/PERSONAL FX v11.18 - GRID.mq5` = v11.17 + naya input `AppMaxLot` = 0.01 (app order ka lot isse bada -> SKIP "LOT: ..."); broker min/step lot ko upar kheenche -> SKIP (pehle chupchaap bada); app order par terminal GV pakad `AppClaim` (ek order sirf ek chart); PLACED sandesh me "lot (broker min / step)"; heartbeat me `amax` + `ea`. Baaki v11.17 jaisa (S6 ke apne trade / hedge lot nahi chhede).
+- Khula 0.05 DEMO trade user khud sambhale (chheda nahi). Compile MetaEditor F7 / VPS Helper. **Agla version: v11.19.**
+
 ## AI GOLD INTELLIGENCE EA v1.00 — Phase 1 guard (16 Dec 2026, user "Yes")
 - Asli ghar: repo AI-SAMU-INTELLIGENCE `ea/` (v0.2.0). Yahan `vps-ea/` me sirf VPS Helper ke liye (auto compile har terminal me; chart par khud lagana hai — sirf ...8433 demo par).
 - KOI NAYA TRADE NAHI kholta. Local guard: daily loss 3% (din shuru equity) -> aaj naye trade band; max DD 5% (start balance) -> magic 26121600-699 wale apne trade band + ruk (RESET 2 baar); EMERGENCY / PAUSE. Doosre EA / haath ke trade kabhi band nahi.
