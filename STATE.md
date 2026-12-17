@@ -2,11 +2,17 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.20 — doosra trade (app / haath) -$3 par poora cycle band (17 Dec 2026, user)
+- User: "Aur agar doosra trade bhi -$3 loss me jaaye to bhi poora cycle close ho jaayega. Jo pehle ka rule tha wo same rahega."
+- v11.19 me: lock ke baad doosre trade par broker SL $3 lagta tha aur ghate me SL lagne par poora cycle band (S6_MNL_SLStopAll) — app ke trade par bhi. Kami: lock se pehle doosre trade ka SL gina nahi jaata tha (slFrom = lt = 0), aur broker SL na lage to EA khud -$3 nahi dekhta tha.
+- `vps-ea/PERSONAL FX v11.20 - GRID.mq5` = v11.19 + (1) S6MnlRealized ab lock se pehle cycle start se SL ginta hai; (2) naya block: pehle (main) trade ke alawa koi bhi khula trade -$3 (0.01 lot par, S6_MNL_SLUsd) tak gaya -> S6NPCloseAll + push "POORA CYCLE BAND". Pehla trade -$3 par pehle jaisa LOCK kholta hai (band nahi). Kul +$1 -> sab band, trail 0.60/0.50/+0.10, lot 0.01 — sab v11.19 jaisa.
+- Compile MetaEditor F7 / VPS Helper. **Agla version: v11.21.**
+
 ## PERSONAL FX v11.18 — app order ka lot kabhi bada nahi (17 Dec 2026, user "0.05 lot liya, 0.01 lena tha")
 - Ghatna: SAMU FX PRIME ⚡ card se US30 BUY MARKET (DEMO 414599532) MT5 par 0.05 lot par laga; user ka lot 0.01.
 - Code (v11.17): app order ka lot = `NormalizeLot(sym, g_LotInput)`. `g_LotInput` = FixedLot, par dashboard LOT SIZE +/- se badalta hai; aur NormalizeLot broker ke **min lot** tak chupchaap upar kheench deta hai. Yahi do raaste 0.05 de sakte the (asli wajah user ke dashboard / US30 Specification se pakki hogi). Teesra: EA ek account me kai chart par ho to ek app order par race.
 - `vps-ea/PERSONAL FX v11.18 - GRID.mq5` = v11.17 + naya input `AppMaxLot` = 0.01 (app order ka lot isse bada -> SKIP "LOT: ..."); broker min/step lot ko upar kheenche -> SKIP (pehle chupchaap bada); app order par terminal GV pakad `AppClaim` (ek order sirf ek chart); PLACED sandesh me "lot (broker min / step)"; heartbeat me `amax` + `ea`. Baaki v11.17 jaisa (S6 ke apne trade / hedge lot nahi chhede).
-- Khula 0.05 DEMO trade user khud sambhale (chheda nahi). Compile MetaEditor F7 / VPS Helper. **Agla version: v11.19.**
+- Khula 0.05 DEMO trade user khud sambhale (chheda nahi). Compile MetaEditor F7 / VPS Helper. **Agla version: v11.19.** (ho gaya)
 
 ## PERSONAL FX v11.19 — S6 MANUAL me app se bhi agla trade + kul +$1 par sab band (17 Dec 2026, user)
 - User: "BUY liya, phir SELL (lock) laga, aage ke trade main haath se leta hoon aur $1 aane par saara cycle band. Ab app se trade le raha hoon to doosra trade nahi lag raha. App se bhi lage, wahi TP / lock niyam (0.60 par 0.50 lock, har 0.10 aage), alag-alag har trade par; kul net $1 -> saare khule band."
