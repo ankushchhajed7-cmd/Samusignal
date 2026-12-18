@@ -2,11 +2,16 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.21 — GRID MONITOR me cycle ka baaki $ (18 Dec 2026, user video)
+- User (video, arrow [6] GRID MONITOR ki khali "--" rows par): "kitne dollar bache hain poora cycle close hone ke liye, wahan detail dikhe".
+- `vps-ea/PERSONAL FX v11.21 - GRID.mq5` = v11.20 + S6 MANUAL ho to GRID MONITOR ki khali rows me (pair rows ke baad ek row chhod kar) har cycle pair ke 4 row: CYCLE <pair> (LOCK LAGA | TP n / LOCK NAHI), ABHI SAB BAND $ (hara/laal), BAAKI (+$1 TAK) $ (pura ho to "PURA - BAND"), PAKKA / KHULE. Data S6Manual se (`S6MnlPanelSet`), 30 sec se purana na dikhe. Lakshya = S6_MNL_CycleUsd (1.0), 0 ho to TargetUsd.
+- Sirf dikhana; trade niyam v11.20 jaisa. Naya input nahi. Compile MetaEditor F7 / VPS Helper. **Agla version: v11.22.**
+
 ## PERSONAL FX v11.20 — doosra trade (app / haath) -$3 par poora cycle band (17 Dec 2026, user)
 - User: "Aur agar doosra trade bhi -$3 loss me jaaye to bhi poora cycle close ho jaayega. Jo pehle ka rule tha wo same rahega."
 - v11.19 me: lock ke baad doosre trade par broker SL $3 lagta tha aur ghate me SL lagne par poora cycle band (S6_MNL_SLStopAll) — app ke trade par bhi. Kami: lock se pehle doosre trade ka SL gina nahi jaata tha (slFrom = lt = 0), aur broker SL na lage to EA khud -$3 nahi dekhta tha.
 - `vps-ea/PERSONAL FX v11.20 - GRID.mq5` = v11.19 + (1) S6MnlRealized ab lock se pehle cycle start se SL ginta hai; (2) naya block: pehle (main) trade ke alawa koi bhi khula trade -$3 (0.01 lot par, S6_MNL_SLUsd) tak gaya -> S6NPCloseAll + push "POORA CYCLE BAND". Pehla trade -$3 par pehle jaisa LOCK kholta hai (band nahi). Kul +$1 -> sab band, trail 0.60/0.50/+0.10, lot 0.01 — sab v11.19 jaisa.
-- Compile MetaEditor F7 / VPS Helper. **Agla version: v11.21.**
+- Compile MetaEditor F7 / VPS Helper.
 
 ## PERSONAL FX v11.18 — app order ka lot kabhi bada nahi (17 Dec 2026, user "0.05 lot liya, 0.01 lena tha")
 - Ghatna: SAMU FX PRIME ⚡ card se US30 BUY MARKET (DEMO 414599532) MT5 par 0.05 lot par laga; user ka lot 0.01.
