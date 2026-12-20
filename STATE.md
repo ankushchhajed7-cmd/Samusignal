@@ -2,6 +2,11 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## Btc Multi Streagy Ea.ex5 VPS par (20 Dec 2026, user "VPS helper se VPS pe bhej dena")
+- User ne `Btc Multi Streagy Ea.ex5` (compiled EA, source nahi) VPS Helper se bhejne ko kaha -> `vps-ea/Btc Multi Streagy Ea.ex5` (naam bilkul wahi, space ke saath; helper `Enc-Path` se space wale naam pehle se le aata hai). File asli EX5 hai (shuru me "EX5"), 169,244 byte; andar ka text encrypted, koi copyright / version nahi padha ja saka.
+- Helper (v1.03+) isse har MT5 terminal ke `MQL5\Experts` me seedha copy karega (compile nahi). COPY tab "VPS Helper" card me "ex5 copy hui" dikhega.
+- Helper chart pe EA nahi lagata — chart pe lagana user ka. Pehle DEMO, "Allow DLL imports" band.
+
 ## PERSONAL FX v11.21 — GRID MONITOR me cycle ka baaki $ (18 Dec 2026, user video)
 - User (video, arrow [6] GRID MONITOR ki khali "--" rows par): "kitne dollar bache hain poora cycle close hone ke liye, wahan detail dikhe".
 - `vps-ea/PERSONAL FX v11.21 - GRID.mq5` = v11.20 + S6 MANUAL ho to GRID MONITOR ki khali rows me (pair rows ke baad ek row chhod kar) har cycle pair ke 4 row: CYCLE <pair> (LOCK LAGA | TP n / LOCK NAHI), ABHI SAB BAND $ (hara/laal), BAAKI (+$1 TAK) $ (pura ho to "PURA - BAND"), PAKKA / KHULE. Data S6Manual se (`S6MnlPanelSet`), 30 sec se purana na dikhe. Lakshya = S6_MNL_CycleUsd (1.0), 0 ho to TargetUsd.
@@ -401,6 +406,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 | BotFlow (bahar ka EA, sirf .ex5 — source nahi; VPS Helper seedha copy karta hai) | — | `vps-ea/BotFlow.ex5` |
 | Gold_Sl_Tp (bahar ka gold EA, sirf .ex5 — "Alox Software" v1.03; VPS Helper seedha copy karta hai) | 1.03 | `vps-ea/Gold_Sl_Tp.ex5` |
 | Btc_V1_Licence (bahar ka BTC EA, sirf .ex5 — "Telegram-@SuccessZonee / www.Btcv1.in"; VPS Helper seedha copy karta hai) | — | `vps-ea/Btc_V1_Licence_420841723.ex5` |
+| Btc Multi Streagy Ea (bahar ka BTC EA, sirf .ex5 — source nahi, andar ka naam/version padhne layak nahi; VPS Helper seedha copy karta hai) | — | `vps-ea/Btc Multi Streagy Ea.ex5` |
 | EMA20 M5 SCALPING (Tanisha Garg video: green EMA20 ke upar close -> agli 2 me red EMA ke upar -> red high pe BUY STOP; SELL ulta; saare forex pair ek chart se; 0.01 lot; hard SL + EMA close exit; v1.01: virtual stop (BID break), trailing SL, session 07-24) | **1.01** | `vps-ea/EMA20 M5 SCALPING v1.01.mq5` |
 | SAMU GOLD KILLER (app se START, JODO CODE, START = trade lagega, sirf naye command se, TP poore = cycle khatam, SAFE EXIT, news time me START nahi, START ka hisaab, kul $5 exit, demo 1546) | **1.13** | `vps-ea/SAMU GOLD KILLER v1.13.mq5` |
 | SAMU Universal EA (SAMU-BACKTEST-LAB repo: strategy JSON `MQL5\Files\step-basket.json` padhta hai, na mile to built-in Step Basket; Supertrend M15 pehla trade + $5 step grid, lot table, preset A/B/C, daily +1% / −5%, 07:00 IST reset; Gold Luxe dashboard + PAUSE / CLOSE ALL; v1.01: purane account pe safe — Own P/L mode ($1000 allocated), margin guard 300%, magic clash check; v1.02: dashboard laptop DPI pe theek + sirf EA ka P/L; v1.03: **default PAPER mode** (koi asli order nahi, InpLiveTrading=false); trade log CSV; chart XAUUSDm **M1**; v1.04: Friday stop + news filter; strategy JSON `vps-files/step-basket.json` = Step Basket $10 FINAL) | **1.04** | `vps-ea/SAMU Universal EA v1.04.mq5`, `vps-files/step-basket.json` |
