@@ -2,6 +2,16 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.22 — S6 AUTO UNLOCK: $2 lock + 15m swing unlock (21 Dec 2026, user "$2 par banao")
+- User: "BUY main haath se lunga; SELL lock lag gaya to uske baad recovery ka jo bhi system ho wo sab auto se ho" + lock "$2 par banao". Demo par parakhne ke liye.
+- Aadhaar: SAMU Backtest Lab `research/s6-recovery/sl2/` (PR #83) — US OIL 12 hafte, spread 0.014 par **UNL16**: 64/141 = 45% lock +$1 par band, kul −$235 vs kuch na karo −$302 (IS + OOS dono behtar), par fail lock me ~−$4.4 aur kul ab bhi minus. Demo ka maksad: asli broker spread par kaisa chalta hai.
+- `vps-ea/PERSONAL FX v11.22 - GRID.mq5` = v11.21 + naya input `S6_AutoUnlock` = **true** (false = bilkul v11.21). Naye input naam (purana preset $3 wapas na laaye): `S6_AU_LockUsd` 2.0, `S6_AU_UnlockBars` 16, `S6_AU_KeptSLUsd` 2.0, `S6_AU_MaxHours` 24.
+- Niyam (engine `unlockMech` jaisa): (1) pehla trade (haath / app) TP $1 + trail — v11.21 jaisa. (2) −$2 par ulti LOCK (comment `PFX6HMK`, main ka TP / SL hata). (3) Lock wali M1 candle ke baad har BAND M1 candle par: close < pichhli 16 BAND 15m candle ka low -> BUY pair band, SELL bacha; close > high -> SELL band, BUY bacha (ek baar). (4) Bache pair par SL = unlock ke bhaav se $2 (BUY: ask − $2, SELL: bid + $2) — broker SL + EA backup; laga / pair band -> poora cycle band. (5) Cycle kul (pakka + khule) ≥ +$1 (`S6_MNL_CycleUsd`) -> sab band. (6) Lock se 24 ghante (server ke Sat / Sun nahi gine) -> sab band. Aapaat −$10 waisa.
+- Lock ke baad aap / app se aur trade lein to unpar purane niyam (TP $1 / SL $3 / trail, unka −$3 -> sab band) chalte hain; kul unhein bhi ginta hai.
+- GV: `PFX6MU_` (bacha disha), `PFX6MUK_` (bacha ticket), `PFX6MUP_` (unlock bhaav), `PFX6MUS_` (SL bhaav) — cycle band par saaf.
+- Dashboard: title "S6 AUTO UNLOCK ..."; GRID MONITOR "CYCLE <pair>" row me WAIT / LOCKED / UNLOCKED - BUY|SELL BACHA, SL x + "3.2h / 24h"; chart neeche-baayen line me bhi; koi cycle nahi -> "CLOSED". Phone push: LOCKED / UNLOCKED / bacha pair SL / 24 ghante / +$1.
+- **Compile yahan nahi hua** (cloud me MetaEditor nahi) — sirf bracket / syntax jaanch. MetaEditor F7 / VPS Helper ka nateeja dekhna. Pehle DEMO. **Agla version: v11.23.**
+
 ## Btc Multi Streagy Ea.ex5 VPS par (20 Dec 2026, user "VPS helper se VPS pe bhej dena")
 - User ne `Btc Multi Streagy Ea.ex5` (compiled EA, source nahi) VPS Helper se bhejne ko kaha -> `vps-ea/Btc Multi Streagy Ea.ex5` (naam bilkul wahi, space ke saath; helper `Enc-Path` se space wale naam pehle se le aata hai). File asli EX5 hai (shuru me "EX5"), 169,244 byte; andar ka text encrypted, koi copyright / version nahi padha ja saka.
 - Helper (v1.03+) isse har MT5 terminal ke `MQL5\Experts` me seedha copy karega (compile nahi). COPY tab "VPS Helper" card me "ex5 copy hui" dikhega.
