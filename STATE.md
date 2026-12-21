@@ -2,6 +2,11 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS Helper v1.10 — compile ka haal GitHub par (21 Dec 2026, user "naya version VPS Helper se VPS pe aaya nahi")
+- User ki COPY tab recording: VPS HELPER card "BAND", aakhri report ~79 din pehle, GitHub 630b296 (3 Oct). Par INVESTOR-ID `data/_vps/heal.json` 21 Dec 08:18 UTC tak taaza (helper 1.09) -> **Helper VPS par chal raha hai**; card ki report Bridge v1.02 (chart par EA) bhejta hai, wo 3 Oct se nahi bhej raha. Isliye app me compile ka nateeja nahi dikhta.
+- `vps-helper/SamuVpsHelper.ps1` v1.10: har run ke baad compile ka haal INVESTOR-ID `data/_vps/compile.json` me bhi (heal.json wala hi token, Common\Files\IW_gh_token.txt). Har terminal: sab ERROR (8 line tak) + aakhri 12 OK, helper log ki aakhri 10 line. Login / token / lamba path nahi. Badle tab, warna har 30 min. Helper khud naya version leta hai (agle naye commit par), koi kaam nahi.
+- Trade / chart / MT5 restart kuch nahi chheda. **Agla helper version: v1.11.**
+
 ## PERSONAL FX v11.22 — S6 AUTO UNLOCK: $2 lock + 15m swing unlock (21 Dec 2026, user "$2 par banao")
 - User: "BUY main haath se lunga; SELL lock lag gaya to uske baad recovery ka jo bhi system ho wo sab auto se ho" + lock "$2 par banao". Demo par parakhne ke liye.
 - Aadhaar: SAMU Backtest Lab `research/s6-recovery/sl2/` (PR #83) — US OIL 12 hafte, spread 0.014 par **UNL16**: 64/141 = 45% lock +$1 par band, kul −$235 vs kuch na karo −$302 (IS + OOS dono behtar), par fail lock me ~−$4.4 aur kul ab bhi minus. Demo ka maksad: asli broker spread par kaisa chalta hai.

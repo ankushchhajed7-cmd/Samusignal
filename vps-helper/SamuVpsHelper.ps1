@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.09  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.10  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -19,6 +19,13 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.10 (21-Dec-2026) COMPILE HAAL GITHUB PAR (user: "naya version VPS pe aaya nahi"):
+#                       app ka VPS Helper card Bridge v1.02 ke bina purana (BAND)
+#                       dikhta hai, isliye compile ka nateeja ab GitHub par bhi:
+#                       INVESTOR-ID data/_vps/compile.json (heal.json jaisa, wahi
+#                       token). Har terminal: aakhri 12 compile + sab ERROR (error
+#                       ki lines), helper log ki aakhri 10 line. Login / token /
+#                       lamba path nahi. Badle tab, warna har 30 min.
 #   v1.09 (03-Dec-2026) Copy Manager ke saath winshow.ps1 bhi (halka mode: MT5 khidki chhupana).
 #   v1.08 (02-Dec-2026) COPY MANAGER DEPLOY (user: "VPS Helper pe bhej dena"):
 #                       SAMUSIGNAL AI ke naye COPY page ka VPS Copy Manager
@@ -69,7 +76,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.09'
+$HelperVer     = '1.10'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -652,5 +659,45 @@ try {
     Move-Item -LiteralPath $tmp -Destination $OutF -Force
 } catch {
     try { Add-Content -Path $LogF -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' Report error: ' + $_.Exception.Message) } catch {}
+}
+
+# ---------- v1.10: compile ka haal GitHub par (INVESTOR-ID data/_vps/compile.json) - Claude dekh sake ----------
+try {
+    $tok = ''
+    if (Test-Path -LiteralPath $HealCommon) { $tok = (Read-Text $HealCommon).Trim() }
+    if ($tok -and $tOut) {
+        $cterms = @()
+        foreach ($t in $tOut) {
+            $all  = @($t.files | Sort-Object { [long]$_.at } -Descending)
+            $pick = @($all | Where-Object { -not $_.ok }) + @($all | Where-Object { $_.ok } | Select-Object -First 12)
+            $fo = @()
+            foreach ($x in $pick) {
+                $m = @()
+                if (-not $x.ok) { $m = @($x.msg | Select-Object -First 8 | ForEach-Object { '' + $_ }) }
+                $fo += [ordered]@{ f = [string]$x.f; ok = [bool]$x.ok; ne = [int]$x.ne; nw = [int]$x.nw; at = [long]$x.at; msg = @($m) }
+            }
+            $cterms += [ordered]@{ name = [string]$t.name; run = [bool]$t.run; files = @($fo) }
+        }
+        $core = [ordered]@{ helper = $HelperVer; commit = $short; err = $ghErr; terms = @($cterms) } | ConvertTo-Json -Depth 6 -Compress
+        $sha1 = [Security.Cryptography.SHA1]::Create()
+        $sig = [BitConverter]::ToString($sha1.ComputeHash([Text.Encoding]::UTF8.GetBytes($core))).Replace('-', '')
+        $nowU = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        if (($state['crep'] -ne $sig) -or (-not $state['crepAt']) -or (($nowU - [long]$state['crepAt']) -gt 1800)) {
+            $hlog = @(Get-Content -LiteralPath $LogF -Tail 10 -ErrorAction SilentlyContinue | ForEach-Object { $s2 = '' + $_; if ($s2.Length -gt 200) { $s2 = $s2.Substring(0, 200) }; $s2 })
+            $body = [ordered]@{ at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; commit = $short; err = $ghErr; terms = @($cterms); log = @($hlog) } | ConvertTo-Json -Depth 6 -Compress
+            $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($body))
+            $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
+            $url = "https://api.github.com/repos/$HealRepo/contents/data/_vps/compile.json"
+            $csha = $null
+            try { $csha = (Invoke-RestMethod -Uri $url -Headers $h -UseBasicParsing -TimeoutSec 15).sha } catch {}
+            $put = [ordered]@{ message = 'vps compile report'; content = $b64; branch = 'main' }
+            if ($csha) { $put.sha = $csha }
+            Invoke-RestMethod -Method Put -Uri $url -Headers $h -Body ($put | ConvertTo-Json -Compress) -ContentType 'application/json' -UseBasicParsing -TimeoutSec 20 | Out-Null
+            $state['crep'] = $sig; $state['crepAt'] = $nowU
+            Save-State $state
+        }
+    }
+} catch {
+    try { Add-Content -Path $LogF -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' Compile report (GitHub) error: ' + $_.Exception.Message) } catch {}
 }
 $mtx.ReleaseMutex()
