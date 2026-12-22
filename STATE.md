@@ -2,6 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.24 — pehla trade TP $2 + 20-20 wala profit lock, "$3 wala $2" (22 Dec 2026, user "TP $2 karo ... 20-20 se aage badhaenge ... $3 ka rakha tha use $2")
+- Lab test pehle (SAMU-BACKTEST-LAB `research/s6-recovery/superbuy/`, US OIL 12 hafte): v11.23 ka asli niyam (TP $1, +$0.60 par +$0.50 lock, $0.10 kadam) ka TP $2 karne se teeno spread par sudhaar (+$56 / +$47 / +$43). User ne kadam $0.10 -> $0.20 chuna (ye roop alag se test nahi hua).
+- `vps-ea/PERSONAL FX v11.24 - GRID.mq5` = v11.23 + sirf haath / app trade ke band hone ke niyam. **Naye input naam** (purana preset $1 / $3 wapas na laaye): `S6_M24_TPUsd` **2.0** (pehle `S6_MNL_TPUsd` 1.0), `S6_M24_TrailStartUsd` **0.70** (0.60), `S6_M24_TrailLockUsd` 0.50, `S6_M24_TrailStepUsd` **0.20** (0.10), `S6_M24_SLUsd` **2.0** (`S6_MNL_SLUsd` 3.0: doosre haath / app trade ka SL + lock se pehle doosra trade −$2 -> sab band), `S6_M24_LockUsd` **2.0** (`S6_MNL_LockUsd` 3.0, sirf `S6_AutoUnlock` false ho tab).
+- Trail ka hisaab ab start se: lock = TrailLock + floor((munafa − TrailStart) / Step) × Step → +$0.70 -> +$0.50, +$0.90 -> +$0.70, +$1.10 -> +$0.90 …, +$2 par TP. Purane 0.60 / 0.50 / 0.10 par bilkul v11.23 jaisa.
+- −$2 lock (`S6_AU_LockUsd`), auto unlock, RE-LOCK, +$1 cycle lakshya — sab v11.23 jaisa. Dashboard title me pehle trade ka TP + lock niyam.
+- **Compile yahan nahi hua** (cloud me MetaEditor nahi) — sirf bracket jaanch. MetaEditor F7 dekhna. Pehle DEMO. **Agla version: v11.25.**
+
 ## PERSONAL FX v11.23 — S6 RE-LOCK: lock ke baad ghate me koi band nahi (21 Dec 2026, user "sidhe v11.23 banao")
 - Ghatna (DEMO, USOILm, v11.22): BUY 81.642, SELL lock 81.433; upar swing toota -> SELL −3.74 band, BUY bacha; BUY ka $2 SL 81.607 par laga (−0.35) -> cycle kul ~−4.09. User: "loss me cut nahi karna, no profit no loss chalega, loss nahi hona chahiye".
 - `vps-ea/PERSONAL FX v11.23 - GRID.mq5` = v11.22 + naya input `S6_Relock` = **true** (false = bilkul v11.22). Naye input: `S6_RL_TargetUsd` 1.0 (0 = no profit no loss), `S6_RL_BufferUsd` **0.50**, `S6_RL_EmergencyUsd` 0 (0 = kabhi ghate me band nahi).
