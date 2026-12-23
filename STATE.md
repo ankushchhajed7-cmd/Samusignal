@@ -2,6 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.26 — −$2 wala lock trade ab EA nahi chhedta (23 Dec 2026, user)
+- User: "जैसे हमने लॉक किया $2 के गैप पे, तो लॉक वाली ट्रेड हटनी नहीं चाहिए थी। जो मैं ट्रेड लगाऊंगा उससे ही कवर करना है हमें। अभी यहाँ पे क्या हुआ, लॉक की भी ट्रेड हट गई है" (DEMO screenshot: USOILm BUY 0.01 83.466 akela, −$3.46).
+- Wajah (code): v11.25 me HandsOff me lock (`PFX6HMK`) trade par bhi `S6MnlTrail` chalta tha (S6Manual, "(2) lock ke baad" hissa). Bhaav neeche gaya to SELL lock +$0.35 par pahuncha -> broker SL +$0.25 laga -> bhaav lauta -> lock band (chhota munafa), BUY akela ghate me. Experts log me "S6 MANUAL: USOILm #<lock ticket> broker SL ..." line milegi.
+- `vps-ea/PERSONAL FX v11.26 - GRID.mq5` = v11.25 + sirf ye: HandsOff me lock ke baad **na pehla trade na lock trade** EA chhedta — koi trail / TP / SL nahi (pehle trade ka TP / SL lock khulte hi hatta hai, pehle jaisa). Trail sirf (1) pehle trade par lock se pehle, (2) aapke / app ke naye trade par (+$0.35 -> +$0.25, har $0.10). Kul +$1 -> sab band (v11.19 niyam) waisa; aapaat `S6_M25_EmergencyUsd` 0. Koi naya input nahi.
+- Abhi khula akela BUY (DEMO) aap khud sambhalein — EA usse band nahi karega (pehla trade, lock ke baad naked).
+- **Compile yahan nahi hua** — bracket jaanch theek. MetaEditor F7 / VPS Helper. Pehle DEMO. **Agla version: v11.27.**
+
 ## PERSONAL FX v11.25 — scalping niyam + −$2 ke baad "aap khud nikalein" (23 Dec 2026, user)
 - User: "अभी हमने 0.25 पे ट्रेलिंग रखा है। ये सारी चीज़ें जो नए हमने डिस्कस किए थे वो अभी पर्सनल इफेक्ट्स पे डालना है। फाइनल करने से पहले मुझे बताना" -> plan, phir user ne −$2 ke baad "आप ख़ुद निकालें" chuna. Isi se Strategy 6 ka ruka v11.25 faisla ("ek mauka −$6" vs re-lock) bhi tay: dono nahi, haath me.
 - `vps-ea/PERSONAL FX v11.25 - GRID.mq5` = v11.24 + sirf ye:
