@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
-//|                                    PERSONAL FX v10.8 - GRID.mq5   |
-//|     PERSONAL FX v10.8 — MANUAL ENTRY + MARTINGALE GRID SYSTEM    |
+//|                                    PERSONAL FX v11.25 - GRID.mq5   |
+//|     PERSONAL FX v11.25 — MANUAL ENTRY + MARTINGALE GRID SYSTEM    |
 //|  Manual trade -> auto $TP -> loss gap -> same-side grid add ->  |
 //|  basket average-price TP. Clean build: dashboard + daily limits  |
 //|  + grid engine only (breakeven/trailing/autopilot/recovery/news  |
@@ -363,10 +363,314 @@
 //|         (4) Basket SL -$60 me bhi (pehle koi SL nahi tha),        |
 //|         (5) chart target line me uska lot. Hedge sirf main se.    |
 //|         Extra trade na ho to v10.7 jaisa hi.                      |
+//|  v10.9 (5 Dec 2026, user ka apna niyam, live test ke liye):       |
+//|         S6_KeepFirstHedge = true (false = bilkul v10.8):          |
+//|         (1) PEHLA hedge (main -$3 wala SELL) kabhi akela band     |
+//|             nahi - na lock, na jodi, na tikdi. Sirf poore cycle   |
+//|             (net +$2) ya Basket SL -$60 ke saath.                 |
+//|         (2) doosre hedge se purane niyam: har $3, lock 1.2 -> +1, |
+//|             naya hedge sirf jab saare khule hedge profit me,      |
+//|             jodi / tikdi sirf pehle hedge ko chhod kar.           |
+//|         (3) bhaav main ki disha me: aakhri main-disha trade se    |
+//|             +$3 (S6_UpGap_Usd) -> naya 0.01 (comment "PFX6U",     |
+//|             sirf jab pehla hedge khula ho). Purana "doosra trade  |
+//|             main ke bhaav par" (PFX6HB) is mode me band.          |
+//|         (4) naya khulte hi pichhle trade par lock: kam se kam +$2 |
+//|             (S6_UpLockUsd), aage peak se $1 peeche trail          |
+//|             (S6_UpTrailGap_Usd). Main bhi lock se band ho sakta - |
+//|             cycle chalu rehta hai (main ka bhaav / hisaab yaad).  |
+//|         (5) cycle: net (pakka + khule) >= +$2 -> sab band, fixed  |
+//|             (net trail nahi). Basket SL -$60 waisa hi.            |
+//|         0.02 lot wala point PENDING. Backtest me ye niyam v10.8   |
+//|         se kamzor tha - pehle DEMO par dekho.                     |
+//|  v10.95 (8 Dec 2026, user Final): DONO TARAF SEEDHI (switch    |
+//|         S6_BothLadder, default ON; OFF = bilkul v10.94).          |
+//|         Sirf jab pehla hedge (SELL) khula ho:                      |
+//|         (1) main BUY bhi pakka - akela lock / trail se band nahi;  |
+//|             purana "upar +$3 BUY + pichhle par $2 lock" BAND.     |
+//|         (2) BUY seedhi = SELL seedhi ka ulta: main + $3, +$6, +$9 |
+//|             par BUY STOP 0.01 ("PFX6U<n>"), naya tabhi jab us     |
+//|             bhaav par sab BUY (main + seedhi) profit me hon.      |
+//|         (3) sabse upar wala BUY +$1.2 paar -> +$1 par band; khud  |
+//|             +$1.2 na pahunche to upar ke 2 BUY milake +$1 paar -> |
+//|             +$1 par dono band (jodi). Band level par naya BUY     |
+//|             tabhi jab bhaav us level se neeche jaakar phir aaye.  |
+//|         (4) cycle net +$2 par sab band, Basket SL -$60 - waisa hi.|
+//|         Akela main (koi SELL nahi) pehle jaisa +$2 par band.      |
+//|         Lot hamesha 0.01 (0.02 wala v10.93 niyam is mode me nahi).|
+//|  v11.25 (23 Dec 2026, user "aap khud nikalein"): SCALPING NIYAM |
+//|         + -$2 KE BAAD HAATH ME. Haath / app ke har trade par:     |
+//|         +$0.35 par +$0.25 pakka, har +$0.10 aage lock bhi +$0.10  |
+//|         aage, TP NAHI (trail hi band kare). Inputs S6_M25_TPUsd 0 |
+//|         / TrailStartUsd 0.35 / TrailLockUsd 0.25 / TrailStepUsd   |
+//|         0.10. S6_AutoUnlock ab false (default). Naya input        |
+//|         S6_M25_HandsOff = true: pehla trade -$2 par EA ulta trade |
+//|         (LOCK) kholta hai, phir EA unlock / re-lock NAHI karta.   |
+//|         Lock wale trade par bhi wahi +$0.25 trail. Lock ke baad   |
+//|         aapke / app ke trade par SL nahi, "doosra SL -> sab band" |
+//|         nahi. Kul +$1 -> sab band waisa. Aapaat = S6_M25_Emergency|
+//|         Usd (0 = kabhi ghate me band nahi). App ka order "exp"    |
+//|         (min) bheje to pending utne min me hata (SAMU FX PRIME    |
+//|         LIMIT 5 min), warna AppPendingExpiryMin.                  |
+//|  v11.24 (22 Dec 2026, user "TP $2 karo, 20-20 se trailing"):   |
+//|         Sirf haath / app ke trade (pehla trade lock se pehle) ka   |
+//|         band hona badla. TP $1 -> $2 (S6_M25_TPUsd). Profit lock   |
+//|         +$0.60 -> +$0.70 par +$0.50 pakka, har +$0.20 aage lock bhi|
+//|         +$0.20 aage (0.90 -> 0.70, 1.10 -> 0.90 ..; pehle $0.10). |
+//|         Inputs: S6_M25_TrailStartUsd 0.70 / TrailLockUsd 0.50 /   |
+//|         TrailStepUsd 0.20. "$3 wala $2": doosre trade ka SL       |
+//|         S6_M24_SLUsd 3 -> 2 (lock se pehle doosra trade -$2 ->    |
+//|         sab band) aur S6_M24_LockUsd 3 -> 2 (sirf AutoUnlock OFF). |
+//|         Naye input naam (purana preset $1 / $3 wapas na laaye).    |
+//|         -$2 lock, auto unlock, RE-LOCK - sab v11.23 jaisa.         |
+//|  v11.23 (21 Dec 2026, user "sidhe v11.23 banao"): S6 RE-LOCK.  |
+//|         User: "loss me cut nahi karna, no profit no loss chalega". |
+//|         Naya input S6_Relock = true (OFF = v11.22 jaisa).          |
+//|         Unlock ke baad bache pair par SL NAHI. Kul (pakka + khule) |
+//|         unlock wale kul se S6_RL_BufferUsd ($0.50) neeche aaye ->  |
+//|         ulta 0.01 trade ("PFX6HRL") = RE-LOCK, kul phir ruka. Agla |
+//|         15m swing toote (M1 close) -> jo pair ulta hai wo band,    |
+//|         doosra bacha (koi SL nahi). Ye chakkar chalta rahe. Lot    |
+//|         hamesha 0.01, ek waqt me ek BUY + ek SELL hi. 24 ghante wala|
+//|         band, bache pair ka SL, aapaat -$10 aur doosre trade ke SL |
+//|         par poora band - lock ke baad SAB BAND. Cycle sirf kul >=  |
+//|         S6_RL_TargetUsd (+$1; 0 = no profit no loss) par band.    |
+//|         S6_RL_EmergencyUsd 0 = kabhi ghate me nahi (chaho to >0).  |
+//|         Dashboard: RE-LOCKED #n / UNLOCKED + re-lock ka kul.       |
+//|  v11.22 (21 Dec 2026, user "$2 par banao"): S6 AUTO UNLOCK.   |
+//|         Naya input S6_AutoUnlock = true (OFF = v11.21 jaisa).     |
+//|         Pehla trade (haath / app) -$2 par ulti LOCK (S6_AU_LockUsd|
+//|         = 2). Phir EA khud: har band M1 candle par dekhe - close   |
+//|         pichhli 16 BAND 15m candle (S6_AU_UnlockBars) ke low ke    |
+//|         neeche -> BUY pair band, SELL bacha; high ke upar -> SELL  |
+//|         band, BUY bacha. Bache pair par SL $2 (unlock ke bhaav se, |
+//|         S6_AU_KeptSLUsd) - broker SL + EA backup; laga -> poora    |
+//|         cycle band. Cycle kul (pakka + khule) +$1 -> sab band.     |
+//|         Lock se 24 ghante (Sat/Sun nahi gine, S6_AU_MaxHours) me   |
+//|         +$1 nahi -> sab band. Niyam = SAMU Backtest Lab sl2 ka     |
+//|         UNL16 (research/s6-recovery/sl2/run.mjs). Dashboard: WAIT /|
+//|         LOCKED / UNLOCKED (kaun sa pair bacha) / CLOSED + ghante.  |
+//|  v11.21 (18 Dec 2026, user video "arrow wali khali jagah"):    |
+//|         S6 MANUAL ho to [6] GRID MONITOR ki khali rows me har     |
+//|         cycle pair ka haal: CYCLE <pair> (lock laga / nahi, TP),  |
+//|         ABHI SAB BAND $, BAAKI (+$1 TAK) $ (pura ho to "PURA -    |
+//|         BAND"), PAKKA / KHULE. Sirf dikhana - trade niyam koi     |
+//|         nahi badla (v11.20 jaisa). Input koi naya nahi.           |
+//|  v11.20 (17 Dec 2026, user): DOOSRA TRADE -$3 -> POORA CYCLE   |
+//|         BAND, app se aaya trade bhi. Pehle ye sirf lock ke baad    |
+//|         broker SL lagne par hota tha. Ab: (1) lock se pehle bhi    |
+//|         doosre trade ka $3 SL (ghate me) laga -> sab band; (2) EA  |
+//|         khud bhi dekhta hai - pehle trade ke alawa koi trade -$3   |
+//|         (0.01 lot par) tak gaya aur broker SL na laga ho -> sab    |
+//|         band. Pehla trade -$3 par pehle jaisa LOCK (band nahi).    |
+//|  v11.19 (17 Dec 2026, user): S6 MANUAL me APP SE BHI AGLA TRADE.|
+//|         Pehle: pair par trade khula ho to app order SKIP ("grid    |
+//|         pehle se"). Ab Strategy 6 + S6_Manual me app ka order bhi  |
+//|         haath ke trade jaisa lagta hai (MaxOpenTrades / lot 0.01 / |
+//|         spread ki rok waisi hi). Har trade par wahi niyam: TP $1,  |
+//|         +$0.60 par +$0.50 lock, har +$0.10 aage; lock ke baad SL $3.|
+//|         Naya input S6_MNL_CycleUsd = 1: cycle ka kul (pakka +      |
+//|         khule) +$1 -> SAB trade band, lock se pehle bhi (2+ trade). |
+//|         Purana S6_MNL_TargetUsd (+$5) tab sirf agar CycleUsd = 0.  |
+//|  v11.18 (17 Dec 2026, user "0.05 lot liya, 0.01 lena tha"):   |
+//|         APP ORDER KA LOT KABHI BADA NAHI. Naya input AppMaxLot    |
+//|         = 0.01: app order ka lot isse bada ho (dashboard LOT SIZE  |
+//|         +/- se badla / FixedLot) to order NAHI lagta, SKIP + wajah.|
+//|         Broker ka min lot / step aapke lot se bada ho (jaise US30  |
+//|         min 0.05) to bhi SKIP - pehle chupchaap min lot lagta tha. |
+//|         Ek hi account me EA kai chart par ho to ek app order sirf  |
+//|         EK chart lagata hai (terminal GV se pakad). PLACED sandesh |
+//|         me lot + broker min/step. Baaki v11.17 jaisa.             |
+//|  v11.17 (15 Dec 2026, user "trailing chal nahi raha shayad"):  |
+//|         TRAIL ki broker SL ab har tick dobara (pehle sirf kadam   |
+//|         badalne par ek baar; bhaav broker ki stops/freeze seema   |
+//|         ke andar ho to chhoot jaata tha aur dobara nahi). Seema   |
+//|         me stops + freeze dono. SL na lage to Experts me wajah    |
+//|         (har 30 sec); har lock kadam app log me bhi. EA ka apna   |
+//|         band (lock par) waisa hi. Baaki v11.16.                   |
+//|  v11.16 (15 Dec 2026, user sudhar): SL PAR POORA CYCLE BAND    |
+//|         wapas. Lock ke baad kisi haath ke trade ka $3 SL ghate me |
+//|         lage -> poora cycle turant band, jo ghata ho book. Naya   |
+//|         input S6_MNL_SLStopAll = true (v11.15 wala naam purana    |
+//|         false preset se na aaye). Udaharan: BUY 100, lock SELL 97 |
+//|         (-3.25), 2 TP (+2), teesra SL (-3) -> kul ~-4.25, sab band.|
+//|         Lakshya +$5 (100 -> 105), trail, aapaat -$10 waise hi.    |
+//|  v11.15 (15 Dec 2026, user "100 balance -> 105 par cycle band"):|
+//|         cycle ka lakshya ab +$5: cycle shuru (pehla trade) ka     |
+//|         balance yaad (GV PFX6MB_), cycle ka kul (pakka + khule)   |
+//|         +$5 hote hi sab band (100 -> 105). Naya cycle naye balance|
+//|         se. Naya input S6_MNL_TargetUsd = 5 (pehle kul > 0).      |
+//|         Sirf isi pair ke cycle trade gine jaate hain, doosre trade|
+//|         nahi. Baaki v11.14.                                       |
+//|  v11.14 (15 Dec 2026, user "SL lage to bhi aage manual trade, |
+//|         sirf cycle band karna tumhara kaam"): lock ke baad kisi   |
+//|         trade ka $3 SL lage to ab sab band NAHI hota (naya input  |
+//|         S6_MNL_SLCloseAll = false). Har haath ke trade par wahi   |
+//|         niyam (TP $1, SL $3, +$0.60 -> +$0.50 lock, $0.10 trail). |
+//|         Cycle sirf kul (pakka + khule) plus hone par band, ya     |
+//|         aapaat kul -$10 par. Baaki v11.13.                        |
+//|  v11.13 (15 Dec 2026, user): HAATH KE TRADE PAR PROFIT LOCK.   |
+//|         Trade aap hi kholte hain - EA khud koi trade nahi kholta  |
+//|         (sirf -$3 wala lock). Har haath ke trade par (pehla trade |
+//|         lock se pehle, aur lock ke baad ke sab): +$0.60 par +$0.50|
+//|         pakka, har +$0.10 par lock +$0.10 aage (0.70 -> 0.60,     |
+//|         0.80 -> 0.70 ..), +$1 par band (TP). Lock broker SL par   |
+//|         bhi + EA backup. Plus me laga SL "doosra SL" nahi ginta.  |
+//|         Baaki v11.12 jaisa.                                       |
+//|  v11.12 (15 Dec 2026, user "manual plan", chuna "1"): S6 MANUAL |
+//|         (S6_Manual ON; OFF = v11.11 SARAL). Koi seedhi nahi.      |
+//|         (1) Pehla trade aap haath se (BUY 100): EA TP $1 (101).   |
+//|             SL nahi - 97 par ulti LOCK SELL ("PFX6HMK"), DD ~-3.25.|
+//|         (2) Aage ke sab trade aap haath se, koi bhi disha: EA har |
+//|             ek par TP $1 + SL $3 (aapne khud lagaya to waisa hi). |
+//|         (3) Kul (pakka + khule) 0 se upar -> sab band (4 TP ~+0.75)|
+//|         (4) Lock ke baad koi trade SL par kata -> sab band.       |
+//|         (5) Aapaat: kul -$10 -> sab band. Chart: ABHI SAB BAND.   |
+//|  v11.11 (14 Dec 2026, user Demo screenshot "ek jagah do trade, |
+//|         ek time ek hi trade" + "dono side khul rahi, galat"):    |
+//|         BUG FIX: thami (−$0.50) seedhi nayi seedhi ki ginti se    |
+//|         bahar thi -> main/lock phir +$3 dikhta aur usi jagah      |
+//|         baar baar nayi SELL + thamne wali BUY (3656 / 3654.5 /    |
+//|         3654.8 / 3655.3). Ab nayi seedhi sirf sabse aage wali     |
+//|         seedhi (thami bhi) se $3 aage. Ulti thamne wali trade ab  |
+//|         default BAND (naya input S6_SRL_ThamUsd = 0): ek jagah   |
+//|         ek hi trade, ek hi disha. Ghate wali seedhi khuli rehti   |
+//|         hai (ghate me kabhi nahi katti), uske aage nayi nahi      |
+//|         khulti; gullak / cycle +$1 / haath se band.               |
+//|  v11.10 (14 Dec 2026, user "saral plan"): S6 SARAL (S6_Saral ON;|
+//|         OFF = bilkul v11.09). 100-scale, main BUY 100 haath se    |
+//|         (signal; aapka SL $3).                                    |
+//|         (1) Akela main +$1 chhoo le -> +$0.50 pakka, peak se $0.50|
+//|             peeche band (trail). Broker TP EA nahi lagata.        |
+//|         (2) 97 par lock SELL (main+lock ~ -$3.25 = aapka SL).     |
+//|         (3) Nayi SELL tab jab us taraf ki sabse aage wali trade  |
+//|             +$3 me (97 -> ~94 -> ~91) aur M5 filter: ADX14 >= 20  |
+//|             (sideways me ruko) + strong BUY nahi (EMA20>EMA50,    |
+//|             close>EMA20, ADX>=25, +DI>-DI). BUY ki disha same     |
+//|             (main +$3 -> BUY 103 ..). Trail band hui to usi taraf |
+//|             nayi tab jab bhaav $0.50 aage.                        |
+//|         (4) Seedhi +$1 -> +$0.50 pakka -> trail; jodi/tikdi bhi   |
+//|             sirf plus me. Ghate me koi nahi katti.                |
+//|         (5) Seedhi -$0.50 -> ulti trade se THAMI ("PFX6HNF"),     |
+//|             jodi ~ -$0.75 par ruki; gullak (pakke se) ya cycle    |
+//|             ke saath band. Isse DD $3.25 + har thami ~$0.75.      |
+//|         (6) Cycle net (pakka + khule) +$1 -> sab band (max $1).   |
+//|         (7) Cycle me ek baar: lock-disha seedhi ulti (thami) aur  |
+//|             lock +$1 -> lock book; bhaav 97 par wapas -> naya lock|
+//|             (bhaav $0.50 neeche jaaye to turant, suraksha).       |
+//|         (8) Chart par "ABHI SAB BAND = $X". Aapaat -$40 / -$60.   |
+//|         Sab naye input naam - preset purana value na laaye.       |
+//|  v11.09 (14 Dec 2026, user "SL band karein"): SEEDHI SL BAND.  |
+//|         Seedhi (95, 93.. / 104, 106..) ab kabhi ghate me nahi     |
+//|         katti: sirf +$1 ke baad +$0.50 lock + trail (akeli ya     |
+//|         jod). Ulti gayi seedhi minus me khuli rehti hai - use     |
+//|         gullak (pakke munafe se) ya cycle band karta hai. Naya    |
+//|         input naam S6_NPSeedhiSL_Usd = 0 (purana preset ka 0.5   |
+//|         wapas na aaye; >0 likho to wahi purana SL). Baaki v11.08. |
+//|  v11.08 (14 Dec 2026, user): SEEDHI GAP $2 + PICHHLI PLUS ME.  |
+//|         (100-scale, main BUY 100) lock SELL 97 (waisa hi), phir   |
+//|         lock-disha seedhi 95, 93, 91 .. (har $2; pehle 96, 95..). |
+//|         95 tabhi khulegi jab lock 97 plus me ho; 93 tabhi jab 95 |
+//|         plus me ho (95 khuli ho to). Main-disha bhi har $2: 104,  |
+//|         106, 108 .. (104 jab main plus me; 106 jab 104 plus me). |
+//|         Naye input naam (purana preset in par na chadhe):         |
+//|         S6_NPGapUsd 2, S6_NPLockFirstUsd 5, S6_NPPrevPlus ON.     |
+//|         Baaki sab v11.07 jaisa (SL -0.5, re-arm 0.5, trail +$1). |
+//|  v11.07 (11 Dec 2026, user "MAX DD wala sandesh wapas chahiye"):|
+//|         v10.99 ka cycle MAX DD sandesh wapas (S6_CycleDDPush, ON): |
+//|         cycle band hote hi phone par: nateeja, MAX DD khule + net |
+//|         (pakka + khule), sabse bura bhaav 100-scale me + samay,   |
+//|         cycle ki lambai, ek saath max trade. DD GlobalVariable me |
+//|         (EA restart ke baad bhi yaad). Trade ka koi niyam nahi    |
+//|         badla - bilkul v11.06. (S6 LIVE chalu ho tab - default.)  |
+//|  v11.06 (11 Dec 2026, user "jo achha ho wo banana, default"): |
+//|         SEEDHI SL (S6_NPLadderSL_Usd = 0.5; 0 = bilkul v11.05):  |
+//|         har seedhi trade (SELL 96, 95.. / BUY 104, 105..) -$0.5  |
+//|         par turant band. Main 100 + lock 97 par nahi. Bhaav       |
+//|         palte to ghate me sirf lock 97 dikhe (11 Dec screenshot: |
+//|         lock + 2 seedhi teeno minus - ab nahi). Level $0.5 peeche|
+//|         jaakar dobara. Baaki niyam = v11.05.                      |
+//|         BACKTEST (asli gold M1, spread 0.25): v11.05 $7.46/ghanta |
+//|         SL 1/249h, 1% bura cycle -25.6 -> v11.06 $8.57, SL lagbhag|
+//|         kabhi nahi, 1% bura -12.6; aadhe data $6.95 / $11.04;    |
+//|         spread 0.35: $7.24 (SL 1/746h). Gap $2 + SL: $5.96 -     |
+//|         kam, isliye gap $1 hi. Pehle DEMO.                        |
+//|         FIX: Experts "HTTP 200" sirf pehli baar + galti par       |
+//|         (v11.00 ka fix wapas); heartbeat "v" ab "11.06".          |
+//|  v11.05 (11 Dec 2026, user "gullak ke saath Final"): NAYA PLAN  |
+//|         (10.96 se; S6_NewPlan default ON; OFF = bilkul 10.96).   |
+//|         (1) main haath se BUY 100. Akela main +$2 par band.      |
+//|         (2) bhaav 97 (-$3) -> LOCK SELL 97, cycle ke ant tak.    |
+//|         (3) lock ke baad dono taraf har $1 seedhi 0.01:          |
+//|             SELL 96, 95, 94.. / BUY 104, 105, 106.. (103 lock   |
+//|             nahi). Har taraf max 6. Nayi seedhi sirf jab us     |
+//|             taraf ki sab khuli seedhi munafe me. Band level     |
+//|             dobara tab jab bhaav $0.5 peeche jaaye.              |
+//|         (4) seedhi +$1 dikhe -> trail: peak se $0.5 neeche band, |
+//|             kam se kam +$0.5. Ek taraf 2+ ho to jod bhi trail.   |
+//|         (5) GULLAK: seedhi $0.5+ ghate me + cycle ka pakka usse  |
+//|             chuka sake -> band (pakka kabhi minus nahi).         |
+//|         (6) cycle net (pakka + khule) +$1 -> trail: peak se     |
+//|             $0.3 neeche sab band, kam se kam +$0.7 (pehle +$2). |
+//|         (7) net -$40 / khule -$60 par sab band. Seedhi -$3 SL,   |
+//|             +$0.5->+$0.25, jodi/tikdi, FREEZE, reset - nahi.    |
+//|         Comment: lock PFX6HNK, seedhi PFX6HNM<n> / PFX6HNL<n>.   |
+//|         BACKTEST (asli gold M1, spread 0.25): $7.46/ghanta,     |
+//|         cycle avg +$3.47, ghate wale 0.2%, SL ~249 ghante me 1, |
+//|         worst -$40.2; dono aadhe $6.06 / $9.56; spread 0.35     |
+//|         par $6.44. (10.96: $1.33/ghanta.) Pehle DEMO.            |
+//|  v10.96 (9 Dec 2026, user "niyam L Final"): NIYAM L (switch     |
+//|         S6_RuleL, default ON; OFF = bilkul v10.95). Sirf jab      |
+//|         pehla hedge khula ho (dono taraf seedhi). Main + pehla    |
+//|         hedge par kuch nahi badla. Har SEEDHI trade (neeche SELL  |
+//|         + upar BUY, dono taraf):                                  |
+//|         (a) -$3 (S6_LadderSL_Usd) par band - phansa trade nahi    |
+//|             rukega; bhaav laute to usi level par naya trade.      |
+//|         (b) +$0.5 (S6_SmallArmUsd) dikha aur +$1.2 tak nahi gaya  |
+//|             -> palte to +$0.25 (S6_SmallLockUsd) par band; +$1.2  |
+//|             paar -> +$1 par band (ab har seedhi trade, sirf sabse |
+//|             aage wala nahi). Jodi / tikdi waisi hi.               |
+//|         (c) cycle NET (pakka + khule) -$40 (S6_CycleNetSL_Usd)    |
+//|             -> sab band. Basket SL -$60 (khule) bhi waisa hi.     |
+//|         Backtest (asli XAUUSDm M1 28 Aug - 9 Dec, spread 0.24):   |
+//|         Basket / net SL 1.4% -> 0.3% cycle, ghate wale 1.4 ->    |
+//|         0.4%, avg cycle +$1.74 -> +$1.93. Spread 0.35 par bhi     |
+//|         behtar. Pehle DEMO par.                                   |
+//|         App: live JSON me "ups" (BUY seedhi), hb cfg "sym".       |
+//|         Backtest (spread $6.4): Basket SL ~27 -> ~14 (8 mahine),  |
+//|         profit lagbhag dugna; spread $12 par DD badhta hai; swap  |
+//|         ka asar abhi nahi jaancha. PEHLE DEMO.                    |
+//|  v10.94 (6 Dec 2026, user "Yes"): S6 LOG - Experts tab dekhne / |
+//|         screenshot bhejne ki zaroorat nahi. Firebase              |
+//|         /personalfx/s6live/<key>/log/<IST din>/ me: (1) har trade |
+//|         khula / band (bhaav, lot, comment, $, kaaran), (2) har    |
+//|         pending laga / bhara / hata (BUY LIMIT bhi - haath, app   |
+//|         ya EA), (3) S6 ki mukhya lines (PEHLA hedge, LOCK, UPAR,  |
+//|         jodi, pending level, push sandesh), (4) har 60 sec HAAL   |
+//|         (bhaav + khule / pakka / net). S6_LogKeepDays (7) se      |
+//|         purane din apne aap mitte. Balance / login nahi.          |
+//|         App S6 LIVE v2.7.0 me 📜 LOG tab. Trade niyam = v10.93.   |
+//|  v10.93 (6 Dec 2026, user Final): upar wala naya trade 0.02 -   |
+//|         agar us waqt 2 hedge (SELL) khule hon (pehla pakka + ek  |
+//|         atka hua jise +$1 nahi mila) to upar +$3 wala naya trade |
+//|         2 x S6_HedgeLot (0.02); 1 hedge ho to 0.01 jaisa pehle.  |
+//|         Har naye trade par phir se ginti; pehle se laga pending  |
+//|         galat lot ka ho to hata kar sahi lot ka. Max 2x.         |
+//|         Lock / trail lot ke hisaab (0.02 par kam se kam $4,      |
+//|         $0.40 ke kadam). Baaki sab bilkul v10.92.                |
+//|         Switch: S6_UpLot2Sell (false = bilkul v10.92).           |
+//|  v10.92 (6 Dec 2026, user): app me "kis bhaav par sab band" -   |
+//|         target bhaav (net band / trail lock) + Basket SL bhaav   |
+//|         live JSON "tg" me. Trade niyam bilkul v10.91 jaise.      |
+//|  v10.91 (5 Dec 2026, user): upar wale lock ka trail $0.20 ke     |
+//|         KADAM me (S6_UpTrailStep_Usd): +$3.20 -> lock $2.20,      |
+//|         +$3.40 -> $2.40 ... (peak se $1 peeche, $0.20 ke kadam),  |
+//|         kam se kam $2. Default settings hi user ki final - kuch   |
+//|         badalna nahi (S6_KeepFirstHedge true). Baaki v10.9 jaisa. |
 //+------------------------------------------------------------------+
 #property copyright   "PERSONAL FX"
-#property description "PERSONAL FX v10.8 — Strategy 1 (Grid) / 2 ($3 SL) / 3 (scalp) / 4 (scalp+recovery) / 6 (hedge ladder) + Strategy 5 CANDLE (app Candle page) + OCO + App Bridge"
-#property version     "10.80"
+#property description "PERSONAL FX v11.25 — Strategy 1 (Grid) / 2 ($3 SL) / 3 (scalp) / 4 (scalp+recovery) / 6 (hedge ladder) + Strategy 5 CANDLE (app Candle page) + OCO + App Bridge"
+#property version     "11.25"
 #property strict
 
 #include <Trade\Trade.mqh>
@@ -426,6 +730,9 @@ input double S6_BasketTP_Usd     = 2.0;           // S6: main ghate me + sab mil
 input double S6_CycleTP_Usd      = 2.0;           // S6: main faayde me + bache hedge milake itna -> sab band (flat)
 input double S6_LockUsd          = 1.0;           // S6: hedge lock - wapas itne $ par aaye to band (per 0.01 lot)
 input double S6_LockArmUsd       = 1.2;           // S6 v7.9: lock tabhi chalu jab hedge isse upar jaye (per 0.01 lot; LockUsd se kam ho to LockUsd)
+input bool   S6_LogOn            = true;          // S6 v10.94: har trade / pending / S6 line Firebase log me (app 📜 LOG tab; Experts screenshot ki zaroorat nahi)
+input int    S6_LogKeepDays      = 7;             // S6 v10.94: itne din ka log rakho, purana apne aap mite
+input bool   S6_CycleDDPush      = true;          // S6 v10.99 (v11.07 wapas) USER: har cycle band hone par phone par "MAX DD" sandesh (khule / net sabse neeche, bura bhaav, samay)
 input bool   S6_LiveOn           = true;          // S6 v8.7: GRID-STARTAGY-2 "S6 LIVE" app ke liye Firebase par live data
 input string S6_LiveKey          = "s6";          // S6 v8.7: app me yahi key (account number nahi jaata)
 input int    S6_LivePushSec      = 5;             // S6 v8.9: live data har itne sec (pehle 3)
@@ -440,7 +747,96 @@ input double S6_NetTrailMin      = 1.5;           // S6 v10.6: trail chalu hone 
 input double S6_DecayHours       = 0;             // S6 v10.6: cycle itne ghante se purana -> net S6_DecayNetUsd par band (0 = OFF)
 input double S6_DecayNetUsd      = 0.5;           // S6 v10.6: purane cycle ka chhota target ($)
 input bool   S6_ShowTarget       = true;          // S6 v10.6: chart par "$ band @ bhaav" + "SL @ bhaav" line + phone push
+input bool   S6_KeepFirstHedge   = true;          // S6 v10.9 USER NIYAM: ON = pehla hedge akela kabhi band nahi + upar +$S6_UpGap_Usd par naya trade (pichhle par lock / trail) + cycle fixed net (trail nahi) | OFF = bilkul v10.8
+input bool   S6_BothLadder       = true;          // S6 v10.95 USER Final: DONO TARAF SEEDHI - main bhi pakka, BUY seedhi (main +$3, +$6..) SELL seedhi jaisi (+$1.2 -> +$1 lock, jodi) | OFF = bilkul v10.94 (upar +$3 + $2 lock)
+input bool   S6_UpLot2Sell       = true;          // S6 v10.93 USER: upar wala naya trade 2 x HedgeLot (0.02) jab 2 hedge (SELL) khule hon; 1 ho to 0.01 | OFF = v10.92
+input double S6_UpGap_Usd        = 3.0;           // S6 v10.9: aakhri main-disha trade se itne $ (0.01 lot pe) aage -> naya main-disha trade S6_HedgeLot (sirf jab pehla hedge khula ho)
+input double S6_UpLockUsd        = 2.0;           // S6 v10.9: naya trade khulte hi pichhle trade par kam se kam itna $ lock (per 0.01 lot)
+input double S6_UpTrailGap_Usd   = 1.0;           // S6 v10.9: lock peak se itna $ peeche trail (per 0.01 lot): +$3 par lock $2, +$5 par $4 ...
+input double S6_UpTrailStep_Usd  = 0.20;          // S6 v10.91: trail ka kadam ($ per 0.01 lot): +$3.20 -> lock $2.20, +$3.40 -> $2.40 (0 = bina kadam, seedha)
+input bool   S6_RuleL            = true;          // S6 v10.96 USER "niyam L Final": seedhi trade -$3 par band + chhota munafa +$0.5 -> +$0.25 + cycle net -$40 par sab band | OFF = bilkul v10.95
+input double S6_LadderSL_Usd     = 3.0;           // S6 v10.96: seedhi trade (pehla hedge / main nahi) itna ghata ($ per 0.01 lot) -> band (0 = OFF)
+input double S6_SmallArmUsd      = 0.5;           // S6 v10.96: seedhi trade itna munafa dikha (+$1.2 tak nahi) ...
+input double S6_SmallLockUsd     = 0.25;          // S6 v10.96: ... aur palta to itne $ par band (per 0.01 lot)
+input double S6_CycleNetSL_Usd   = 40.0;          // S6 v10.96: cycle net (pakka + khule) itna ghata -> sab band (0 = OFF)
 input double S6_BasketSL_Usd     = 60.0;          // S6 v8.9: khule trades milake itna ghata ($, seedha - lot se guna nahi) -> sab band (0 = OFF)
+input group "========== S6 v11.05 NAYA PLAN (gullak) =========="
+input bool   S6_NewPlan          = true;          // S6 v11.05 USER Final: NAYA PLAN (lock -$3, dono taraf har $1 seedhi, trail, gullak, net +$1 trail) | OFF = bilkul 10.96
+input double S6_NPLockFirstUsd   = 5.0;           // v11.08 USER: lock ki disha pehli seedhi main se itne $ (BUY 100 -> lock 97 -> SELL 95)
+input double S6_NPMainSideStartUsd = 4.0;         // NAYA: main ki disha pehli seedhi main se itne $ (BUY 100 -> BUY 104)
+input double S6_NPGapUsd         = 2.0;           // v11.08 USER: seedhi har itne $ par (0.01 lot pe) - 95, 93, 91 .. / 104, 106 .. (pehle $1)
+input bool   S6_NPPrevPlus       = true;          // v11.08 USER: nayi seedhi tabhi jab usse pichhli trade plus me (95 ke liye lock 97, 93 ke liye 95; 104 ke liye main)
+input int    S6_NPMaxSide        = 6;             // NAYA: ek taraf max itni seedhi khuli (0 = seema nahi)
+input bool   S6_NPAllProfit      = true;          // NAYA: nayi seedhi sirf jab us taraf ki sab khuli seedhi munafe me
+input double S6_NPRearmUsd       = 0.5;           // NAYA: band level dobara tab jab bhaav itne $ peeche jaaye
+input double S6_NPArmUsd         = 1.0;           // NAYA: seedhi (ya ek taraf ka jod) itna munafa dikhe -> trail chalu (0 = OFF)
+input double S6_NPTrailGapUsd    = 0.5;           // NAYA: peak se itna neeche -> band
+input double S6_NPLockMinUsd     = 0.5;           // NAYA: trail me kam se kam itna munafa
+input bool   S6_NPGroupOn        = true;          // NAYA: ek taraf 2+ seedhi -> unka jod bhi trail (sab saath band)
+input bool   S6_NPGullakOn       = true;          // NAYA GULLAK: ghate wali seedhi cycle ke pakke se band (jeb se nahi)
+input double S6_NPGullakStuckUsd = 0.5;           // NAYA GULLAK: seedhi kam se kam itne $ ghate me (per 0.01 lot)
+input double S6_NPGullakKeepUsd  = 0.0;           // NAYA GULLAK: band ke baad pakka kam se kam itna bache (0 = kabhi minus nahi)
+input double S6_NPNetStartUsd    = 1.0;           // NAYA: cycle net (pakka + khule) itna -> trail chalu (pehle fixed +$2)
+input double S6_NPNetGapUsd      = 0.3;           // NAYA: net peak se itna neeche -> sab band
+input double S6_NPNetMinUsd      = 0.7;           // NAYA: net trail me kam se kam itna
+input double S6_NPSeedhiSL_Usd    = 0.0;           // v11.09 USER "SL band": 0 = seedhi kabhi ghate me nahi katti (sirf +$1 ke baad lock +$0.50 / trail) | >0 = itne ghate par band (v11.06-11.08 me 0.5)
+// ---- v11.10 USER "SARAL PLAN" (naye input naam - purana preset in par na chadhe; kuch badalna nahi) ----
+// ---- v11.12 USER "MANUAL PLAN" (naye input naam; kuch badalna nahi) ----
+input bool   S6_Manual           = true;          // v11.12 USER: MANUAL PLAN ON (har trade aap lein: TP $1 / SL $3; pehla trade -$3 par lock; kul plus ya doosra SL -> sab band) | OFF = v11.11 SARAL
+input double S6_M25_TPUsd        = 0.0;           // v11.25 USER scalping: har haath / app trade ka TP ($, 0.01 lot par). 0 = TP nahi, trail hi band kare (v11.24 me S6_M25_TPUsd 2.0)
+input double S6_M24_SLUsd        = 2.0;           // v11.24 USER "$3 wala $2": doosre (haath / app) trade ka SL ($, 0.01 lot par) + lock se pehle doosra trade itna ghata -> sab band (v11.23 me 3.0)
+input double S6_M24_LockUsd      = 2.0;           // v11.24: pehla trade itna ulta -> ulti LOCK, sirf S6_AutoUnlock OFF ho tab (ON me S6_AU_LockUsd = 2) (v11.23 me 3.0)
+input double S6_MNL_CycleUsd     = 1.0;           // v11.19 USER: cycle ka kul net (pakka + khule) itna -> SAB band (lock se pehle bhi, 2+ trade). 0 = purana TargetUsd
+input double S6_MNL_TargetUsd    = 5.0;           // v11.15 USER: cycle shuru ke balance se itna upar (100 -> 105) -> sab band; naya cycle naye balance se
+input bool   S6_MNL_SLStopAll    = true;           // v11.16 USER: lock ke baad kisi haath ke trade ka $3 SL (ghate me) laga -> poora cycle turant band (jo ghata ho book)
+input double S6_MNL_NetSLUsd     = 10.0;
+input bool   S6_MNL_TrailOn      = true;          // v11.13 USER: har haath ke trade par profit lock (pehla trade lock se pehle + lock ke baad ke sab)
+input double S6_M25_TrailStartUsd = 0.35;         // v11.25 USER: itna munafa -> lock chalu (+$0.35 par +$0.25 pakka) (v11.24 me 0.70)
+input double S6_M25_TrailLockUsd = 0.25;          // v11.25 USER "0.25 lock": pehla pakka munafa (v11.24 me 0.50)
+input double S6_M25_TrailStepUsd = 0.10;          // v11.25 USER "har 0.10 pe aage" (v11.24 me 0.20). Purana note: har itne aage -> lock bhi itna aage (0.70 -> 0.50, 0.90 -> 0.70, 1.10 -> 0.90 ..); +$2 par TP (v11.23 me 0.10)          // aapaat: kul itna ghata (jaise raat ka gap) -> sab band
+// ---- v11.22 USER "$2 LOCK + AUTO UNLOCK" (naye input naam - purana preset $3 wapas na laaye; kuch badalna nahi) ----
+input bool   S6_AutoUnlock       = false;         // v11.25: default OFF (user "aap khud nikalein"; S6_M25_HandsOff dekho) | v11.22 USER: ON = pehla trade -$2 par LOCK, phir EA khud: 15m swing toota -> galat pair band, bacha pair SL $2, kul +$1 ya 24 ghante -> sab band | OFF = v11.21 jaisa (-$3 lock, aage trade aap)
+input double S6_AU_LockUsd       = 2.0;           // pehla trade itna ulta ($, 0.01 lot par) -> ulti LOCK
+input int    S6_AU_UnlockBars    = 16;            // pichhli itni BAND 15m candle ka high / low (16 = 4 ghante; spread zyada ho to 8)
+input double S6_AU_KeptSLUsd     = 2.0;           // unlock ke baad bache pair ka SL ($, 0.01 lot par, unlock ke bhaav se)
+input double S6_AU_MaxHours      = 24.0;          // lock se itne ghante (Sat / Sun nahi gine) me kul +$1 nahi -> sab band (0 = band nahi) | v11.23: S6_Relock ON ho to ye nahi chalta
+// ---- v11.23 USER "RE-LOCK - loss me cut nahi" (naye input naam) ----
+input bool   S6_Relock           = true;          // v11.23 USER: ON = unlock ke baad bache pair par SL nahi; kul wapas neeche aaye -> ulta 0.01 = phir LOCK; agla swing toote -> phir unlock; sirf kul >= S6_RL_TargetUsd par sab band | OFF = v11.22 jaisa (SL $2 + 24 ghante)
+input double S6_RL_TargetUsd     = 1.0;           // cycle kul (pakka + khule) itna -> SAB band (0 = no profit no loss)
+input double S6_RL_BufferUsd     = 0.50;          // unlock ke baad kul, unlock wale kul se itna $ aur neeche aaye tab RE-LOCK (chhote hilne par baar-baar lock na ho; har re-lock me kul lagbhag itna + spread neeche jaata hai)
+input bool   S6_M25_HandsOff     = true;          // v11.25 USER "aap khud nikalein": S6_AutoUnlock OFF ho tab - pehla trade -$2 (S6_M24_LockUsd) par EA ulta trade (LOCK) khole, phir unlock / re-lock nahi; lock wale trade par bhi trail; lock ke baad SL nahi, "doosra SL -> sab band" nahi; kul +$1 -> sab band | false = v11.24 S6 MANUAL jaisa
+input double S6_M25_EmergencyUsd = 0.0;           // v11.25: HandsOff me lock ke baad aapaat - kul itna minus -> sab band. 0 = kabhi ghate me band nahi (aap khud sambhalein)
+input double S6_RL_EmergencyUsd  = 0.0;           // 0 = lock ke baad kabhi ghate me band nahi (user niyam). >0 = kul itna minus -> sab band (sirf suraksha)
+input bool   S6_Saral            = true;          // v11.10 USER: SARAL PLAN ON (main +$1 trail, lock -$3, seedhi +$3 + M5 filter, -$0.50 par tham, cycle +$1) | OFF = bilkul v11.09
+input double S6_SRL_MainArmUsd   = 1.0;           // akela main (lock se pehle) itna + -> trail chalu
+input double S6_SRL_MainLockUsd  = 0.5;           // akela main kam se kam itna pakka
+input double S6_SRL_MainGapUsd   = 0.5;           // akela main peak se itna peeche -> band
+input double S6_SRL_MainCapUsd   = 0.0;           // akela main itne par seedha band (0 = chhat nahi, trail chalta rahe)
+input double S6_SRL_LockGapUsd   = 3.0;           // main itna ulta -> lock (aapka $3 SL)
+input double S6_SRL_StepUsd      = 3.0;           // nayi seedhi tab jab us taraf ki sabse aage wali trade itna + me (lock 97 -> 94 -> 91 ; main 100 -> 103)
+input bool   S6_SRL_MainSideOn   = true;          // main ki disha bhi seedhi (103, 106 ..) | OFF = sirf lock ki disha
+input double S6_SRL_LadArmUsd    = 1.0;           // seedhi (ya jod) itna + -> trail chalu
+input double S6_SRL_LadLockUsd   = 0.5;           // seedhi kam se kam itna pakka
+input double S6_SRL_LadGapUsd    = 0.5;           // seedhi peak se itna peeche -> band
+input bool   S6_SRL_GroupOn      = true;          // ek taraf 2+ seedhi -> jod bhi trail (jodi / tikdi, sirf plus me)
+input double S6_SRL_RearmUsd     = 0.5;           // seedhi trail band hui -> usi taraf nayi tab jab bhaav itna aage badhe
+input double S6_SRL_ThamUsd      = 0.0;           // v11.11 USER "ek jagah ek hi trade": 0 = ulti (thamne wali) trade BAND | >0 = seedhi itne ghate me ulti trade se thami (v11.10 me 0.5)
+input bool   S6_SRL_GullakOn     = true;          // thami jodi pakke munafe (gullak) se band - jeb se nahi
+input double S6_SRL_GullakStuckUsd = 0.5;         // gullak: bina thami seedhi kam se kam itna ghata
+input double S6_SRL_GullakKeepUsd  = 0.0;         // gullak: band ke baad pakka kam se kam itna bache
+input double S6_SRL_CycleUsd     = 1.0;           // v11.10 USER "max $1 pocket": cycle net (pakka + khule) itna -> sab band
+input bool   S6_SRL_LockBookOn   = true;          // cycle me ek baar: lock-disha seedhi ulti jaaye + lock +$1 -> lock book; bhaav lock ke bhaav par wapas -> naya lock
+input double S6_SRL_LockBookUsd  = 1.0;           // lock book kam se kam itne +
+input double S6_SRL_RelockBackUsd = 0.5;          // book ke baad bhaav itna lock ki disha me wapas -> turant naya lock (suraksha)
+input bool   S6_SRL_FilterOn     = true;          // M5 filter: nayi seedhi tabhi jab ADX >= min (trend) aur ulta strong trend na ho
+input ENUM_TIMEFRAMES S6_SRL_FilterTF = PERIOD_M5; // filter ka timeframe
+input int    S6_SRL_AdxPeriod    = 14;
+input double S6_SRL_AdxMin       = 20.0;          // isse kam ADX = sideways -> nayi seedhi ruki
+input double S6_SRL_AdxStrong    = 25.0;          // strong trend: EMA20/EMA50 + close + ADX >= ye + DI
+input int    S6_SRL_EmaFast      = 20;
+input int    S6_SRL_EmaSlow      = 50;
+input double S6_SRL_NetSLUsd     = 40.0;          // aapaat: cycle net itna ghata -> sab band
+input double S6_SRL_BasketSLUsd  = 60.0;          // aapaat: khule trade milake itna ghata -> sab band
 
 input group "========== GENERAL =========="
 input int    MagicNumber        = 111222;
@@ -502,6 +898,7 @@ input int    AppPendingExpiryMin  = 60;     // app pending not filled in this ma
 input int    AppMaxOrderAgeMin    = 10;     // order older than this when EA sees it -> NOT placed (STALE)
 input bool   AppAlignToBroker     = true;   // v6.2: app (TwelveData) aur broker price ka farak level me jodo — live se doori wahi rahe
 input double AppMaxShiftPct       = 0.5;    // v6.2: farak isse zyada (% price) ho to mat khiskao (kuch gadbad maano)
+input double AppMaxLot            = 0.01;   // v11.18 USER: app order ka lot isse bada KABHI nahi (bada ho to SKIP). 0 = seema nahi
 input bool   AppAcceptUntagged    = true;   // v6.8: app ka purana order (account tick ke bina) bhi lagao. 2 account pe EA ho to false rakho
 input bool   AppBatchOCO          = true;   // v5.9: app ka jo order pehle bhare, usi pair ke BAAKI saare app pending cancel (same side bhi)
 
@@ -582,6 +979,7 @@ datetime g_AppLastPoll  = 0;
 datetime g_AppLastOk    = 0;
 string   g_AppStatus    = "OFF";
 bool     g_AppUrlWarned = false;
+bool     g_AppHttpOk1 = false;                               // v11.06 (v11.00 fix wapas): HTTP 200 sirf ek baar
 bool     g_AppAuthWarned = false;
 string   g_AppDone[300];             // keys already handled this session (no double orders)
 int      g_AppDoneN     = 0;
@@ -634,13 +1032,19 @@ int OnInit()
    Print("PERSONAL FX: screen DPI ",dpi," -> panel scale ",DoubleToString(g_S,2),
          (Panel_Scale>0.0 ? " (manual)" : " (auto)"));
 
+   if(Strategy==STRAT_6_HEDGE && S6_Manual && S6_AutoUnlock)      // v11.22
+      Print("PERSONAL FX v11.25 S6 AUTO UNLOCK ON | lock -$", DoubleToString(S6_AU_LockUsd,2), " | unlock ", S6_AU_UnlockBars, "x15m swing (M1 close) | bacha pair SL $",
+            DoubleToString(S6_AU_KeptSLUsd,2), " | kul +$", DoubleToString(S6_MNL_CycleUsd,2), " | ", DoubleToString(S6_AU_MaxHours,0), " ghante (Sat/Sun nahi)");
+   if(Strategy==STRAT_6_HEDGE && S6_Manual && S6_AutoUnlock && S6_Relock)      // v11.23
+      Print("PERSONAL FX v11.25 S6 RE-LOCK ON | bache pair par SL nahi, 24 ghante band nahi | kul unlock se $", DoubleToString(S6_RL_BufferUsd,2),
+            " neeche -> RE-LOCK | sirf kul >= +$", DoubleToString(S6_RL_TargetUsd,2), " par sab band | aapaat ", (S6_RL_EmergencyUsd > 0 ? "-$"+DoubleToString(S6_RL_EmergencyUsd,2) : "BAND (kabhi ghate me nahi)"));
    FbAuthLoad();                                                 // v10.62
    EventSetTimer(1);
    if(ShowPanel) BuildPanel();
 
    if(Strategy==STRAT_6_HEDGE && (ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
-      Alert("PERSONAL FX v10.8: Strategy 6 ke liye HEDGING account chahiye - ye account netting hai, hedge main trade ko kaat dega!");
-   Print("PERSONAL FX v10.8 Loaded | STRATEGY ", (Strategy==STRAT_6_HEDGE ? "6 (hedge ladder: TP $"+DoubleToString(S6_TP_Usd,2)+"/0.01L, gap $"+DoubleToString(S6_Gap_Usd,2)+", hedge "+DoubleToString(S6_HedgeLot,2)+", basket +$"+DoubleToString(S6_BasketTP_Usd,2)+", cycle +$"+DoubleToString(S6_CycleTP_Usd,2)+", net +$"+DoubleToString(S6_CycleNetUsd,2)+", lock +$"+DoubleToString(S6_LockUsd,2)+" @ +$"+DoubleToString(MathMax(S6_LockUsd,S6_LockArmUsd),2)+")"
+      Alert("PERSONAL FX v11.25: Strategy 6 ke liye HEDGING account chahiye - ye account netting hai, hedge main trade ko kaat dega!");
+   Print("PERSONAL FX v11.25 Loaded | STRATEGY ", (Strategy==STRAT_6_HEDGE ? "6 (hedge ladder: TP $"+DoubleToString(S6_TP_Usd,2)+"/0.01L, gap $"+DoubleToString(S6_Gap_Usd,2)+", hedge "+DoubleToString(S6_HedgeLot,2)+", basket +$"+DoubleToString(S6_BasketTP_Usd,2)+", cycle +$"+DoubleToString(S6_CycleTP_Usd,2)+", net +$"+DoubleToString(S6_CycleNetUsd,2)+", lock +$"+DoubleToString(S6_LockUsd,2)+" @ +$"+DoubleToString(MathMax(S6_LockUsd,S6_LockArmUsd),2)+(S6_KeepFirstHedge ? ", USER NIYAM: pehla hedge pakka, upar +$"+DoubleToString(S6_UpGap_Usd,2)+" lock $"+DoubleToString(S6_UpLockUsd,2)+" trail $"+DoubleToString(S6_UpTrailGap_Usd,2)+" kadam $"+DoubleToString(S6_UpTrailStep_Usd,2)+(S6_BothLadder && S6_RuleL ? ", v10.96 NIYAM L (seedhi -$"+DoubleToString(S6_LadderSL_Usd,2)+" SL, +$"+DoubleToString(S6_SmallArmUsd,2)+" -> +$"+DoubleToString(S6_SmallLockUsd,2)+", net SL -$"+DoubleToString(S6_CycleNetSL_Usd,2)+")" : "")+(S6_BothLadder ? ", v10.95 DONO TARAF SEEDHI (BUY seedhi +$"+DoubleToString(S6_UpGap_Usd,2)+", lock +$"+DoubleToString(MathMax(S6_LockUsd,S6_LockArmUsd),2)+" -> +$"+DoubleToString(S6_LockUsd,2)+", jodi)" : (S6_UpLot2Sell ? ", 2 hedge khule -> upar "+DoubleToString(2.0*S6_HedgeLot,2) : ""))+", net fixed" : "")+")"
          : Strategy==STRAT_4_RECOVER ? "4 (scalp +$"+DoubleToString(S4_TP_Usd,2)+" / -$"+DoubleToString(S4_SL_Usd,2)+" + RECOVERY $"+DoubleToString(S4_BigTP_Usd,2)+", lock +$"+DoubleToString(S4_LockTo_Usd,2)+" @ $"+DoubleToString(S4_LockAt_Usd,2)+", NO grid)"
          : Strategy==STRAT_3_SCALP ? "3 (scalp: +$"+DoubleToString(S3_TP_Usd,2)+" TP / -$"+DoubleToString(S3_SL_Usd,2)+" SL, NO grid)"
          : Strategy==STRAT_2_SL ? "2 ($"+DoubleToString(S2_SL_Usd,2)+" SL + $"+DoubleToString(Grid_TP_Dollar,2)+" TP + lock, NO grid)" : "1 (grid + martingale, v6.9 jaisa)"),
@@ -655,6 +1059,7 @@ void OnDeinit(const int reason)
 {
    EventKillTimer();
    ObjectsDeleteAll(0, "PFX_");
+   ObjectDelete(0, "PFXS6NOW");                                  // v11.10 SARAL label
 }
 
 void OnTimer()
@@ -697,6 +1102,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
                         const MqlTradeRequest &request,
                         const MqlTradeResult &result)
 {
+   S6LgTrans(trans);            // v10.94: har trade / pending Firebase log me
    if(trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
    ManageAppBatchOCO();         // v5.9: app batch — pehle ye (status CANCELLED likhta hai)
    ManageOCOPending();          // a pending may have just filled -> remove leftovers instantly
@@ -1448,6 +1854,27 @@ bool S6IsHedge()
    return (posInfo.Magic()==MagicNumber && StringFind(PosComment(),"PFX6H")==0);
 }
 
+// v10.9: upar wala main-disha trade (user niyam), comment "PFX6U"
+bool S6IsUp()
+{
+   return (posInfo.Magic()==MagicNumber && StringFind(PosComment(),"PFX6U")==0);
+}
+
+// v10.9: ek band position ka pakka P/L (main lock se band ho gaya ho)
+double S6PosClosedPL(ulong pid)
+{
+   if(pid==0 || !HistorySelectByPosition((long)pid)) return 0;
+   double r = 0;
+   for(int d=0; d<HistoryDealsTotal(); d++)
+   {
+      ulong dl = HistoryDealGetTicket(d); if(dl==0) continue;
+      long en = HistoryDealGetInteger(dl, DEAL_ENTRY);
+      if(en!=DEAL_ENTRY_OUT && en!=DEAL_ENTRY_OUT_BY) continue;
+      r += HistoryDealGetDouble(dl,DEAL_PROFIT)+HistoryDealGetDouble(dl,DEAL_SWAP)+HistoryDealGetDouble(dl,DEAL_COMMISSION);
+   }
+   return r;
+}
+
 string S6Gv(string what, string sym) { return "PFX6"+what+"_"+IntegerToString(MagicNumber)+"_"+sym; }
 
 double S6GvGet(string name) { return GlobalVariableCheck(name) ? GlobalVariableGet(name) : 0; }
@@ -1460,13 +1887,17 @@ void S6Push(string m)
    g_S6ActAt = GetTickCount64();                                 // v8.9: abhi trade hua - app ka data thoda ruke
    if(StringFind(m,"nahi laga")>=0 || StringFind(m,"nahi khula")>=0) S6LvErr(m);   // v9.0: margin / max trades
    S6LvEvent(m);                                                 // v8.7: app ke events me bhi (v8.9: queue)
+   S6LgAdd("E", "", m, "");                                      // v10.94: log me bhi
 }
 
 //+------------------------------------------------------------------+
 //|  v8.7 S6 LIVE APP - Firebase /personalfx/s6live/<key>/...         |
 //+------------------------------------------------------------------+
 string   g_LvSym[30]; ulong g_LvMain[30]; long g_LvStart[30]; double g_LvMinTot[30];
+double   g_LvTgP[30], g_LvTgS[30], g_LvTgU[30], g_LvTgPk[30], g_LvTgN[30]; int g_LvTgTr[30]; datetime g_LvTgAt[30];   // v10.92: target bhaav app ko
 int      g_LvHedges[30]; string g_LvWhy[30]; datetime g_LvWhyAt[30]; ulong g_LvPushAt[30];
+datetime g_S6PrevWarn = 0;                                      // v11.08: "pichhli plus me nahi" print har 60 sec
+double   g_LvMinNet[30], g_LvWorstPx[30]; datetime g_LvWorstAt[30]; int g_LvMaxPos[30];   // v10.99 (v11.07 wapas): cycle MAX DD sandesh
 int      g_LvDir[30]; double g_LvLot[30], g_LvOpen[30]; int g_LvN = 0; ulong g_LvHbAt = 0; ulong g_LvLogAt[30];
 
 bool S6LiveBase()                                                // v9.0: app tak bhejna mumkin (Strategy kuch bhi)
@@ -1529,6 +1960,80 @@ void S6LvEvent(string m)
    if(g_EvN >= 60) { g_EvQ = ""; g_EvN = 0; }                   // bahut jama - purane chhodo
    g_EvQ += (g_EvN++ ? "," : "") + "\""+k+"\":{\"t\":"+IntegerToString(ms)+",\"m\":\""+AppJsonSafe(m)+"\"}";
 }
+// ---------- v10.94 S6 LOG: Firebase log/<IST din>/ (app 📜 LOG tab) ----------
+ulong g_LgHaalAt[30];                                         // v10.94: har pair ka HAAL log samay
+string g_LgQ = ""; int g_LgN = 0, g_LgSeq = 0, g_LgDelK = 10; ulong g_LgAt = 0; string g_LgDelDay = "";
+string S6LgDay(long gmtSec)
+{
+   MqlDateTime d; TimeToStruct((datetime)(gmtSec + 19800), d);   // IST din (GMT + 5:30)
+   return StringFormat("%04d%02d%02d", d.year, d.mon, d.day);
+}
+void S6LgAdd(string kind, string sym, string m, string extra)
+{
+   if(!S6_LogOn || !S6LiveBase()) return;
+   long sec = (long)TimeGMT(), ms = sec*1000 + (long)(GetTickCount64() % 1000);
+   string k = S6LgDay(sec)+"/l"+IntegerToString(ms)+"_"+IntegerToString(g_LgSeq++ % 1000);
+   if(g_LgN >= 200) { g_LgQ = ""; g_LgN = 0; }                   // bahut jama (net band?) - purane chhodo
+   g_LgQ += (g_LgN++ ? "," : "") + "\""+k+"\":{\"t\":"+IntegerToString(ms)+",\"k\":\""+kind+"\",\"s\":\""+AppJsonSafe(sym)+"\",\"m\":\""+AppJsonSafe(m)+"\""+extra+"}";
+}
+void S6Log(string sym, string m) { Print(m); S6LgAdd("L", sym, m, ""); }
+string S6LgOType(long t)
+{
+   switch((int)t)
+   {
+      case ORDER_TYPE_BUY_LIMIT:  return "BUY LIMIT";
+      case ORDER_TYPE_SELL_LIMIT: return "SELL LIMIT";
+      case ORDER_TYPE_BUY_STOP:   return "BUY STOP";
+      case ORDER_TYPE_SELL_STOP:  return "SELL STOP";
+      case ORDER_TYPE_BUY_STOP_LIMIT:  return "BUY STOP LIMIT";
+      case ORDER_TYPE_SELL_STOP_LIMIT: return "SELL STOP LIMIT";
+   }
+   return "ORDER";
+}
+// har trade khula / band + har pending laga / bhara / hata (apna magic ya haath ka)
+void S6LgTrans(const MqlTradeTransaction &tr)
+{
+   if(!S6_LogOn || !S6LiveBase()) return;
+   if(tr.type == TRADE_TRANSACTION_ORDER_ADD || tr.type == TRADE_TRANSACTION_ORDER_DELETE)
+   {
+      if(tr.order_type == ORDER_TYPE_BUY || tr.order_type == ORDER_TYPE_SELL || tr.order_type == ORDER_TYPE_CLOSE_BY) return;   // market = deal me aata hai
+      long mg = -1; string cm = ""; double vol = tr.volume, px = tr.price;
+      if(tr.type == TRADE_TRANSACTION_ORDER_ADD && OrderSelect(tr.order))
+      { mg = OrderGetInteger(ORDER_MAGIC); cm = OrderGetString(ORDER_COMMENT); vol = OrderGetDouble(ORDER_VOLUME_INITIAL); px = OrderGetDouble(ORDER_PRICE_OPEN); }
+      else if(HistoryOrderSelect(tr.order))
+      { mg = HistoryOrderGetInteger(tr.order, ORDER_MAGIC); cm = HistoryOrderGetString(tr.order, ORDER_COMMENT); vol = HistoryOrderGetDouble(tr.order, ORDER_VOLUME_INITIAL); px = HistoryOrderGetDouble(tr.order, ORDER_PRICE_OPEN); }
+      if(mg != -1 && mg != MagicNumber && mg != 0) return;
+      int dg = (int)SymbolInfoInteger(tr.symbol, SYMBOL_DIGITS);
+      string st = (tr.type == TRADE_TRANSACTION_ORDER_ADD) ? "PENDING LAGA"
+                : tr.order_state == ORDER_STATE_FILLED ? "PENDING BHARA"
+                : tr.order_state == ORDER_STATE_EXPIRED ? "PENDING EXPIRE" : "PENDING HATA";
+      string m = st+" "+S6LgOType(tr.order_type)+" "+DoubleToString(vol,2)+" "+tr.symbol+" @ "+DoubleToString(px,dg)
+               +" #"+IntegerToString((long)tr.order)+(cm!="" ? " ["+cm+"]" : "")+(mg==0 ? " (haath)" : "");
+      S6LgAdd("O", tr.symbol, m, ",\"p\":"+DoubleToString(px,dg)+",\"v\":"+DoubleToString(vol,2)+",\"c\":\""+AppJsonSafe(cm)+"\"");
+      return;
+   }
+   if(tr.type != TRADE_TRANSACTION_DEAL_ADD || !HistoryDealSelect(tr.deal)) return;
+   long mg = HistoryDealGetInteger(tr.deal, DEAL_MAGIC);
+   if(mg != MagicNumber && mg != 0) return;
+   long ty = HistoryDealGetInteger(tr.deal, DEAL_TYPE);
+   if(ty != DEAL_TYPE_BUY && ty != DEAL_TYPE_SELL) return;
+   long en = HistoryDealGetInteger(tr.deal, DEAL_ENTRY), rs = HistoryDealGetInteger(tr.deal, DEAL_REASON);
+   string sym = HistoryDealGetString(tr.deal, DEAL_SYMBOL), cm = HistoryDealGetString(tr.deal, DEAL_COMMENT);
+   int dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+   double px = HistoryDealGetDouble(tr.deal, DEAL_PRICE), vol = HistoryDealGetDouble(tr.deal, DEAL_VOLUME);
+   double pl = HistoryDealGetDouble(tr.deal, DEAL_PROFIT)+HistoryDealGetDouble(tr.deal, DEAL_SWAP)+HistoryDealGetDouble(tr.deal, DEAL_COMMISSION);
+   long pos = HistoryDealGetInteger(tr.deal, DEAL_POSITION_ID);
+   bool isIn = (en == DEAL_ENTRY_IN);
+   string why = rs==DEAL_REASON_TP ? "TP" : rs==DEAL_REASON_SL ? "S/L" : rs==DEAL_REASON_SO ? "STOP OUT" : rs==DEAL_REASON_EXPERT ? "EA"
+              : (rs==DEAL_REASON_CLIENT || rs==DEAL_REASON_MOBILE || rs==DEAL_REASON_WEB) ? "haath" : "";
+   // band deal ki disha ulti hoti hai (BUY band = SELL deal) - trade ki disha dikhao
+   string side = isIn ? (ty==DEAL_TYPE_BUY ? "BUY" : "SELL") : (ty==DEAL_TYPE_BUY ? "SELL" : "BUY");
+   string m = (isIn ? "KHULA " : "BAND ")+side+" "+DoubleToString(vol,2)+" "+sym+" @ "+DoubleToString(px,dg)+" #"+IntegerToString(pos)
+            +(isIn ? "" : " $"+DoubleToString(pl,2))+(cm!="" ? " ["+cm+"]" : "")+(why!="" ? " ("+why+")" : "");
+   S6LgAdd("D", sym, m, ",\"p\":"+DoubleToString(px,dg)+",\"v\":"+DoubleToString(vol,2)+",\"pl\":"+DoubleToString(isIn ? 0 : pl,2)
+          +",\"io\":\""+(isIn?"in":"out")+"\",\"d\":\""+side+"\",\"pos\":"+IntegerToString(pos)+",\"c\":\""+AppJsonSafe(cm)+"\"");
+}
+
 // OnTimer ke aakhir: ek baar me sirf EK request, aur trade action ke 1.5 sec baad hi
 void S6LvFlush()
 {
@@ -1542,6 +2047,30 @@ void S6LvFlush()
       AppHttp("POST", S6LvUrl("events"), "{"+g_EvQ+"}", "X-HTTP-Method-Override: PATCH\r\n", resp, code);
       g_EvQ = ""; g_EvN = 0;
       return;
+   }
+   if(g_LgN > 0 && (g_LgN >= 20 || g_LgAt == 0 || now - g_LgAt >= 10000))   // v10.94: log
+   {
+      g_LgAt = now;
+      AppHttp("POST", S6LvUrl("log"), "{"+g_LgQ+"}", "X-HTTP-Method-Override: PATCH\r\n", resp, code);
+      if(code == 200) { g_LgQ = ""; g_LgN = 0; }                 // fail -> agli baar phir (200 tak jama)
+      return;
+   }
+   if(S6_LogOn && S6_LogKeepDays > 0)                              // v10.94: purane din mitao (shuru me 10 din peeche tak, phir roz ek)
+   {
+      long nowS = (long)TimeGMT();
+      if(g_LgDelK >= 0)
+      {
+         string dK = S6LgDay(nowS - (long)(S6_LogKeepDays + g_LgDelK)*86400); g_LgDelK--;
+         AppHttp("POST", S6LvUrl("log/"+dK), "null", "X-HTTP-Method-Override: PUT\r\n", resp, code);
+         return;
+      }
+      string d0 = S6LgDay(nowS - (long)S6_LogKeepDays*86400);
+      if(d0 != g_LgDelDay)
+      {
+         g_LgDelDay = d0;
+         AppHttp("POST", S6LvUrl("log/"+d0), "null", "X-HTTP-Method-Override: PUT\r\n", resp, code);
+         return;
+      }
    }
    if(g_QN > 0)
    {
@@ -1564,7 +2093,7 @@ void S6LvHeartbeat()
    for(int e=0; e<g_ErrN; e++){ int ix = (g_ErrPos - 1 - e + 20) % 20; er += (e>0?",":"")+"{\"t\":"+IntegerToString(g_ErrT[ix])+",\"m\":\""+AppJsonSafe(g_ErrM[ix])+"\"}"; }
    string hl = "";
    for(int e=0; e<g_HaalN; e++){ int ix = (g_HaalPos - 1 - e + 30) % 30; hl += (e>0?",":"")+g_HaalJ[ix]; }
-   string body = "{\"at\":"+IntegerToString((long)TimeGMT()*1000)+",\"v\":\"10.6\",\"strat\":"+IntegerToString((int)Strategy)
+   string body = "{\"at\":"+IntegerToString((long)TimeGMT()*1000)+",\"v\":\"11.25\",\"strat\":"+IntegerToString((int)Strategy)
                +",\"ta\":"+(TerminalInfoInteger(TERMINAL_TRADE_ALLOWED)?"true":"false")+",\"ea\":"+(MQLInfoInteger(MQL_TRADE_ALLOWED)?"true":"false")
                +",\"conn\":"+(TerminalInfoInteger(TERMINAL_CONNECTED)?"true":"false")+",\"ping\":"+IntegerToString((int)(TerminalInfoInteger(TERMINAL_PING_LAST)/1000))
                +",\"ml\":"+S6N(AccountInfoDouble(ACCOUNT_MARGIN_LEVEL),1)+",\"fm\":"+S6N(AccountInfoDouble(ACCOUNT_MARGIN_FREE),2)
@@ -1575,7 +2104,8 @@ void S6LvHeartbeat()
                +((AccountInfoInteger(ACCOUNT_TRADE_MODE)==ACCOUNT_TRADE_MODE_REAL)?"false":"true")
                +",\"cfg\":{\"tp\":"+S6N(S6_TP_Usd,2)+",\"gap\":"+S6N(S6_Gap_Usd,2)+",\"hlot\":"+S6N(S6_HedgeLot,2)+",\"basket\":"+S6N(S6_BasketTP_Usd,2)
                +",\"cycle\":"+S6N(S6_CycleTP_Usd,2)+",\"net\":"+S6N(S6_CycleNetUsd,2)+",\"sl\":"+S6N(S6_BasketSL_Usd,2)+",\"lock\":"+S6N(S6_LockUsd,2)
-               +",\"arm\":"+S6N(MathMax(S6_LockUsd,S6_LockArmUsd),2)+",\"ahead\":"+IntegerToString(S6_PendingAhead)+",\"b2\":"+(S6_SecondBuyOn?"1":"0")+"}}";
+               +",\"arm\":"+S6N(MathMax(S6_LockUsd,S6_LockArmUsd),2)+",\"ahead\":"+IntegerToString(S6_PendingAhead)+",\"b2\":"+(S6_SecondBuyOn?"1":"0")
+               +",\"trail\":"+S6N((S6_UseNetTrail && !S6_KeepFirstHedge) ? S6_NetTrailStart : 0,2)+",\"tgap\":"+S6N(S6_NetTrailGap,2)+",\"tmin\":"+S6N(S6_NetTrailMin,2)+",\"kfh\":"+(S6_KeepFirstHedge?"1":"0")+",\"ugap\":"+S6N(S6_UpGap_Usd,2)+",\"u2\":"+((S6_KeepFirstHedge && S6_UpLot2Sell && !S6_BothLadder)?"1":"0")+",\"sym\":"+((S6_KeepFirstHedge && S6_BothLadder)?"1":"0")+",\"rl\":"+((S6_KeepFirstHedge && S6_BothLadder && S6_RuleL)?"1":"0")+",\"lsl\":"+S6N(S6_LadderSL_Usd,2)+",\"sa\":"+S6N(S6_SmallArmUsd,2)+",\"sk\":"+S6N(S6_SmallLockUsd,2)+",\"nsl\":"+S6N(S6_CycleNetSL_Usd,2)+"}}";   // v10.92; v10.93: kfh/ugap/u2; v10.95: sym
    S6LvPut("hb", body);
 }
 
@@ -1588,11 +2118,19 @@ void S6LvLive(string sym, ulong mTk, int mDir, double mOpen, double mVol, double
    if(g_LvMain[i]!=mTk)
    {
       if(g_LvMain[i]!=0) S6LvFinalize(i);                        // pichla cycle (agar band hua) pehle likho
-      g_LvMain[i]=mTk; g_LvStart[i]=mMs; g_LvMinTot[i]=0; g_LvHedges[i]=hn; g_LvDir[i]=mDir; g_LvLot[i]=mVol; g_LvOpen[i]=mOpen; g_LvWhy[i]="";
+      string gkD = IntegerToString((long)mTk);                   // v10.99: DD GV se (EA restart ke baad bhi yaad)
+      g_LvMinNet[i]=S6GvGet("PFX6DN_"+gkD); g_LvWorstPx[i]=S6GvGet("PFX6DP_"+gkD); g_LvWorstAt[i]=(datetime)S6GvGet("PFX6DT_"+gkD); g_LvMaxPos[i]=(int)S6GvGet("PFX6DC_"+gkD);
+      g_LvMain[i]=mTk; g_LvStart[i]=mMs; g_LvMinTot[i]=S6GvGet("PFX6DF_"+gkD); g_LvHedges[i]=hn; g_LvDir[i]=mDir; g_LvLot[i]=mVol; g_LvOpen[i]=mOpen; g_LvWhy[i]="";
       S6LvEvent("PERSONAL FX S6: naya cycle "+sym+" "+(mDir==1?"BUY":"SELL")+" "+DoubleToString(mVol,2)+" @ "+DoubleToString(mOpen,(int)SymbolInfoInteger(sym,SYMBOL_DIGITS)));
       g_LvPushAt[i]=0;
    }
-   if(total < g_LvMinTot[i]) g_LvMinTot[i] = total;
+   string gkT = IntegerToString((long)mTk);                      // v10.99
+   if(total < g_LvMinTot[i])
+   {
+      g_LvMinTot[i] = total; g_LvWorstPx[i] = SymbolInfoDouble(sym, SYMBOL_BID); g_LvWorstAt[i] = TimeCurrent();
+      GlobalVariableSet("PFX6DF_"+gkT, total); GlobalVariableSet("PFX6DP_"+gkT, g_LvWorstPx[i]); GlobalVariableSet("PFX6DT_"+gkT, (double)g_LvWorstAt[i]);
+   }
+   { int pcD = GetSymbolPositionCount(sym); if(pcD > g_LvMaxPos[i]){ g_LvMaxPos[i] = pcD; GlobalVariableSet("PFX6DC_"+gkT, pcD); } }
    ulong now = GetTickCount64();
    if(g_LvPushAt[i]!=0 && now - g_LvPushAt[i] < (ulong)MathMax(1,S6_LivePushSec)*1000) return;
    g_LvPushAt[i] = now;
@@ -1600,6 +2138,8 @@ void S6LvLive(string sym, ulong mTk, int mDir, double mOpen, double mVol, double
    double k    = ProfitPerPriceUnitPerLot(sym);
    double gap  = (k>0 && S6_Gap_Usd>0) ? S6_Gap_Usd/(k*0.01) : 0;
    double real = S6Realized(sym, (datetime)(mMs/1000) - 5, (long)mTk);   // v10.8
+   if(!PositionSelectByTicket(mTk)) real += S6PosClosedPL(mTk);   // v10.9: main lock se band, cycle chalu
+   if(real + total < g_LvMinNet[i]){ g_LvMinNet[i] = real + total; GlobalVariableSet("PFX6DN_"+gkT, g_LvMinNet[i]); }   // v10.99: net DD
    string hs = "";
    for(int j=0; j<hn; j++)
    {
@@ -1615,13 +2155,33 @@ void S6LvLive(string sym, ulong mTk, int mDir, double mOpen, double mVol, double
       string cm = OrderGetString(ORDER_COMMENT); if(StringFind(cm,"PFX6H")!=0 || cm=="PFX6HB") continue;
       ps += (np++?",":"")+"{\"n\":"+IntegerToString((int)StringToInteger(StringSubstr(cm,5)))+",\"p\":"+S6N(OrderGetDouble(ORDER_PRICE_OPEN),dg)+"}";
    }
+   string us = ""; int nu = 0;                                   // v10.95: BUY seedhi / upar wale trade (PFX6U) app ko
+   for(int p=0; p<PositionsTotal(); p++)
+   {
+      if(!posInfo.SelectByIndex(p)) continue;
+      if(posInfo.Symbol()!=sym || !IsOurPos() || !S6IsUp()) continue;
+      int ul = (gap > 0) ? (int)MathRound(mDir*(posInfo.PriceOpen() - mOpen)/gap) : 0;
+      bool ua = (S6GvGet("PFX6LA_"+IntegerToString((long)posInfo.Ticket()))==1 || S6GvGet("PFX6UA_"+IntegerToString((long)posInfo.Ticket()))==1);
+      us += (nu++?",":"")+"{\"n\":"+IntegerToString(ul)+",\"o\":"+S6N(posInfo.PriceOpen(),dg)+",\"pl\":"+S6N(posInfo.Profit()+posInfo.Swap(),2)+",\"lot\":"+S6N(posInfo.Volume(),2)+",\"a\":"+(ua?"1":"0")+"}";
+   }
+   string ups = ""; int nup = 0;
+   for(int o=OrdersTotal()-1; o>=0; o--)
+   {
+      ulong ot = OrderGetTicket(o); if(ot==0) continue;
+      if(OrderGetString(ORDER_SYMBOL)!=sym || OrderGetInteger(ORDER_MAGIC)!=MagicNumber) continue;
+      if(StringFind(OrderGetString(ORDER_COMMENT),"PFX6U")!=0) continue;
+      ups += (nup++?",":"")+"{\"p\":"+S6N(OrderGetDouble(ORDER_PRICE_OPEN),dg)+",\"lot\":"+S6N(OrderGetDouble(ORDER_VOLUME_CURRENT),2)+"}";
+   }
    string body = "{\"at\":"+IntegerToString((long)TimeGMT()*1000)+",\"state\":\"RUN\",\"sym\":\""+sym+"\",\"dg\":"+IntegerToString(dg)
       +",\"dir\":\""+(mDir==1?"BUY":"SELL")+"\",\"lot\":"+S6N(mVol,2)+",\"open\":"+S6N(mOpen,dg)+",\"tp\":"+S6N(mTP,dg)
       +",\"bid\":"+S6N(SymbolInfoDouble(sym,SYMBOL_BID),dg)+",\"ask\":"+S6N(SymbolInfoDouble(sym,SYMBOL_ASK),dg)+",\"sp\":"+S6N(SymbolInfoDouble(sym,SYMBOL_ASK)-SymbolInfoDouble(sym,SYMBOL_BID),dg)+",\"gapPx\":"+S6N(gap,dg)
       +",\"mpl\":"+S6N(mPL,2)+",\"hpl\":"+S6N(sumH,2)+",\"tot\":"+S6N(total,2)+",\"banked\":"+S6N(real,2)+",\"net\":"+S6N(real+total,2)
       +",\"dd\":"+S6N(g_LvMinTot[i],2)+",\"start\":"+IntegerToString(mMs - (long)(TimeTradeServer()-TimeGMT())*1000)+",\"nh\":"+IntegerToString(hn)+",\"used\":"+IntegerToString(g_LvHedges[i])
       +",\"bal\":"+S6N(AccountInfoDouble(ACCOUNT_BALANCE),2)+",\"eq\":"+S6N(AccountInfoDouble(ACCOUNT_EQUITY),2)
-      +",\"hedges\":["+hs+"],\"pend\":["+ps+"]}";
+      +(g_LvTgAt[i] > 0 && TimeCurrent() - g_LvTgAt[i] <= 120   // v10.92: kis bhaav par sab band (EA ka apna hisaab)
+        ? ",\"tg\":{\"p\":"+S6N(g_LvTgP[i],dg)+",\"usd\":"+S6N(g_LvTgU[i],2)+",\"tr\":"+IntegerToString(g_LvTgTr[i])+",\"pk\":"+S6N(g_LvTgPk[i],2)
+          +",\"net\":"+S6N(g_LvTgN[i],2)+",\"sl\":"+S6N(g_LvTgS[i],dg)+",\"slUsd\":"+S6N(S6_BasketSL_Usd,2)+"}" : "")
+      +",\"hedges\":["+hs+"],\"pend\":["+ps+"],\"ups\":["+us+"],\"upend\":["+ups+"]}";   // v10.95: ups / upend
    S6LvPut("live/"+S6LvKey(sym), body);
 }
 
@@ -1631,7 +2191,6 @@ void S6LvFinalize(int i)
    if(i<0 || g_LvMain[i]==0) return;
    ulong mTk = g_LvMain[i]; string sym = g_LvSym[i];
    g_LvMain[i] = 0;
-   if(!S6LiveOK()) return;
    double mainPL = 0; long reason = -1; datetime endT = TimeCurrent();
    if(HistorySelectByPosition(mTk))
       for(int d=0; d<HistoryDealsTotal(); d++)
@@ -1650,6 +2209,24 @@ void S6LvFinalize(int i)
    long off = (long)(TimeTradeServer()-TimeGMT())*1000;
    int dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
    double pl = mainPL + hedgePL;
+   // ---------- v10.99 USER (v11.07 wapas): cycle band -> phone par MAX DD ----------
+   {
+      string gkF = IntegerToString((long)mTk);
+      double kF = ProfitPerPriceUnitPerLot(sym);
+      double mnN = MathMin(g_LvMinNet[i], 0), mnT = MathMin(g_LvMinTot[i], 0);
+      long   durS = (long)endT - (long)st; if(durS < 0) durS = 0;
+      string durT = (durS >= 3600 ? IntegerToString(durS/3600)+" ghanta " : "")+IntegerToString((durS%3600)/60)+" min";
+      string wpT  = (g_LvWorstPx[i] > 0 && kF > 0 && g_LvOpen[i] > 0)
+                    ? " | sabse bura bhaav "+DoubleToString(100.0 + (g_LvWorstPx[i]-g_LvOpen[i])*kF*0.01, 1)+" (main 100)"+(g_LvWorstAt[i] > 0 ? " @ "+TimeToString(g_LvWorstAt[i], TIME_MINUTES) : "") : "";
+      string ddM  = "PERSONAL FX S6: CYCLE BAND "+sym+" "+(pl>=0?"+$":"-$")+DoubleToString(MathAbs(pl),2)+" ("+why+")"
+                    +" | MAX DD khule -$"+DoubleToString(MathAbs(mnT),2)+" | net -$"+DoubleToString(MathAbs(mnN),2)
+                    +wpT+" | "+durT+" | ek saath max "+IntegerToString(g_LvMaxPos[i])+" trade";
+      Print(ddM);
+      if(S6_CycleDDPush && UsePushNotify) SendNotification(ddM);
+      S6LgAdd("E", sym, ddM, "");
+      GlobalVariableDel("PFX6DF_"+gkF); GlobalVariableDel("PFX6DN_"+gkF); GlobalVariableDel("PFX6DP_"+gkF); GlobalVariableDel("PFX6DT_"+gkF); GlobalVariableDel("PFX6DC_"+gkF);
+   }
+   if(!S6LiveOK()) return;
    string body = "{\"start\":"+IntegerToString(g_LvStart[i]-off)+",\"end\":"+IntegerToString((long)endT*1000-off)+",\"sym\":\""+sym
       +"\",\"dir\":\""+(g_LvDir[i]==1?"BUY":"SELL")+"\",\"lot\":"+S6N(g_LvLot[i],2)+",\"open\":"+S6N(g_LvOpen[i],dg)
       +",\"res\":\""+AppJsonSafe(why)+"\",\"pl\":"+S6N(pl,2)+",\"mpl\":"+S6N(mainPL,2)+",\"hpl\":"+S6N(hedgePL,2)
@@ -1666,7 +2243,12 @@ void S6LvCheck()
    S6LvHeartbeat();                                              // v9.0: Strategy 6 na ho tab bhi (app me dikhe)
    if(Strategy!=STRAT_6_HEDGE) return;
    for(int i=0; i<g_LvN; i++)
-      if(g_LvMain[i]!=0 && !PositionSelectByTicket(g_LvMain[i])) S6LvFinalize(i);
+      if(g_LvMain[i]!=0 && !PositionSelectByTicket(g_LvMain[i]))
+      {
+         string vs = S6Gv("VT", g_LvSym[i]);                       // v10.9: main lock se band, baaki cycle khula -> abhi nahi
+         if(S6_KeepFirstHedge && GlobalVariableCheck(vs) && (ulong)GlobalVariableGet(vs)==g_LvMain[i] && GetSymbolPositionCount(g_LvSym[i]) > 0) continue;
+         S6LvFinalize(i);
+      }
 }
 
 // broker TP: open se itne $ (swap milake) par; zaroorat ho tabhi badlo
@@ -1787,7 +2369,8 @@ void S6DeletePendings(string sym)
       if(ot==0) continue;
       if(OrderGetString(ORDER_SYMBOL)!=sym) continue;
       if(OrderGetInteger(ORDER_MAGIC)!=MagicNumber) continue;
-      if(StringFind(OrderGetString(ORDER_COMMENT),"PFX6H")!=0) continue;
+      string cmD = OrderGetString(ORDER_COMMENT);
+      if(StringFind(cmD,"PFX6H")!=0 && StringFind(cmD,"PFX6U")!=0) continue;   // v10.9: upar wala pending bhi
       trade.OrderDelete(ot);
    }
 }
@@ -1800,7 +2383,8 @@ void S6CleanPendings()
       ulong ot = OrderGetTicket(i);
       if(ot==0) continue;
       if(OrderGetInteger(ORDER_MAGIC)!=MagicNumber) continue;
-      if(StringFind(OrderGetString(ORDER_COMMENT),"PFX6H")!=0) continue;
+      string cmC = OrderGetString(ORDER_COMMENT);
+      if(StringFind(cmC,"PFX6H")!=0 && StringFind(cmC,"PFX6U")!=0) continue;   // v10.9
       string sym = OrderGetString(ORDER_SYMBOL);
       bool hasMain = false;
       if(Strategy==STRAT_6_HEDGE)
@@ -1811,7 +2395,7 @@ void S6CleanPendings()
             if(!S6IsHedge()) hasMain = true;
          }
       if(!hasMain && OrderSelect(ot))
-         if(trade.OrderDelete(ot)) Print("PERSONAL FX S6: bina main ka pending hataya ", sym, " #", ot);
+         if(trade.OrderDelete(ot)) S6Log(sym, "PERSONAL FX S6: bina main ka pending hataya "+sym+" #"+IntegerToString((long)ot));
    }
 }
 
@@ -1819,20 +2403,21 @@ void S6CleanPendings()
 int S6CloseCycle(string sym, ulong &hTk[], int hn, ulong mTk, ulong b2Tk)
 {
    S6DeletePendings(sym);
-   int need = hn + (mTk!=0 ? 1 : 0) + (b2Tk!=0 ? 1 : 0), ok = 0;
-   for(int i=hn-1; i>=0; i--) if(trade.PositionClose(hTk[i])){ ok++; GlobalVariableDel("PFX6A_"+IntegerToString((long)hTk[i])); }
-   if(mTk!=0 && trade.PositionClose(mTk)){ ok++; S6SlotsClear(mTk); }
+   bool mAlive = (mTk!=0 && PositionSelectByTicket(mTk));       // v10.9: main lock se pehle band ho chuka ho sakta hai
+   int need = hn + (mAlive ? 1 : 0) + (b2Tk!=0 ? 1 : 0), ok = 0;
+   for(int i=hn-1; i>=0; i--) if(trade.PositionClose(hTk[i])){ ok++; GlobalVariableDel("PFX6A_"+IntegerToString((long)hTk[i])); GlobalVariableDel("PFX6SM_"+IntegerToString((long)hTk[i])); }   // v10.96: SM
+   if(mAlive){ if(trade.PositionClose(mTk)){ ok++; S6SlotsClear(mTk); } }
+   else if(mTk!=0) S6SlotsClear(mTk);
    if(b2Tk!=0 && trade.PositionClose(b2Tk)) ok++;
-   if(mTk!=0)                                                    // v10.8: usi pair ke haath ke extra trade bhi cycle ke saath
-      for(int i=PositionsTotal()-1; i>=0; i--)
-      {
-         if(!posInfo.SelectByIndex(i)) continue;
-         if(posInfo.Symbol()!=sym || !IsOurPos()) continue;
-         ulong t = posInfo.Ticket();
-         if(t==mTk || t==b2Tk || S6IsHedge()) continue;
-         need++;
-         if(trade.PositionClose(t)) ok++;
-      }
+   for(int i=PositionsTotal()-1; i>=0; i--)                      // v10.8: haath ke extra trade bhi; v10.9: upar wale (PFX6U) bhi (main band ho tab bhi)
+   {
+      if(!posInfo.SelectByIndex(i)) continue;
+      if(posInfo.Symbol()!=sym || !IsOurPos()) continue;
+      ulong t = posInfo.Ticket();
+      if(t==mTk || t==b2Tk || S6IsHedge()) continue;
+      need++;
+      if(trade.PositionClose(t)){ ok++; GlobalVariableDel("PFX6UA_"+IntegerToString((long)t)); GlobalVariableDel("PFX6UP_"+IntegerToString((long)t)); GlobalVariableDel("PFX6LA_"+IntegerToString((long)t)); GlobalVariableDel("PFX6SM_"+IntegerToString((long)t)); }   // v10.95: LA; v10.96: SM
+   }
    S6DeletePendings(sym);
    string gvC = S6Gv("C",sym);
    if(ok < need)
@@ -1840,8 +2425,13 @@ int S6CloseCycle(string sym, ulong &hTk[], int hn, ulong mTk, ulong b2Tk)
       if(!GlobalVariableCheck(gvC)) GlobalVariableSet(gvC, (double)TimeCurrent());
       S6LvErr("cycle band ADHURA "+sym+": "+IntegerToString(ok)+" / "+IntegerToString(need)+" band ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription()+" - agle second dobara");
    }
-   else GlobalVariableDel(gvC);
-   GlobalVariableDel(S6Gv("P",sym)); GlobalVariableDel(S6Gv("U",sym));
+   else
+   {
+      GlobalVariableDel(gvC);
+      if(mTk!=0) GlobalVariableDel("PFX6FH_"+IntegerToString((long)mTk));   // v10.9
+      GlobalVariableDel(S6Gv("VT",sym)); GlobalVariableDel(S6Gv("VO",sym)); GlobalVariableDel(S6Gv("VD",sym)); GlobalVariableDel(S6Gv("VM",sym));
+   }
+   GlobalVariableDel(S6Gv("P",sym)); GlobalVariableDel(S6Gv("U",sym)); GlobalVariableDel(S6Gv("PB",sym));   // v10.95: BUY jodi
    if(mTk!=0) GlobalVariableDel("PFX6PK_"+IntegerToString((long)mTk));
    return ok;
 }
@@ -1856,12 +2446,1426 @@ void S6Line(string sym, string name, double px, color col, string txt)
    ObjectSetString(0,name,OBJPROP_TEXT,txt); ObjectSetString(0,name,OBJPROP_TOOLTIP,txt);
 }
 
+//+------------------------------------------------------------------+
+//| v11.05 USER "NAYA PLAN" Final (10.96 se): main 100 -> lock 97,    |
+//| dono taraf har $1 seedhi (96, 95.. / 104, 105..), har taraf max 6, |
+//| nayi seedhi sirf jab us taraf ki sab khuli seedhi munafe me,      |
+//| seedhi +$1 ke baad trail ($0.5 peeche, kam se kam +$0.5) + jod,   |
+//| GULLAK (ghate wali seedhi pakke se band), cycle net +$1 se trail  |
+//| ($0.3 peeche, kam se kam +$0.7), net -$40 / khule -$60 SL.        |
+//| Comment: lock "PFX6HNK", seedhi "PFX6HNM<n>" (main ki disha) /    |
+//| "PFX6HNL<n>" (lock ki disha). Sab "PFX6H" -> pakka me gine jaate. |
+//+------------------------------------------------------------------+
+void S6NPClearGv(string sym, ulong mTk)
+{
+   string m = IntegerToString((long)mTk);
+   GlobalVariablesDeleteAll("PFX6NA_"+m+"_");
+   GlobalVariablesDeleteAll("PFX6NG_"+m+"_");
+   GlobalVariableDel("PFX6NK_"+m); GlobalVariableDel("PFX6NT_"+m); GlobalVariableDel("PFX6PK_"+m);
+   GlobalVariablesDeleteAll("PFX6NL_"+m+"_"); GlobalVariablesDeleteAll("PFX6NC_"+m+"_");                        // v11.10 SARAL
+   GlobalVariableDel("PFX6NB_"+m); GlobalVariableDel("PFX6NBK_"+m); GlobalVariableDel("PFX6NBP_"+m); GlobalVariableDel("PFX6NMT_"+m);
+   GlobalVariableDel(S6Gv("VT",sym)); GlobalVariableDel(S6Gv("VO",sym)); GlobalVariableDel(S6Gv("VD",sym)); GlobalVariableDel(S6Gv("VM",sym));
+}
+
+// poora cycle band: is pair ke saare apne trade (main, lock, seedhi, haath ke extra) - adhura -> GV "C" (agle second dobara, 10 min tak)
+int S6NPCloseAll(string sym, ulong mTk)
+{
+   S6DeletePendings(sym);
+   int need = 0, ok = 0;
+   for(int i=PositionsTotal()-1; i>=0; i--)
+   {
+      if(!posInfo.SelectByIndex(i)) continue;
+      if(posInfo.Symbol()!=sym || !IsOurPos()) continue;
+      need++;
+      ulong t = posInfo.Ticket();
+      if(trade.PositionClose(t)){ ok++; GlobalVariableDel("PFX6NP_"+IntegerToString((long)t)); }
+   }
+   string gvC = S6Gv("C",sym);
+   if(ok < need)
+   {
+      if(!GlobalVariableCheck(gvC)) GlobalVariableSet(gvC, (double)TimeCurrent());
+      S6LvErr("cycle band ADHURA "+sym+": "+IntegerToString(ok)+" / "+IntegerToString(need)+" band ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription()+" - agle second dobara");
+   }
+   else
+   {
+      GlobalVariableDel(gvC);
+      if(mTk!=0) S6NPClearGv(sym, mTk);
+   }
+   return ok;
+}
+
+bool S6NPOpen(string sym, int dir, string cm, string what)
+{
+   string gvF = S6Gv("NF",sym);
+   if(TimeCurrent() - (datetime)S6GvGet(gvF) < 10) return false;      // pichhla order fail - 10 sec ruko
+   if(PositionsTotal() >= MaxOpenTrades)
+   {
+      if(TimeCurrent()-g_S6WarnMax >= 300){ g_S6WarnMax = TimeCurrent(); S6Push("PERSONAL FX S6: MaxOpenTrades ("+IntegerToString(MaxOpenTrades)+") poora - "+sym+" "+what+" nahi khula"); }
+      return false;
+   }
+   double lot = NormalizeLot(sym, S6_HedgeLot);
+   trade.SetTypeFillingBySymbol(sym);
+   bool ok = (dir==1) ? trade.Buy(lot, sym, 0, 0, 0, cm) : trade.Sell(lot, sym, 0, 0, 0, cm);
+   if(!ok || (trade.ResultRetcode()!=TRADE_RETCODE_DONE && trade.ResultRetcode()!=TRADE_RETCODE_PLACED))
+   {
+      GlobalVariableSet(gvF, (double)TimeCurrent());
+      S6LvErr(what+" nahi khula "+sym+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription());
+      return false;
+   }
+   S6Log(sym, "PERSONAL FX S6 NAYA: "+what+" "+(dir==1?"BUY ":"SELL ")+DoubleToString(lot,2)+" "+sym+" @ "+DoubleToString(trade.ResultPrice(),(int)SymbolInfoInteger(sym,SYMBOL_DIGITS)));
+   return true;
+}
+
+void S6NewPlan(string sym)
+{
+   ulong  mTk=0; long mMs=LONG_MAX; int mDir=0; double mOpen=0, mVol=0, mPL=0, mSwap=0, mSL=0, mTP=0;
+   ulong  kTk=0; double kPL=0, kOpen=0, kVol=0;                  // lock
+   ulong  lTk[]; int lSide[], lN[]; double lPL[], lVol[], lOpen[]; int ln=0;   // seedhi (side +1 = main ki disha, -1 = lock ki disha)
+   ulong  xTk[]; double xPL = 0; int xn=0;                       // haath ke extra / purane version ke trade - cycle ke hisaab me, sab ke saath band
+   for(int i=0; i<PositionsTotal(); i++)
+   {
+      if(!posInfo.SelectByIndex(i)) continue;
+      if(!IsOurPos() || posInfo.Symbol()!=sym) continue;
+      double pl = posInfo.Profit()+posInfo.Swap();
+      string cm = PosComment();
+      bool mine = (posInfo.Magic()==MagicNumber);
+      if(mine && StringFind(cm,"PFX6HN")==0)
+      {
+         string ch = StringSubstr(cm,6,1);
+         if(ch=="K"){ kTk=posInfo.Ticket(); kPL=pl; kOpen=posInfo.PriceOpen(); kVol=posInfo.Volume(); continue; }
+         ArrayResize(lTk,ln+1); ArrayResize(lSide,ln+1); ArrayResize(lN,ln+1); ArrayResize(lPL,ln+1); ArrayResize(lVol,ln+1); ArrayResize(lOpen,ln+1);
+         lTk[ln]=posInfo.Ticket(); lSide[ln]=(ch=="M") ? 1 : -1; lN[ln]=(int)StringToInteger(StringSubstr(cm,7));
+         lPL[ln]=pl; lVol[ln]=posInfo.Volume(); lOpen[ln]=posInfo.PriceOpen(); ln++;
+         continue;
+      }
+      if(mine && StringFind(cm,"PFX6")==0){ ArrayResize(xTk,xn+1); xTk[xn++]=posInfo.Ticket(); xPL += pl; continue; }   // purane version ke S6 trade
+      if(posInfo.TimeMsc() < mMs)
+      {
+         if(mTk!=0){ ArrayResize(xTk,xn+1); xTk[xn++]=mTk; xPL += mPL; }
+         mTk=posInfo.Ticket(); mMs=posInfo.TimeMsc();
+         mDir=(posInfo.PositionType()==POSITION_TYPE_BUY) ? 1 : -1;
+         mOpen=posInfo.PriceOpen(); mVol=posInfo.Volume(); mPL=pl; mSwap=posInfo.Swap();
+         mSL=posInfo.StopLoss(); mTP=posInfo.TakeProfit();
+      }
+      else { ArrayResize(xTk,xn+1); xTk[xn++]=posInfo.Ticket(); xPL += pl; }
+   }
+   // main ka bhaav / disha / samay yaad (main haath se band ho to bhi cycle wahi rahe)
+   bool mVirt = false;
+   string gvVT = S6Gv("VT",sym), gvVO = S6Gv("VO",sym), gvVD = S6Gv("VD",sym), gvVM = S6Gv("VM",sym);
+   if(mTk!=0)
+   {
+      if(S6GvGet(gvVT) != (double)(long)mTk)
+      { GlobalVariableSet(gvVT, (double)(long)mTk); GlobalVariableSet(gvVO, mOpen); GlobalVariableSet(gvVD, mDir); GlobalVariableSet(gvVM, (double)mMs); }
+   }
+   else if((kTk!=0 || ln>0) && GlobalVariableCheck(gvVT) && GlobalVariableCheck(gvVM))
+   {
+      mTk = (ulong)GlobalVariableGet(gvVT); mOpen = GlobalVariableGet(gvVO); mDir = (int)GlobalVariableGet(gvVD); mMs = (long)GlobalVariableGet(gvVM);
+      mVol = 0; mPL = 0; mSwap = 0; mSL = 0; mTP = 0; mVirt = true;
+   }
+   if(mTk==0)
+   {
+      if(kTk==0 && ln==0 && GlobalVariableCheck(gvVT)){ GlobalVariableDel(gvVT); GlobalVariableDel(gvVO); GlobalVariableDel(gvVD); GlobalVariableDel(gvVM); }
+      return;                                                    // main nahi - naya cycle aapke agle trade se
+   }
+
+   // adhura cycle band -> pehle wahi poora (10 min tak)
+   string gvC = S6Gv("C",sym);
+   if(GlobalVariableCheck(gvC))
+   {
+      if(TimeCurrent() - (datetime)GlobalVariableGet(gvC) > 600)
+      { GlobalVariableDel(gvC); S6LvErr("cycle band 10 min me poora nahi hua "+sym+" - haath se dekho"); }
+      else
+      {
+         int okR = S6NPCloseAll(sym, mTk);
+         S6Push("PERSONAL FX S6: adhura cycle dobara band "+sym+" -> "+IntegerToString(okR)+" trade band");
+         return;
+      }
+   }
+
+   double kT = ProfitPerPriceUnitPerLot(sym);
+   if(kT <= 0) return;
+   double u   = 1.0/(kT*0.01);                                   // $1 (0.01 lot par) = itna bhaav
+   double bid = SymbolInfoDouble(sym, SYMBOL_BID), ask = SymbolInfoDouble(sym, SYMBOL_ASK);
+   if(bid <= 0 || ask <= 0) return;
+   double mid = (bid + ask)/2.0;
+   int    dg  = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+   string mS  = IntegerToString((long)mTk);
+
+   double sumL = 0; for(int i=0; i<ln; i++) sumL += lPL[i];
+   double total = mPL + kPL + sumL + xPL;
+   double real  = S6Realized(sym, (datetime)(mMs/1000) - 5, (long)mTk);
+   if(mVirt) real += S6PosClosedPL(mTk);
+   double net   = real + total;
+   bool   lock1 = (kTk!=0 || GlobalVariableCheck("PFX6NK_"+mS));
+
+   // app (S6 LIVE): lock + seedhi = hedge
+   {
+      int hn = ln + (kTk!=0 ? 1 : 0);
+      ulong hTk[]; double hOpen[], hPL[], hVol[];
+      ArrayResize(hTk,hn); ArrayResize(hOpen,hn); ArrayResize(hPL,hn); ArrayResize(hVol,hn);
+      int j = 0;
+      if(kTk!=0){ hTk[j]=kTk; hOpen[j]=kOpen; hPL[j]=kPL; hVol[j]=kVol; j++; }
+      for(int i=0; i<ln; i++){ hTk[j]=lTk[i]; hOpen[j]=lOpen[i]; hPL[j]=lPL[i]; hVol[j]=lVol[i]; j++; }
+      S6LvLive(sym, mTk, mDir, mOpen, mVol, mPL, mTP, mMs, hTk, hOpen, hPL, hVol, hn, kPL + sumL, total);
+      int li = S6LvIdx(sym, true);
+      if(li >= 0 && (g_LvLogAt[li]==0 || GetTickCount64() - g_LvLogAt[li] >= 10000))
+      {
+         g_LvLogAt[li] = GetTickCount64();
+         S6LvHaal(sym, total, real, net, hn);
+         int nM = 0, nL = 0; for(int i=0; i<ln; i++){ if(lSide[i]==1) nM++; else nL++; }
+         Print("PERSONAL FX S6 NAYA HAAL ", sym, " | bhaav ", DoubleToString(bid,dg), " | khule $", DoubleToString(total,2), " | pakka (gullak) $", DoubleToString(real,2),
+               " | net $", DoubleToString(net,2), " | lock ", (kTk!=0 ? "khula" : (lock1 ? "band" : "abhi nahi")), " | seedhi main-disha ", nM, " / lock-disha ", nL,
+               (xn>0 ? " | extra "+IntegerToString(xn)+" $"+DoubleToString(xPL,2) : ""), (mVirt ? " | main pehle band" : ""));
+      }
+   }
+
+   // ---------- (1) lock se pehle: akela main +$TP par band, -$Gap par lock ----------
+   if(!lock1)
+   {
+      if(mVirt) return;
+      double usd = S6_TP_Usd*(mVol/0.01);
+      if(S6_TP_Usd > 0 && mPL + xPL >= usd)
+      {
+         int okT = S6NPCloseAll(sym, mTk);
+         S6LvWhy(sym, "TP");
+         S6Push("PERSONAL FX S6: TP +$"+DoubleToString(mPL + xPL,2)+" "+sym+" (main, lock nahi laga) -> "+IntegerToString(okT)+" trade band");
+         return;
+      }
+      if(xn==0 && S6_TP_Usd > 0) S6StampTP(mTk, sym, mDir, mOpen, mVol, mSwap, usd, mSL, mTP);
+      if(S6_Gap_Usd > 0 && mDir*(mid - mOpen) <= -S6_Gap_Usd*u)
+      {
+         if(S6NPOpen(sym, -mDir, "PFX6HNK", "LOCK"))
+         {
+            GlobalVariableSet("PFX6NK_"+mS, 1.0);
+            if(mTP != 0) trade.PositionModify(mTk, mSL, 0);
+            S6Push("PERSONAL FX S6 NAYA: LOCK "+(mDir==1?"SELL":"BUY")+" "+sym+" @ "+DoubleToString(mDir==1 ? bid : ask,dg)+" (main "+DoubleToString(mOpen,dg)+" se $"+DoubleToString(S6_Gap_Usd,1)+" ulta)");
+         }
+      }
+      return;
+   }
+   if(!mVirt && mTP != 0) trade.PositionModify(mTk, mSL, 0);   // lock ke baad main ka broker TP nahi
+
+   // ---------- (2) cycle: net SL / khule SL / net trail ----------
+   string why = "";
+   if(S6_CycleNetSL_Usd > 0 && net <= -S6_CycleNetSL_Usd) why = "NET SL -$"+DoubleToString(-net,2)+" (seema -$"+DoubleToString(S6_CycleNetSL_Usd,0)+")";
+   else if(S6_BasketSL_Usd > 0 && total <= -S6_BasketSL_Usd) why = "BASKET SL -$"+DoubleToString(-total,2);
+   else if(S6_NPNetStartUsd > 0)
+   {
+      string gvT = "PFX6NT_"+mS;
+      if(!GlobalVariableCheck(gvT) && net >= S6_NPNetStartUsd) GlobalVariableSet(gvT, net);
+      if(GlobalVariableCheck(gvT))
+      {
+         double pk = MathMax(GlobalVariableGet(gvT), net);
+         GlobalVariableSet(gvT, pk);
+         if(net <= MathMax(S6_NPNetMinUsd, pk - S6_NPNetGapUsd)) why = "NET TRAIL +$"+DoubleToString(net,2)+" (peak $"+DoubleToString(pk,2)+")";
+      }
+   }
+   if(why != "")
+   {
+      int ok = S6NPCloseAll(sym, mTk);
+      S6LvWhy(sym, why);
+      S6Push("PERSONAL FX S6: CYCLE "+why+" "+sym+" | pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(total,2)+" ("+IntegerToString(ln)+" seedhi) -> "
+             +IntegerToString(ok)+" trade band. Naya cycle aapke agle trade se.");
+      return;
+   }
+
+   // ---------- (3) seedhi: +$1 ke baad trail (har trade), phir jod (ek taraf 2+) ----------
+   bool closedSide[2] = {false, false};                          // [0] = lock-disha, [1] = main-disha
+   bool didClose = false;
+   for(int i=0; i<ln; i++)
+   {
+      double f = MathMax(lVol[i]/0.01, 1e-9), v = lPL[i]/f;
+      string gP = "PFX6NP_"+IntegerToString((long)lTk[i]);
+      double pk = GlobalVariableCheck(gP) ? MathMax(GlobalVariableGet(gP), v) : v;
+      GlobalVariableSet(gP, pk);
+      if(S6_NPArmUsd > 0 && pk >= S6_NPArmUsd && v <= MathMax(S6_NPLockMinUsd, pk - S6_NPTrailGapUsd))
+      {
+         if(trade.PositionClose(lTk[i]))
+         {
+            GlobalVariableDel(gP); didClose = true; closedSide[lSide[i]==1 ? 1 : 0] = true;
+            S6Log(sym, "PERSONAL FX S6 NAYA: seedhi "+(lSide[i]==1?"main-disha ":"lock-disha ")+DoubleToString(lOpen[i],dg)+" TRAIL band +$"+DoubleToString(lPL[i],2)+" (peak $"+DoubleToString(pk*f,2)+")");
+         }
+      }
+      else if(S6_NPSeedhiSL_Usd > 0 && v <= -S6_NPSeedhiSL_Usd)   // v11.06: seedhi -$0.5 -> turant band (ghate me sirf lock 97 rahe)
+      {
+         if(trade.PositionClose(lTk[i]))
+         {
+            GlobalVariableDel(gP); didClose = true; closedSide[lSide[i]==1 ? 1 : 0] = true;
+            S6Log(sym, "PERSONAL FX S6 NAYA: seedhi "+(lSide[i]==1?"main-disha ":"lock-disha ")+DoubleToString(lOpen[i],dg)+" SL band $"+DoubleToString(lPL[i],2)+" (seema -$"+DoubleToString(S6_NPSeedhiSL_Usd*f,2)+")");
+         }
+      }
+   }
+   if(S6_NPGroupOn)
+      for(int sd=0; sd<2; sd++)
+      {
+         int s = (sd==1) ? 1 : -1, c = 0; double sm = 0;
+         for(int i=0; i<ln; i++) if(lSide[i]==s){ c++; sm += lPL[i]/MathMax(lVol[i]/0.01, 1e-9); }
+         string gG = "PFX6NG_"+mS+"_"+IntegerToString(s), gC = "PFX6NG_"+mS+"_"+IntegerToString(s)+"_n";
+         if(c < 2 || closedSide[sd]){ GlobalVariableDel(gG); GlobalVariableDel(gC); continue; }
+         double pk = (GlobalVariableCheck(gG) && (int)S6GvGet(gC)==c) ? MathMax(GlobalVariableGet(gG), sm) : sm;
+         GlobalVariableSet(gG, pk); GlobalVariableSet(gC, c);
+         if(S6_NPArmUsd > 0 && pk >= S6_NPArmUsd && sm <= MathMax(S6_NPLockMinUsd, pk - S6_NPTrailGapUsd))
+         {
+            int okG = 0;
+            for(int i=0; i<ln; i++) if(lSide[i]==s && trade.PositionClose(lTk[i])){ okG++; GlobalVariableDel("PFX6NP_"+IntegerToString((long)lTk[i])); }
+            GlobalVariableDel(gG); GlobalVariableDel(gC); didClose = true;
+            S6Log(sym, "PERSONAL FX S6 NAYA: "+(s==1?"main-disha":"lock-disha")+" ki "+IntegerToString(okG)+" seedhi JOD me band +$"+DoubleToString(sm,2)+" (peak $"+DoubleToString(pk,2)+")");
+         }
+      }
+   if(didClose) return;
+
+   // ---------- (4) GULLAK: sabse ghate wali seedhi (>= $0.5 ghata) pakke se chuke to band ----------
+   if(S6_NPGullakOn && ln > 0)
+   {
+      int w = -1;
+      for(int i=0; i<ln; i++)
+      {
+         double f = MathMax(lVol[i]/0.01, 1e-9);
+         if(lPL[i]/f <= -S6_NPGullakStuckUsd && (w < 0 || lPL[i]/f < lPL[w]/MathMax(lVol[w]/0.01, 1e-9))) w = i;
+      }
+      if(w >= 0 && real + lPL[w] >= S6_NPGullakKeepUsd*(lVol[w]/0.01))
+         if(trade.PositionClose(lTk[w]))
+         {
+            GlobalVariableDel("PFX6NP_"+IntegerToString((long)lTk[w]));
+            S6Push("PERSONAL FX S6 NAYA: GULLAK se band "+sym+" | seedhi "+DoubleToString(lOpen[w],dg)+" $"+DoubleToString(lPL[w],2)
+                   +" | gullak tha $"+DoubleToString(real,2)+", bacha $"+DoubleToString(real + lPL[w],2)+" | cycle chalu");
+            return;
+         }
+   }
+
+   // ---------- (5) seedhi: band level dobara tab jab bhaav $0.5 peeche gaya; nayi seedhi (ek baar me ek) ----------
+   for(int sd=0; sd<2; sd++)
+   {
+      int    s     = (sd==1) ? 1 : -1, td = mDir*s;              // td = trade ki disha
+      double start = (s==1) ? S6_NPMainSideStartUsd : S6_NPLockFirstUsd;
+      int    cnt   = 0; bool loser = false;
+      for(int i=0; i<ln; i++) if(lSide[i]==s){ cnt++; if(lPL[i] <= 0) loser = true; }
+      for(int n=0; n<40; n++)                                    // re-arm
+      {
+         string gA = "PFX6NA_"+mS+"_"+IntegerToString(s)+"_"+IntegerToString(n);
+         if(!GlobalVariableCheck(gA)) continue;
+         bool busy = false; for(int i=0; i<ln; i++) if(lSide[i]==s && lN[i]==n){ busy = true; break; }
+         if(busy) continue;
+         double lv = mOpen + td*(start + n*S6_NPGapUsd)*u;
+         if(td*(mid - lv) <= -S6_NPRearmUsd*u) GlobalVariableDel(gA);
+      }
+      if(S6_NPGapUsd <= 0) continue;
+      for(int n=0; n<40; n++)
+      {
+         double lv = mOpen + td*(start + n*S6_NPGapUsd)*u;
+         double d  = td*(mid - lv);
+         if(d < 0) break;                                        // aage ke level abhi door
+         bool busy = false; for(int i=0; i<ln; i++) if(lSide[i]==s && lN[i]==n){ busy = true; break; }
+         if(busy) continue;
+         string gA = "PFX6NA_"+mS+"_"+IntegerToString(s)+"_"+IntegerToString(n);
+         if(GlobalVariableCheck(gA)) continue;                   // band hua level - bhaav $0.5 peeche jaaye tab
+         if(d > S6_NPGapUsd*u) continue;                        // sirf bhaav ke ekdum peeche wala level
+         if(S6_NPMaxSide > 0 && cnt >= S6_NPMaxSide) break;
+         if(S6_NPAllProfit && loser) break;                      // us taraf koi seedhi ghate me - nayi nahi
+         if(S6_NPPrevPlus)                                       // v11.08 USER: pichhli trade plus me ho tabhi agli
+         {
+            bool prevOk = true; string prevNm = "";
+            if(n == 0)
+            {
+               if(s == -1){ prevNm = "lock"; prevOk = (kTk != 0 && kPL > 0); }          // 95 <- lock 97
+               else if(!mVirt){ prevNm = "main"; prevOk = (mPL > 0); }                    // 104 <- main 100
+            }
+            else
+               for(int i=0; i<ln; i++) if(lSide[i]==s && lN[i]==n-1){ prevNm = "seedhi L"+IntegerToString(n); prevOk = (lPL[i] > 0); break; }
+            if(!prevOk)
+            {
+               if(TimeCurrent() - g_S6PrevWarn >= 60){ g_S6PrevWarn = TimeCurrent(); Print("PERSONAL FX S6 NAYA: ", sym, " seedhi L", n+1, " (", DoubleToString(lv,dg), ") ruki - pichhli (", prevNm, ") abhi plus me nahi"); }
+               break;
+            }
+         }
+         string cm = "PFX6HN"+(s==1 ? "M" : "L")+IntegerToString(n);
+         if(S6NPOpen(sym, td, cm, "seedhi "+(s==1 ? "main-disha" : "lock-disha")+" L"+IntegerToString(n+1)+" ("+DoubleToString(lv,dg)+")"))
+         {
+            GlobalVariableSet(gA, 1.0);
+            return;                                              // ek tick me ek trade
+         }
+         break;
+      }
+   }
+}
+
+//+------------------------------------------------------------------+
+//| v11.10 USER "SARAL PLAN" (14 Dec 2026)                            |
+//| Main haath se (signal, aapka SL $3). Akela main +$1 par trail     |
+//| (+$0.50 pakka, peak se $0.50 peeche band). -$3 par lock. Lock /   |
+//| main ki disha me har $3: nayi seedhi tab jab us taraf ki sabse    |
+//| aage wali trade +$3 me ho + M5 filter (ADX >= 20, ulta strong     |
+//| trend nahi). Seedhi +$1 -> +$0.50 lock -> trail (akeli / jod).    |
+//| Seedhi -$0.50 -> ulti trade se thami (DD na badhe), gullak ya     |
+//| cycle ke saath band. Cycle net (pakka + khule) +$1 -> sab band.   |
+//| Cycle me ek baar: lock +$1 par book, bhaav lock ke bhaav par      |
+//| wapas -> naya lock. Comment thami: "PFX6HNF<seedhi ticket>".      |
+//+------------------------------------------------------------------+
+string g_SrlSym[]; int g_SrlAdx[], g_SrlEf[], g_SrlEs[]; int g_SrlN = 0;
+datetime g_SrlWarn = 0;
+
+bool S6SrlFilter(string sym, int td, string &why)
+{
+   why = "";
+   if(!S6_SRL_FilterOn) return true;
+   int k = -1;
+   for(int i=0; i<g_SrlN; i++) if(g_SrlSym[i]==sym){ k = i; break; }
+   if(k < 0)
+   {
+      k = g_SrlN;
+      ArrayResize(g_SrlSym,k+1); ArrayResize(g_SrlAdx,k+1); ArrayResize(g_SrlEf,k+1); ArrayResize(g_SrlEs,k+1);
+      g_SrlSym[k] = sym;
+      g_SrlAdx[k] = iADX(sym, S6_SRL_FilterTF, S6_SRL_AdxPeriod);
+      g_SrlEf[k]  = iMA(sym, S6_SRL_FilterTF, S6_SRL_EmaFast, 0, MODE_EMA, PRICE_CLOSE);
+      g_SrlEs[k]  = iMA(sym, S6_SRL_FilterTF, S6_SRL_EmaSlow, 0, MODE_EMA, PRICE_CLOSE);
+      g_SrlN++;
+   }
+   if(g_SrlAdx[k]==INVALID_HANDLE || g_SrlEf[k]==INVALID_HANDLE || g_SrlEs[k]==INVALID_HANDLE){ why = "M5 filter handle nahi bana"; return false; }
+   double adx[1], pdi[1], mdi[1], ef[1], es[1];
+   if(CopyBuffer(g_SrlAdx[k],0,1,1,adx)!=1 || CopyBuffer(g_SrlAdx[k],1,1,1,pdi)!=1 || CopyBuffer(g_SrlAdx[k],2,1,1,mdi)!=1
+      || CopyBuffer(g_SrlEf[k],0,1,1,ef)!=1 || CopyBuffer(g_SrlEs[k],0,1,1,es)!=1){ why = "M5 data abhi taiyar nahi"; return false; }
+   double cl = iClose(sym, S6_SRL_FilterTF, 1);
+   if(cl <= 0){ why = "M5 candle nahi"; return false; }
+   if(adx[0] < S6_SRL_AdxMin){ why = "ADX "+DoubleToString(adx[0],1)+" < "+DoubleToString(S6_SRL_AdxMin,0)+" (sideways)"; return false; }
+   bool strongUp = (ef[0] > es[0] && cl > ef[0] && adx[0] >= S6_SRL_AdxStrong && pdi[0] > mdi[0]);
+   bool strongDn = (ef[0] < es[0] && cl < ef[0] && adx[0] >= S6_SRL_AdxStrong && mdi[0] > pdi[0]);
+   if(td == -1 && strongUp){ why = "strong BUY trend (ADX "+DoubleToString(adx[0],1)+")"; return false; }
+   if(td ==  1 && strongDn){ why = "strong SELL trend (ADX "+DoubleToString(adx[0],1)+")"; return false; }
+   return true;
+}
+
+void S6SrlNow(string sym, string txt, color c)                     // chart par "abhi sab band = $X"
+{
+   if(sym != _Symbol) return;
+   string n = "PFXS6NOW";
+   if(ObjectFind(0,n) < 0)
+   {
+      ObjectCreate(0, n, OBJ_LABEL, 0, 0, 0);
+      ObjectSetInteger(0, n, OBJPROP_CORNER, CORNER_LEFT_LOWER);
+      ObjectSetInteger(0, n, OBJPROP_ANCHOR, ANCHOR_LEFT_LOWER);
+      ObjectSetInteger(0, n, OBJPROP_XDISTANCE, 12);
+      ObjectSetInteger(0, n, OBJPROP_YDISTANCE, 30);
+      ObjectSetInteger(0, n, OBJPROP_FONTSIZE, 12);
+      ObjectSetString (0, n, OBJPROP_FONT, "Arial Bold");
+      ObjectSetInteger(0, n, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, n, OBJPROP_HIDDEN, true);
+   }
+   ObjectSetString (0, n, OBJPROP_TEXT, txt);
+   ObjectSetInteger(0, n, OBJPROP_COLOR, c);
+}
+
+void S6Saral(string sym)
+{
+   ulong  mTk=0; long mMs=LONG_MAX; int mDir=0; double mOpen=0, mVol=0, mPL=0, mSwap=0, mSL=0, mTP=0;
+   ulong  kTk=0; double kPL=0, kOpen=0, kVol=0;                                   // lock
+   ulong  lTk[]; int lSide[]; double lPL[], lVol[], lOpen[]; int ln=0;           // seedhi (+1 main ki disha, -1 lock ki disha)
+   ulong  fTk[], fRef[]; double fPL[], fOpen[]; int fn=0;                                  // thamne wali ulti trade
+   ulong  xTk[]; double xPL = 0; int xn=0;
+   for(int i=0; i<PositionsTotal(); i++)
+   {
+      if(!posInfo.SelectByIndex(i)) continue;
+      if(!IsOurPos() || posInfo.Symbol()!=sym) continue;
+      double pl = posInfo.Profit()+posInfo.Swap();
+      string cm = PosComment();
+      bool mine = (posInfo.Magic()==MagicNumber);
+      if(mine && StringFind(cm,"PFX6HN")==0)
+      {
+         string ch = StringSubstr(cm,6,1);
+         if(ch=="K" && kTk==0){ kTk=posInfo.Ticket(); kPL=pl; kOpen=posInfo.PriceOpen(); kVol=posInfo.Volume(); continue; }
+         if(ch=="F")
+         {
+            ArrayResize(fTk,fn+1); ArrayResize(fRef,fn+1); ArrayResize(fPL,fn+1); ArrayResize(fOpen,fn+1);
+            fTk[fn]=posInfo.Ticket(); fRef[fn]=(ulong)StringToInteger(StringSubstr(cm,7)); fPL[fn]=pl; fOpen[fn]=posInfo.PriceOpen(); fn++;
+            continue;
+         }
+         if(ch=="M" || ch=="L")
+         {
+            ArrayResize(lTk,ln+1); ArrayResize(lSide,ln+1); ArrayResize(lPL,ln+1); ArrayResize(lVol,ln+1); ArrayResize(lOpen,ln+1);
+            lTk[ln]=posInfo.Ticket(); lSide[ln]=(ch=="M") ? 1 : -1; lPL[ln]=pl; lVol[ln]=posInfo.Volume(); lOpen[ln]=posInfo.PriceOpen(); ln++;
+            continue;
+         }
+      }
+      if(mine && StringFind(cm,"PFX6")==0){ ArrayResize(xTk,xn+1); xTk[xn++]=posInfo.Ticket(); xPL += pl; continue; }
+      if(posInfo.TimeMsc() < mMs)
+      {
+         if(mTk!=0){ ArrayResize(xTk,xn+1); xTk[xn++]=mTk; xPL += mPL; }
+         mTk=posInfo.Ticket(); mMs=posInfo.TimeMsc();
+         mDir=(posInfo.PositionType()==POSITION_TYPE_BUY) ? 1 : -1;
+         mOpen=posInfo.PriceOpen(); mVol=posInfo.Volume(); mPL=pl; mSwap=posInfo.Swap();
+         mSL=posInfo.StopLoss(); mTP=posInfo.TakeProfit();
+      }
+      else { ArrayResize(xTk,xn+1); xTk[xn++]=posInfo.Ticket(); xPL += pl; }
+   }
+   // seedhi <-> thamne wali trade ka jod
+   bool lFz[]; double lFzPL[]; ArrayResize(lFz,ln); ArrayResize(lFzPL,ln);
+   double sumF = 0;
+   for(int i=0; i<ln; i++){ lFz[i]=false; lFzPL[i]=0; }
+   for(int j=0; j<fn; j++)
+   {
+      bool used = false;
+      for(int i=0; i<ln; i++) if(!lFz[i] && lTk[i]==fRef[j]){ lFz[i]=true; lFzPL[i]=fPL[j]; used=true; break; }
+      if(used) sumF += fPL[j];
+      else                                                       // seedhi band ho chuki (haath se / gullak adhura) - akeli thamne wali trade band karo
+      {
+         if(trade.PositionClose(fTk[j])) Print("PERSONAL FX S6 SARAL: ", sym, " akeli thamne wali trade band (uski seedhi pehle band) $", DoubleToString(fPL[j],2));
+         else { ArrayResize(xTk,xn+1); xTk[xn++]=fTk[j]; xPL += fPL[j]; }
+      }
+   }
+
+   bool mVirt = false;
+   string gvVT = S6Gv("VT",sym), gvVO = S6Gv("VO",sym), gvVD = S6Gv("VD",sym), gvVM = S6Gv("VM",sym);
+   if(mTk!=0)
+   {
+      if(S6GvGet(gvVT) != (double)(long)mTk)
+      { GlobalVariableSet(gvVT, (double)(long)mTk); GlobalVariableSet(gvVO, mOpen); GlobalVariableSet(gvVD, mDir); GlobalVariableSet(gvVM, (double)mMs); }
+   }
+   else if((kTk!=0 || ln>0 || fn>0) && GlobalVariableCheck(gvVT) && GlobalVariableCheck(gvVM))
+   {
+      mTk = (ulong)GlobalVariableGet(gvVT); mOpen = GlobalVariableGet(gvVO); mDir = (int)GlobalVariableGet(gvVD); mMs = (long)GlobalVariableGet(gvVM);
+      mVol = 0; mPL = 0; mSwap = 0; mSL = 0; mTP = 0; mVirt = true;
+   }
+   if(mTk==0)
+   {
+      if(kTk==0 && ln==0 && fn==0 && GlobalVariableCheck(gvVT)){ GlobalVariableDel(gvVT); GlobalVariableDel(gvVO); GlobalVariableDel(gvVD); GlobalVariableDel(gvVM); }
+      S6SrlNow(sym, "S6 SARAL "+sym+": koi cycle nahi - aapke agle trade ka intezaar", clrSilver);
+      return;
+   }
+
+   string gvC = S6Gv("C",sym);
+   if(GlobalVariableCheck(gvC))
+   {
+      if(TimeCurrent() - (datetime)GlobalVariableGet(gvC) > 600)
+      { GlobalVariableDel(gvC); S6LvErr("cycle band 10 min me poora nahi hua "+sym+" - haath se dekho"); }
+      else
+      {
+         int okR = S6NPCloseAll(sym, mTk);
+         S6Push("PERSONAL FX S6: adhura cycle dobara band "+sym+" -> "+IntegerToString(okR)+" trade band");
+         return;
+      }
+   }
+
+   double kT = ProfitPerPriceUnitPerLot(sym);
+   if(kT <= 0) return;
+   double u   = 1.0/(kT*0.01);
+   double bid = SymbolInfoDouble(sym, SYMBOL_BID), ask = SymbolInfoDouble(sym, SYMBOL_ASK);
+   if(bid <= 0 || ask <= 0) return;
+   double mid = (bid + ask)/2.0;
+   int    dg  = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+   string mS  = IntegerToString((long)mTk);
+
+   double sumL = 0; for(int i=0; i<ln; i++) sumL += lPL[i];
+   double total = mPL + kPL + sumL + sumF + xPL;
+   double real  = S6Realized(sym, (datetime)(mMs/1000) - 5, (long)mTk);
+   if(mVirt) real += S6PosClosedPL(mTk);
+   double net   = real + total;
+   bool   lock1 = (kTk!=0 || GlobalVariableCheck("PFX6NK_"+mS));
+   string gB    = "PFX6NB_"+mS;
+   int    bSt   = (int)S6GvGet(gB);                              // 0 = lock book nahi hua, 1 = book hua (naye lock ka intezaar), 2 = ho chuka
+   int    nFz   = 0; for(int i=0; i<ln; i++) if(lFz[i]) nFz++;
+
+   S6SrlNow(sym, "S6 SARAL "+sym+": ABHI SAB BAND = $"+DoubleToString(net,2)+"  (pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(total,2)+")"
+            +(nFz>0 ? "  | thami seedhi "+IntegerToString(nFz) : "")+(bSt==1 ? "  | lock book, naye lock ka intezaar" : ""),
+            net >= 0 ? clrLime : (net > -3.5 ? clrOrange : clrRed));
+
+   // app (S6 LIVE): lock + seedhi + thamne wali = hedge
+   {
+      int hn = ln + fn + (kTk!=0 ? 1 : 0);
+      ulong hTk[]; double hOpen[], hPL[], hVol[];
+      ArrayResize(hTk,hn); ArrayResize(hOpen,hn); ArrayResize(hPL,hn); ArrayResize(hVol,hn);
+      int j = 0;
+      if(kTk!=0){ hTk[j]=kTk; hOpen[j]=kOpen; hPL[j]=kPL; hVol[j]=kVol; j++; }
+      for(int i=0; i<ln; i++){ hTk[j]=lTk[i]; hOpen[j]=lOpen[i]; hPL[j]=lPL[i]; hVol[j]=lVol[i]; j++; }
+      for(int i=0; i<fn; i++){ hTk[j]=fTk[i]; hOpen[j]=fOpen[i]; hPL[j]=fPL[i]; hVol[j]=S6_HedgeLot; j++; }
+      S6LvLive(sym, mTk, mDir, mOpen, mVol, mPL, mTP, mMs, hTk, hOpen, hPL, hVol, hn, kPL + sumL + sumF, total);
+      int li = S6LvIdx(sym, true);
+      if(li >= 0 && (g_LvLogAt[li]==0 || GetTickCount64() - g_LvLogAt[li] >= 10000))
+      {
+         g_LvLogAt[li] = GetTickCount64();
+         S6LvHaal(sym, total, real, net, hn);
+         int nM = 0, nL = 0; for(int i=0; i<ln; i++){ if(lSide[i]==1) nM++; else nL++; }
+         Print("PERSONAL FX S6 SARAL HAAL ", sym, " | bhaav ", DoubleToString(bid,dg), " | ABHI SAB BAND = $", DoubleToString(net,2), " (khule $", DoubleToString(total,2), " + pakka $", DoubleToString(real,2),
+               ") | lock ", (kTk!=0 ? "khula" : (lock1 ? (bSt==1 ? "book hua" : "band") : "abhi nahi")), " | seedhi main-disha ", nM, " / lock-disha ", nL, " | thami ", nFz,
+               (xn>0 ? " | extra "+IntegerToString(xn)+" $"+DoubleToString(xPL,2) : ""), (mVirt ? " | main pehle band" : ""));
+      }
+   }
+
+   // ---------- (1) lock se pehle: akela main +$1 -> +$0.50 pakka -> trail ; -$3 par lock ----------
+   if(!lock1)
+   {
+      if(mVirt) return;
+      double f = MathMax(mVol/0.01, 1e-9), v = (mPL + xPL)/f;
+      string gM = "PFX6NMT_"+mS;
+      double pk = GlobalVariableCheck(gM) ? MathMax(GlobalVariableGet(gM), v) : v;
+      GlobalVariableSet(gM, pk);
+      string w = "";
+      if(S6_SRL_MainCapUsd > 0 && v >= S6_SRL_MainCapUsd) w = "TP +$"+DoubleToString(mPL + xPL,2);
+      else if(S6_SRL_MainArmUsd > 0 && pk >= S6_SRL_MainArmUsd && v <= MathMax(S6_SRL_MainLockUsd, pk - S6_SRL_MainGapUsd))
+         w = "TRAIL +$"+DoubleToString(mPL + xPL,2)+" (peak $"+DoubleToString(pk*f,2)+")";
+      if(w != "")
+      {
+         int okT = S6NPCloseAll(sym, mTk);
+         S6LvWhy(sym, "TP");
+         S6Push("PERSONAL FX S6 SARAL: main "+w+" "+sym+" (lock nahi laga) -> "+IntegerToString(okT)+" trade band");
+         return;
+      }
+      if(S6_SRL_LockGapUsd > 0 && mDir*(mid - mOpen) <= -S6_SRL_LockGapUsd*u)
+      {
+         if(S6NPOpen(sym, -mDir, "PFX6HNK", "LOCK"))
+         {
+            GlobalVariableSet("PFX6NK_"+mS, 1.0);
+            if(mTP != 0) trade.PositionModify(mTk, mSL, 0);
+            S6Push("PERSONAL FX S6 SARAL: LOCK "+(mDir==1?"SELL":"BUY")+" "+sym+" @ "+DoubleToString(mDir==1 ? bid : ask,dg)+" (main "+DoubleToString(mOpen,dg)+" se $"+DoubleToString(S6_SRL_LockGapUsd,1)+" ulta)");
+         }
+      }
+      return;
+   }
+   if(!mVirt && mTP != 0) trade.PositionModify(mTk, mSL, 0);
+
+   // ---------- (2) cycle: +$1 net -> sab band ; aapaat SL ----------
+   string why = "";
+   if(S6_SRL_NetSLUsd > 0 && net <= -S6_SRL_NetSLUsd) why = "NET SL -$"+DoubleToString(-net,2)+" (seema -$"+DoubleToString(S6_SRL_NetSLUsd,0)+")";
+   else if(S6_SRL_BasketSLUsd > 0 && total <= -S6_SRL_BasketSLUsd) why = "BASKET SL -$"+DoubleToString(-total,2);
+   else if(S6_SRL_CycleUsd > 0 && net >= S6_SRL_CycleUsd) why = "CYCLE +$"+DoubleToString(net,2)+" (lakshya +$"+DoubleToString(S6_SRL_CycleUsd,2)+")";
+   if(why != "")
+   {
+      int ok = S6NPCloseAll(sym, mTk);
+      S6LvWhy(sym, why);
+      S6Push("PERSONAL FX S6 SARAL: "+why+" "+sym+" | pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(total,2)+" ("+IntegerToString(ln)+" seedhi, "+IntegerToString(nFz)+" thami) -> "
+             +IntegerToString(ok)+" trade band. Naya cycle aapke agle trade se.");
+      return;
+   }
+
+   // ---------- (3) seedhi: +$1 -> +$0.50 pakka -> trail (akeli), phir jod ; thami seedhi nahi ----------
+   bool closedSide[2] = {false, false};
+   bool didClose = false;
+   for(int i=0; i<ln; i++)
+   {
+      if(lFz[i]) continue;
+      double f = MathMax(lVol[i]/0.01, 1e-9), v = lPL[i]/f;
+      string gP = "PFX6NP_"+IntegerToString((long)lTk[i]);
+      double pk = GlobalVariableCheck(gP) ? MathMax(GlobalVariableGet(gP), v) : v;
+      GlobalVariableSet(gP, pk);
+      if(S6_SRL_LadArmUsd > 0 && pk >= S6_SRL_LadArmUsd && v <= MathMax(S6_SRL_LadLockUsd, pk - S6_SRL_LadGapUsd))
+         if(trade.PositionClose(lTk[i]))
+         {
+            GlobalVariableDel(gP); didClose = true; closedSide[lSide[i]==1 ? 1 : 0] = true;
+            GlobalVariableSet("PFX6NL_"+mS+"_"+IntegerToString(lSide[i]), mid);
+            S6Log(sym, "PERSONAL FX S6 SARAL: seedhi "+(lSide[i]==1?"main-disha ":"lock-disha ")+DoubleToString(lOpen[i],dg)+" TRAIL band +$"+DoubleToString(lPL[i],2)+" (peak $"+DoubleToString(pk*f,2)+")");
+         }
+   }
+   if(S6_SRL_GroupOn)
+      for(int sd=0; sd<2; sd++)
+      {
+         int s = (sd==1) ? 1 : -1, c = 0; double sm = 0;
+         for(int i=0; i<ln; i++) if(lSide[i]==s && !lFz[i]){ c++; sm += lPL[i]/MathMax(lVol[i]/0.01, 1e-9); }
+         string gG = "PFX6NG_"+mS+"_"+IntegerToString(s), gC = "PFX6NG_"+mS+"_"+IntegerToString(s)+"_n";
+         if(c < 2 || closedSide[sd]){ GlobalVariableDel(gG); GlobalVariableDel(gC); continue; }
+         double pk = (GlobalVariableCheck(gG) && (int)S6GvGet(gC)==c) ? MathMax(GlobalVariableGet(gG), sm) : sm;
+         GlobalVariableSet(gG, pk); GlobalVariableSet(gC, c);
+         if(S6_SRL_LadArmUsd > 0 && pk >= S6_SRL_LadArmUsd && sm <= MathMax(S6_SRL_LadLockUsd, pk - S6_SRL_LadGapUsd))
+         {
+            int okG = 0;
+            for(int i=0; i<ln; i++) if(lSide[i]==s && !lFz[i] && trade.PositionClose(lTk[i])){ okG++; GlobalVariableDel("PFX6NP_"+IntegerToString((long)lTk[i])); }
+            GlobalVariableDel(gG); GlobalVariableDel(gC); didClose = true;
+            GlobalVariableSet("PFX6NL_"+mS+"_"+IntegerToString(s), mid);
+            S6Log(sym, "PERSONAL FX S6 SARAL: "+(s==1?"main-disha":"lock-disha")+" ki "+IntegerToString(okG)+" seedhi JOD me band +$"+DoubleToString(sm,2)+" (peak $"+DoubleToString(pk,2)+")");
+         }
+      }
+   if(didClose) return;
+
+   // ---------- (4) atki seedhi -$0.50 -> ulti trade se thamo (DD aage na badhe) ----------
+   if(S6_SRL_ThamUsd > 0)
+      for(int i=0; i<ln; i++)
+      {
+         if(lFz[i]) continue;
+         double f = MathMax(lVol[i]/0.01, 1e-9);
+         if(lPL[i]/f > -S6_SRL_ThamUsd) continue;
+         int td = mDir*lSide[i];
+         if(S6NPOpen(sym, -td, "PFX6HNF"+IntegerToString((long)lTk[i]), "THAM (seedhi "+DoubleToString(lOpen[i],dg)+" $"+DoubleToString(lPL[i],2)+")"))
+            S6Push("PERSONAL FX S6 SARAL: seedhi "+DoubleToString(lOpen[i],dg)+" $"+DoubleToString(lPL[i],2)+" par thami "+sym+" (ulti "+(td==1?"SELL":"BUY")+") - ab ghata nahi badhega, gullak ya cycle se band");
+         return;                                                 // ek tick me ek
+      }
+
+   // ---------- (5) GULLAK: thami jodi (ya ghate wali seedhi) pakke munafe se band ----------
+   if(S6_SRL_GullakOn && ln > 0)
+   {
+      int w = -1; double wPL = 0;
+      for(int i=0; i<ln; i++)
+      {
+         double f  = MathMax(lVol[i]/0.01, 1e-9);
+         double pp = lPL[i] + (lFz[i] ? lFzPL[i] : 0);
+         if(!lFz[i] && lPL[i]/f > -S6_SRL_GullakStuckUsd) continue;
+         if(pp >= 0) continue;
+         if(w < 0 || pp < wPL){ w = i; wPL = pp; }
+      }
+      if(w >= 0 && real + wPL >= S6_SRL_GullakKeepUsd*(lVol[w]/0.01))
+      {
+         bool ok1 = trade.PositionClose(lTk[w]);
+         if(ok1 && lFz[w])
+            for(int j=0; j<fn; j++) if(fRef[j]==lTk[w]){ trade.PositionClose(fTk[j]); break; }
+         if(ok1)
+         {
+            GlobalVariableDel("PFX6NP_"+IntegerToString((long)lTk[w]));
+            S6Push("PERSONAL FX S6 SARAL: GULLAK se band "+sym+" | "+(lFz[w] ? "thami jodi " : "seedhi ")+DoubleToString(lOpen[w],dg)+" $"+DoubleToString(wPL,2)
+                   +" | gullak tha $"+DoubleToString(real,2)+", bacha $"+DoubleToString(real + wPL,2)+" | cycle chalu");
+            return;
+         }
+      }
+   }
+
+   // ---------- (6) cycle me ek baar: lock +$1 par book, bhaav lock ke bhaav par wapas -> naya lock ----------
+   if(S6_SRL_LockBookOn && !mVirt)
+   {
+      int ld = -mDir;
+      if(bSt==0 && kTk!=0)
+      {
+         bool lad = false;                                       // lock-disha seedhi ulti gayi (thami / -$0.50) = bhaav lock ki taraf laut raha
+         for(int i=0; i<ln; i++) if(lSide[i]==-1 && (lFz[i] || lPL[i]/MathMax(lVol[i]/0.01,1e-9) <= -S6_SRL_GullakStuckUsd)){ lad = true; break; }
+         double f = MathMax(kVol/0.01, 1e-9);
+         if(lad && kPL/f >= S6_SRL_LockBookUsd)
+         {
+            double kO = kOpen;
+            if(trade.PositionClose(kTk))
+            {
+               GlobalVariableSet(gB, 1.0); GlobalVariableSet("PFX6NBK_"+mS, kO); GlobalVariableSet("PFX6NBP_"+mS, mid);
+               S6Push("PERSONAL FX S6 SARAL: LOCK BOOK +$"+DoubleToString(kPL,2)+" "+sym+" (lock "+DoubleToString(kO,dg)+") - bhaav "+DoubleToString(kO,dg)+" par wapas aaye to naya lock (cycle me ek baar)");
+               return;
+            }
+         }
+      }
+      else if(bSt==1 && kTk!=0) GlobalVariableSet(gB, 2.0);
+      else if(bSt==1 && kTk==0)
+      {
+         double kO = S6GvGet("PFX6NBK_"+mS), bp = S6GvGet("PFX6NBP_"+mS);
+         bool back = (kO > 0 && ld*(mid - kO) <= 0);
+         bool safe = (S6_SRL_RelockBackUsd > 0 && bp > 0 && ld*(mid - bp) >= S6_SRL_RelockBackUsd*u);
+         if(back || safe)
+         {
+            if(S6NPOpen(sym, ld, "PFX6HNK", back ? "NAYA LOCK" : "NAYA LOCK (suraksha)"))
+            {
+               GlobalVariableSet(gB, 2.0);
+               S6Push("PERSONAL FX S6 SARAL: NAYA LOCK "+(ld==1?"BUY":"SELL")+" "+sym+" @ "+DoubleToString(ld==1 ? ask : bid,dg)+(back ? " (pehle lock ke bhaav par)" : " (bhaav $"+DoubleToString(S6_SRL_RelockBackUsd,2)+" wapas - suraksha)"));
+            }
+            return;
+         }
+      }
+   }
+
+   // ---------- (7) nayi seedhi: us taraf ki sabse aage wali trade +$3 me + M5 filter ----------
+   for(int sd=0; sd<2; sd++)
+   {
+      int s = (sd==0) ? -1 : 1;                                  // pehle lock ki disha
+      if(s==1 && !S6_SRL_MainSideOn) continue;
+      int td = mDir*s;
+      bool have = false; double aOpen = 0, aPL = 0, aF = 1; string aNm = "";
+      if(s==-1){ if(kTk!=0){ have=true; aOpen=kOpen; aPL=kPL; aF=kVol/0.01; aNm="lock"; } }
+      else     { if(!mVirt){ have=true; aOpen=mOpen; aPL=mPL; aF=mVol/0.01; aNm="main"; } }
+      if(!have) continue;
+      for(int i=0; i<ln; i++)
+         if(lSide[i]==s && td*(lOpen[i] - aOpen) > 0){   // v11.11 FIX: thami seedhi bhi gino (pehle wahin baar baar nayi khul rahi thi)
+            aOpen=lOpen[i]; aPL=lPL[i]; aF=lVol[i]/0.01; aNm="seedhi "+DoubleToString(lOpen[i],dg); }
+      if(aPL/MathMax(aF,1e-9) < S6_SRL_StepUsd) continue;
+      string gL = "PFX6NL_"+mS+"_"+IntegerToString(s);
+      if(GlobalVariableCheck(gL) && S6_SRL_RearmUsd > 0 && td*(mid - GlobalVariableGet(gL)) < S6_SRL_RearmUsd*u) continue;   // abhi trail band hui - chaal aage badhe tab
+      string fw = "";
+      if(!S6SrlFilter(sym, td, fw))
+      {
+         if(TimeCurrent() - g_SrlWarn >= 60){ g_SrlWarn = TimeCurrent(); Print("PERSONAL FX S6 SARAL: ", sym, " nayi ", (td==1?"BUY":"SELL"), " seedhi ruki (", aNm, " +$", DoubleToString(aPL,2), ") - M5 filter: ", fw); }
+         continue;
+      }
+      string gN = "PFX6NC_"+mS+"_"+IntegerToString(s);
+      int n = (int)S6GvGet(gN);
+      string cm = "PFX6HN"+(s==1 ? "M" : "L")+IntegerToString(n);
+      if(S6NPOpen(sym, td, cm, "seedhi "+(s==1 ? "main-disha" : "lock-disha")+" #"+IntegerToString(n+1)+" ("+aNm+" +$"+DoubleToString(aPL,2)+")"))
+      {
+         GlobalVariableSet(gN, n+1.0); GlobalVariableDel(gL);
+         return;
+      }
+   }
+}
+
+//+------------------------------------------------------------------+
+//| v11.12 USER "MANUAL PLAN" (15 Dec 2026)                           |
+//| Pehla trade aap haath se (BUY 100): EA TP $1 lagata hai, SL nahi. |
+//| -$3 (97) par SL ki jagah ulti LOCK (SELL 97, "PFX6HMK") -> DD     |
+//| ~-$3.25 par ruka. Aage ke sab trade aap haath se (koi bhi disha): |
+//| EA har ek par TP $1 + SL $3. Kul (pakka + khule) 0 se upar -> sab |
+//| band. Lock ke baad koi trade $3 SL par kata -> sab band.          |
+//| Koi seedhi / filter / trail nahi. Aapaat: net -$10 -> sab band.   |
+//+------------------------------------------------------------------+
+datetime g_MnlHaal = 0;
+string   g_MnlPSym[]; double g_MnlPNet[], g_MnlPReal[], g_MnlPOpen[]; bool g_MnlPLock[]; int g_MnlPTP[]; datetime g_MnlPAt[]; int g_MnlPN = 0;   // v11.21 panel: cycle ka haal
+string   g_MnlPSt[];                                                                                                                                   // v11.22: AUTO UNLOCK haalat
+void S6MnlPanelSet(string sym, double net, double real, double open, bool lk, int ntp, string st)
+{
+   int k = -1; for(int i=0; i<g_MnlPN; i++) if(g_MnlPSym[i]==sym){ k = i; break; }
+   if(k < 0){ k = g_MnlPN++; ArrayResize(g_MnlPSym,g_MnlPN); ArrayResize(g_MnlPNet,g_MnlPN); ArrayResize(g_MnlPReal,g_MnlPN); ArrayResize(g_MnlPOpen,g_MnlPN);
+              ArrayResize(g_MnlPLock,g_MnlPN); ArrayResize(g_MnlPTP,g_MnlPN); ArrayResize(g_MnlPAt,g_MnlPN); ArrayResize(g_MnlPSt,g_MnlPN); g_MnlPSym[k] = sym; }
+   g_MnlPNet[k] = net; g_MnlPReal[k] = real; g_MnlPOpen[k] = open; g_MnlPLock[k] = lk; g_MnlPTP[k] = ntp; g_MnlPAt[k] = TimeCurrent(); g_MnlPSt[k] = st;
+}
+
+double S6MnlRealized(string sym, datetime from, int &nTP, int &nSL, datetime slFrom, long mainPid, long lockPid, bool &slHit)
+{
+   nTP = 0; nSL = 0; slHit = false;
+   if(from <= 0 || !HistorySelect(from - 5, TimeCurrent() + 3600)) return 0;
+   double r = 0;
+   for(int i=0; i<HistoryDealsTotal(); i++)
+   {
+      ulong d = HistoryDealGetTicket(i);
+      if(d==0) continue;
+      if(HistoryDealGetString(d, DEAL_SYMBOL)!=sym) continue;
+      long en = HistoryDealGetInteger(d, DEAL_ENTRY);
+      if(en!=DEAL_ENTRY_OUT && en!=DEAL_ENTRY_OUT_BY && en!=DEAL_ENTRY_INOUT) continue;
+      long mg = HistoryDealGetInteger(d, DEAL_MAGIC);
+      if(mg!=MagicNumber && !(ManageManualTrades && mg==0)) continue;
+      datetime t = (datetime)HistoryDealGetInteger(d, DEAL_TIME);
+      if(t < from) continue;
+      r += HistoryDealGetDouble(d, DEAL_PROFIT) + HistoryDealGetDouble(d, DEAL_SWAP) + HistoryDealGetDouble(d, DEAL_COMMISSION) + HistoryDealGetDouble(d, DEAL_FEE);
+      long rs = HistoryDealGetInteger(d, DEAL_REASON);
+      long pid = HistoryDealGetInteger(d, DEAL_POSITION_ID);
+      if(slFrom > 0 && t >= slFrom && pid != mainPid && pid != lockPid)
+      {
+         double dp = HistoryDealGetDouble(d, DEAL_PROFIT);
+         if(rs==DEAL_REASON_TP || (dp > 0 && (rs==DEAL_REASON_SL || rs==DEAL_REASON_EXPERT))) nTP++;   // v11.13: lock / trail wala SL plus me = munafa
+         else if(rs==DEAL_REASON_SL && dp < 0){ nSL++; slHit = true; }
+      }
+   }
+   return r;
+}
+
+void S6MnlStamp(ulong tk, string sym, int dir, double open, double curSL, double curTP, double u, bool withSL)
+{
+   if(curTP != 0 || curSL != 0) return;                          // aapne khud TP / SL lagaya - waisa hi
+   int    dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+   double pt = SymbolInfoDouble(sym, SYMBOL_POINT);
+   double bid = SymbolInfoDouble(sym, SYMBOL_BID), ask = SymbolInfoDouble(sym, SYMBOL_ASK);
+   double minD = (double)SymbolInfoInteger(sym, SYMBOL_TRADE_STOPS_LEVEL)*pt + 2*pt;
+   double tp = (S6_M25_TPUsd > 0) ? NormalizeDouble(open + dir*S6_M25_TPUsd*u, dg) : 0;
+   double sl = (withSL && S6_M24_SLUsd > 0) ? NormalizeDouble(open - dir*S6_M24_SLUsd*u, dg) : 0;
+   if(dir==1){ if(tp>0 && tp < bid + minD) tp = 0; if(sl>0 && sl > bid - minD) sl = 0; }
+   else      { if(tp>0 && tp > ask - minD) tp = 0; if(sl>0 && sl < ask + minD) sl = 0; }
+   if(tp==0 && sl==0) return;
+   if(!trade.PositionModify(tk, sl, tp) && TimeCurrent()-g_S6TpWarn >= 60)
+   {
+      g_S6TpWarn = TimeCurrent();
+      Print("PERSONAL FX S6 MANUAL: TP/SL nahi laga ", sym, " #", tk, " [", trade.ResultRetcode(), "] ", trade.ResultRetcodeDescription());
+   }
+}
+
+// v11.13 USER: haath ke trade par profit trail - v11.24: +$0.70 par +$0.50 pakka, har +$0.20 par lock +$0.20 aage, +$2 par band (input se)
+// v11.17: broker SL har tick dobara koshish (sirf kadam badalne par nahi), stops + freeze level dono, na lage to Experts me wajah
+datetime g_MnlTrWarn = 0;
+bool S6MnlTrail(ulong tk, string sym, int dir, double open, double vol, double pl, double curSL, double curTP, double u)
+{
+   if(!S6_MNL_TrailOn) return false;
+   int    dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+   double f = MathMax(vol/0.01, 1e-9), v = pl/f;
+   string gT = "PFX6MTL_"+IntegerToString((long)tk);
+   if(S6_M25_TPUsd > 0 && v >= S6_M25_TPUsd)                      // +$1 - broker TP na laga ho to EA band kare
+   {
+      if(trade.PositionClose(tk)){ GlobalVariableDel(gT); S6Log(sym, "PERSONAL FX S6 MANUAL: trade "+DoubleToString(open,dg)+" +$"+DoubleToString(pl,2)+" par band (TP)"); return true; }
+      return false;
+   }
+   bool   has = GlobalVariableCheck(gT);
+   double lk  = has ? GlobalVariableGet(gT) : 0;
+   if(has && v <= lk)                                             // pakka munafa wapas chhua - band (broker SL na laga ho to)
+   {
+      if(trade.PositionClose(tk)){ GlobalVariableDel(gT); S6Log(sym, "PERSONAL FX S6 MANUAL: trade "+DoubleToString(open,dg)+" LOCK +$"+DoubleToString(pl,2)+" par band"); return true; }
+      return false;
+   }
+   if(v >= S6_M25_TrailStartUsd && S6_M25_TrailStepUsd > 0)
+   {
+      double want = S6_M25_TrailLockUsd + MathFloor((v - S6_M25_TrailStartUsd + 1e-9)/S6_M25_TrailStepUsd)*S6_M25_TrailStepUsd;   // v11.24: start se gino (0.70 -> 0.50, 0.90 -> 0.70); purane 0.60/0.50/0.10 par v11.23 jaisa hi
+      want = MathMax(S6_M25_TrailLockUsd, want);
+      if(!has || want > lk + 1e-9)
+      {
+         GlobalVariableSet(gT, want); lk = want; has = true;
+         S6Log(sym, "PERSONAL FX S6 MANUAL: "+sym+" trade "+DoubleToString(open,dg)+" +$"+DoubleToString(pl,2)+" -> LOCK +$"+DoubleToString(want*f,2));
+      }
+   }
+   if(!has) return false;
+   // broker SL lock ke bhaav par (har tick jaanch - pichhli baar na laga ho to ab)
+   double pt  = SymbolInfoDouble(sym, SYMBOL_POINT);
+   double bid = SymbolInfoDouble(sym, SYMBOL_BID), ask = SymbolInfoDouble(sym, SYMBOL_ASK);
+   long   stl = SymbolInfoInteger(sym, SYMBOL_TRADE_STOPS_LEVEL), frl = SymbolInfoInteger(sym, SYMBOL_TRADE_FREEZE_LEVEL);
+   double minD = (double)MathMax(stl, frl)*pt + pt;
+   double sp = NormalizeDouble(open + dir*lk*u, dg);
+   bool better = (curSL == 0) || (dir==1 ? sp > curSL + pt*0.5 : sp < curSL - pt*0.5);
+   if(!better) return false;
+   bool room = (dir==1) ? (sp <= bid - minD) : (sp >= ask + minD);
+   if(room)
+   {
+      if(trade.PositionModify(tk, sp, curTP))
+         Print("PERSONAL FX S6 MANUAL: ", sym, " #", tk, " broker SL ", DoubleToString(sp,dg), " (+$", DoubleToString(lk*f,2), " pakka)");
+      else if(TimeCurrent() - g_MnlTrWarn >= 30)
+      {
+         g_MnlTrWarn = TimeCurrent();
+         Print("PERSONAL FX S6 MANUAL: ", sym, " #", tk, " broker SL nahi laga [", trade.ResultRetcode(), "] ", trade.ResultRetcodeDescription(),
+               " - EA khud +$", DoubleToString(lk*f,2), " par band karega");
+      }
+   }
+   else if(TimeCurrent() - g_MnlTrWarn >= 30)
+   {
+      g_MnlTrWarn = TimeCurrent();
+      Print("PERSONAL FX S6 MANUAL: ", sym, " #", tk, " broker SL abhi bhaav ke bahut paas (stops ", stl, " / freeze ", frl, " point) - EA khud +$",
+            DoubleToString(lk*f,2), " par band karega, bhaav door hote hi SL lagega");
+   }
+   return false;
+}
+
+// ===================== v11.22 S6 AUTO UNLOCK helpers =====================
+void S6RlClear(string sym)                                       // v11.23 RE-LOCK GV
+{
+   GlobalVariableDel(S6Gv("MRS",sym)); GlobalVariableDel(S6Gv("MRK",sym)); GlobalVariableDel(S6Gv("MRL",sym));
+   GlobalVariableDel(S6Gv("MRT",sym)); GlobalVariableDel(S6Gv("MRN",sym));
+}
+
+void S6AuClear(string sym)
+{
+   GlobalVariableDel(S6Gv("MU",sym)); GlobalVariableDel(S6Gv("MUK",sym)); GlobalVariableDel(S6Gv("MUP",sym)); GlobalVariableDel(S6Gv("MUS",sym));
+   S6RlClear(sym);                                               // v11.23
+}
+
+double S6AuHours(datetime from, datetime to)                     // lock se ab tak ke ghante, Saturday / Sunday (server time) chhod kar
+{
+   if(from <= 0 || to <= from) return 0;
+   double sec = 0; datetime t = from;
+   while(t < to)
+   {
+      datetime dayEnd = (datetime)((long)t - ((long)t % 86400) + 86400);
+      datetime e = (dayEnd < to) ? dayEnd : to;
+      MqlDateTime d; TimeToStruct(t, d);
+      if(d.day_of_week != 0 && d.day_of_week != 6) sec += (double)(e - t);
+      t = e;
+   }
+   return sec/3600.0;
+}
+
+string   g_AuSym[]; datetime g_AuBar[]; int g_AuN = 0; datetime g_AuWarn = 0;
+bool S6AuNewM1(string sym, datetime bar)                         // har pair par har band M1 candle par ek hi baar jaanch
+{
+   int k = -1; for(int i=0; i<g_AuN; i++) if(g_AuSym[i]==sym){ k = i; break; }
+   if(k < 0){ k = g_AuN++; ArrayResize(g_AuSym,g_AuN); ArrayResize(g_AuBar,g_AuN); g_AuSym[k] = sym; g_AuBar[k] = 0; }
+   if(g_AuBar[k] == bar) return false;
+   g_AuBar[k] = bar; return true;
+}
+
+void S6AuKeepSL(ulong tk, string sym, int dir, double slp)       // bache pair par broker SL (har tick jaanch, na lage to EA backup)
+{
+   if(!PositionSelectByTicket(tk)) return;
+   double cur = PositionGetDouble(POSITION_SL), tp = PositionGetDouble(POSITION_TP);
+   double pt  = SymbolInfoDouble(sym, SYMBOL_POINT);
+   if(cur != 0 && MathAbs(cur - slp) < pt*0.5) return;
+   double bid = SymbolInfoDouble(sym, SYMBOL_BID), ask = SymbolInfoDouble(sym, SYMBOL_ASK);
+   long   stl = SymbolInfoInteger(sym, SYMBOL_TRADE_STOPS_LEVEL), frl = SymbolInfoInteger(sym, SYMBOL_TRADE_FREEZE_LEVEL);
+   double minD = (double)MathMax(stl, frl)*pt + pt;
+   bool room = (dir==1) ? (slp <= bid - minD) : (slp >= ask + minD);
+   if(room && trade.PositionModify(tk, slp, tp)) { Print("PERSONAL FX S6 AUTO UNLOCK: ", sym, " #", tk, " bache pair par broker SL ", DoubleToString(slp,(int)SymbolInfoInteger(sym,SYMBOL_DIGITS))); return; }
+   if(TimeCurrent() - g_AuWarn >= 30)
+   {
+      g_AuWarn = TimeCurrent();
+      Print("PERSONAL FX S6 AUTO UNLOCK: ", sym, " #", tk, " broker SL abhi nahi laga [", trade.ResultRetcode(), "] (stops ", stl, " / freeze ", frl,
+            " point) - EA khud bhaav ", DoubleToString(slp,(int)SymbolInfoInteger(sym,SYMBOL_DIGITS)), " par poora cycle band karega");
+   }
+}
+
+// ===================== v11.23 S6 RE-LOCK (user: "loss me cut nahi karna") =====================
+// Pehle unlock ke baad (GV MRS) ye chakkar chalta hai:
+//   UNLOCKED : ek pair bacha (MUK), SL nahi. Kul (pakka + khule) <= unlock wala kul (MRL) - S6_RL_BufferUsd -> ulta 0.01 ("PFX6HRL") = RE-LOCK (MRK).
+//   RE-LOCKED: do pair (MUK + MRK). Re-lock wali M1 candle ke baad har band M1 close: 16x15m high ke upar -> SELL band / low ke neeche -> BUY band, doosra bacha -> UNLOCKED.
+//   Kul >= S6_RL_TargetUsd -> sab band. Aur koi ghate wala band nahi (S6_RL_EmergencyUsd > 0 ho tabhi).
+datetime g_RlModAt = 0, g_RlWarn = 0;
+
+bool S6RlLeg(ulong tk, string sym, int &dir, double &pl, double &vol, double &sl, double &tp)
+{
+   dir = 0; pl = 0; vol = 0; sl = 0; tp = 0;
+   if(tk == 0 || !PositionSelectByTicket(tk)) return false;
+   if(PositionGetString(POSITION_SYMBOL) != sym) return false;
+   dir = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? 1 : -1;
+   pl  = PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+   vol = PositionGetDouble(POSITION_VOLUME); sl = PositionGetDouble(POSITION_SL); tp = PositionGetDouble(POSITION_TP);
+   return true;
+}
+
+ulong S6RlFindNew(string sym, int dir, ulong except)            // abhi khula "PFX6HRL" (ticket GV me na mile to)
+{
+   ulong best = 0; long bms = 0;
+   for(int i=0; i<PositionsTotal(); i++)
+   {
+      if(!posInfo.SelectByIndex(i)) continue;
+      if(posInfo.Symbol() != sym || posInfo.Magic() != MagicNumber) continue;
+      if(PosComment() != "PFX6HRL") continue;
+      int d = (posInfo.PositionType() == POSITION_TYPE_BUY) ? 1 : -1;
+      if(d != dir || posInfo.Ticket() == except) continue;
+      if(posInfo.TimeMsc() > bms){ bms = posInfo.TimeMsc(); best = posInfo.Ticket(); }
+   }
+   return best;
+}
+
+void S6RlNaked(ulong tk, double sl, double tp)                    // chakkar ke pair par SL / TP nahi (10 sec me ek koshish)
+{
+   if(tk == 0 || (sl == 0 && tp == 0) || TimeCurrent() - g_RlModAt < 10) return;
+   g_RlModAt = TimeCurrent();
+   if(!trade.PositionModify(tk, 0, 0))
+      Print("PERSONAL FX S6 RE-LOCK: #", tk, " ka SL / TP nahi hata [", trade.ResultRetcode(), "] ", trade.ResultRetcodeDescription(), " - dobara koshish");
+}
+
+void S6RlEnd(string sym, string why, double real, double flo)   // poora cycle band + saaf
+{
+   int ok = S6NPCloseAll(sym, 0);
+   S6LvWhy(sym, why);
+   S6Push("PERSONAL FX S6 RE-LOCK: "+why+" "+sym+" | pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(flo,2)+" -> "+IntegerToString(ok)+" trade band. CLOSED - naya cycle aapke agle trade se.");
+   if(!GlobalVariableCheck(S6Gv("C",sym)))
+   {
+      GlobalVariableDel(S6Gv("ML",sym)); GlobalVariableDel(S6Gv("MM",sym)); GlobalVariableDel(S6Gv("MS",sym)); GlobalVariableDel(S6Gv("MB",sym));
+      GlobalVariablesDeleteAll("PFX6MTL_"); S6AuClear(sym);
+   }
+}
+
+void S6RelockRun(string sym, ulong &pTk[], int &pDir[], double &pOpen[], double &pVol[], double &pPL[], double &pSL[], double &pTP[], int pn)
+{
+   string gUK = S6Gv("MUK",sym), gU = S6Gv("MU",sym), gRK = S6Gv("MRK",sym), gRL = S6Gv("MRL",sym), gRT = S6Gv("MRT",sym), gRN = S6Gv("MRN",sym);
+   string gS = S6Gv("MS",sym), gB = S6Gv("MB",sym), gF = S6Gv("NF",sym);
+   int    dg  = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+   double bid = SymbolInfoDouble(sym, SYMBOL_BID), ask = SymbolInfoDouble(sym, SYMBOL_ASK);
+   if(bid <= 0 || ask <= 0) return;
+
+   ulong uk = (ulong)S6GvGet(gUK), rk = (ulong)S6GvGet(gRK);
+   bool  rkSet = GlobalVariableCheck(gRK);                        // RE-LOCKED haalat (ticket 0 bhi ho sakta - agle tick dhoondo)
+   int ud = 0, rd = 0; double upl = 0, uvol = 0, usl = 0, utp = 0, rpl = 0, rvol = 0, rsl = 0, rtp = 0;
+   bool uA = S6RlLeg(uk, sym, ud, upl, uvol, usl, utp);
+   bool rA = rkSet && rk != 0 && S6RlLeg(rk, sym, rd, rpl, rvol, rsl, rtp);
+   if(rkSet && !rA && uA)                                         // re-lock ticket GV me na mile to comment se dhoondo
+   {
+      ulong f = S6RlFindNew(sym, -ud, uk);
+      if(f != 0){ rk = f; GlobalVariableSet(gRK, (double)(long)rk); rA = S6RlLeg(rk, sym, rd, rpl, rvol, rsl, rtp); }
+      else if(TimeCurrent() - (datetime)S6GvGet(gRT) < 30) return;   // abhi khula - broker ki list me aane do (dobara re-lock na ho)
+   }
+
+   // kul = is cycle ka pakka + is pair ke sab khule
+   int nTP = 0, nSL = 0; bool slHit = false;
+   datetime cs = (datetime)S6GvGet(gS);
+   double real = (cs > 0) ? S6MnlRealized(sym, cs, nTP, nSL, 0, 0, 0, slHit) : 0;
+   double flo = 0; int nAll = 0;
+   for(int i=0; i<PositionsTotal(); i++)
+   {
+      if(!posInfo.SelectByIndex(i)) continue;
+      if(posInfo.Symbol() != sym || !IsOurPos()) continue;
+      flo += posInfo.Profit() + posInfo.Swap(); nAll++;
+   }
+   double net = real + flo;
+   double lvl = S6GvGet(gRL);
+   int    nRL = (int)S6GvGet(gRN);
+   double tgt = MathMax(0.0, S6_RL_TargetUsd);
+
+   // chakkar ke pair haath / broker se band hue?
+   if(!uA && !rA)
+   {
+      if(nAll > 0) S6RlEnd(sym, "CHAKKAR KE DONO PAIR BAND MILE (haath / broker) - baaki bhi band (kul ~$"+DoubleToString(net,2)+")", real, flo);
+      else
+      {
+         S6LvWhy(sym, "CHAKKAR KE PAIR BAND MILE (haath / broker) - kul $"+DoubleToString(net,2));
+         S6Push("PERSONAL FX S6 RE-LOCK: "+sym+" ke sab trade band mile (haath / broker), kul $"+DoubleToString(net,2)+". CLOSED - naya cycle aapke agle trade se.");
+         GlobalVariableDel(S6Gv("ML",sym)); GlobalVariableDel(S6Gv("MM",sym)); GlobalVariableDel(gS); GlobalVariableDel(gB);
+         GlobalVariablesDeleteAll("PFX6MTL_"); S6AuClear(sym);
+      }
+      return;
+   }
+   if(rkSet && (!uA || !rA))                                      // lock ke do me se ek haath se band -> jo bacha wahi "bacha pair"
+   {
+      if(!uA){ uk = rk; ud = rd; upl = rpl; uvol = rvol; usl = rsl; utp = rtp; GlobalVariableSet(gUK, (double)(long)uk); GlobalVariableSet(gU, (double)ud); }
+      rk = 0; rA = false; rkSet = false; GlobalVariableDel(gRK);
+      lvl = net; GlobalVariableSet(gRL, lvl);
+      S6Log(sym, "PERSONAL FX S6 RE-LOCK: "+sym+" lock ka ek pair haath / broker se band - "+(ud==1?"BUY":"SELL")+" bacha, naya re-lock star kul $"+DoubleToString(lvl,2));
+   }
+
+   // (1) lakshya: kul >= +$1 (ya 0) -> sab band
+   if(net >= tgt){ S6RlEnd(sym, "KUL +$"+DoubleToString(net,2)+" (lakshya +$"+DoubleToString(tgt,2)+", "+IntegerToString(nRL)+" re-lock)", real, flo); return; }
+   if(S6_RL_EmergencyUsd > 0 && net <= -S6_RL_EmergencyUsd){ S6RlEnd(sym, "AAPAAT (aapki seema) KUL -$"+DoubleToString(-net,2)+" (seema -$"+DoubleToString(S6_RL_EmergencyUsd,2)+")", real, flo); return; }
+
+   // chakkar ke pair par SL / TP nahi
+   S6RlNaked(uk, usl, utp);
+   if(rA) S6RlNaked(rk, rsl, rtp);
+
+   // aapke haath / app ke aur trade (chakkar ke bahar): purana TP $1 / SL $3 / trail - kul me gine jaate hain
+   double kT = ProfitPerPriceUnitPerLot(sym);
+   if(kT > 0)
+   {
+      double u = 1.0/(kT*0.01);
+      for(int i=0; i<pn; i++) if(pTk[i] != uk && pTk[i] != rk) S6MnlStamp(pTk[i], sym, pDir[i], pOpen[i], pSL[i], pTP[i], u, true);
+      for(int i=0; i<pn; i++) if(pTk[i] != uk && pTk[i] != rk && S6MnlTrail(pTk[i], sym, pDir[i], pOpen[i], pVol[i], pPL[i], pSL[i], pTP[i], u)) return;
+   }
+
+   double trig = lvl - MathMax(0.0, S6_RL_BufferUsd);
+   string st = rA ? "RE-LOCKED #"+IntegerToString(nRL)+" | swing ka intezaar"
+                  : "UNLOCKED - "+(ud==1?"BUY":"SELL")+" BACHA (SL nahi) | re-lock $"+DoubleToString(trig,2)+" | "+IntegerToString(nRL)+" re-lock";
+   S6MnlPanelSet(sym, net, real, flo, true, nTP, st);
+   S6SrlNow(sym, "S6 RE-LOCK ["+st+"] "+sym+": ABHI SAB BAND = $"+DoubleToString(net,2)+"  (pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(flo,2)+")  | lakshya +$"+DoubleToString(tgt,2),
+            net > 0 ? clrLime : (net > -4 ? clrOrange : clrRed));
+   if(TimeCurrent() - g_MnlHaal >= 10)
+   {
+      g_MnlHaal = TimeCurrent();
+      Print("PERSONAL FX S6 RE-LOCK HAAL ", sym, " | bhaav ", DoubleToString(bid,dg), " | ", st, " | ABHI SAB BAND = $", DoubleToString(net,2), " (pakka $", DoubleToString(real,2), " + khule $", DoubleToString(flo,2), ")");
+   }
+
+   // (2) UNLOCKED: kul wapas gira -> ulta 0.01 = RE-LOCK
+   if(!rA)
+   {
+      if(net > trig) return;
+      if(TimeCurrent() - (datetime)S6GvGet(gF) < 10) return;     // pichhla order fail - 10 sec ruko
+      double lot = NormalizeLot(sym, uvol);                       // bache pair jitna (0.01) - kabhi bada nahi
+      if(lot > uvol + 1e-9) lot = uvol;
+      trade.SetTypeFillingBySymbol(sym);
+      bool ok = (ud == 1) ? trade.Sell(lot, sym, 0, 0, 0, "PFX6HRL") : trade.Buy(lot, sym, 0, 0, 0, "PFX6HRL");
+      if(!ok || (trade.ResultRetcode() != TRADE_RETCODE_DONE && trade.ResultRetcode() != TRADE_RETCODE_PLACED))
+      {
+         GlobalVariableSet(gF, (double)TimeCurrent());
+         S6LvErr("RE-LOCK nahi khula "+sym+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription()+" - 10 sec me dobara");
+         return;
+      }
+      ulong nt = trade.ResultOrder();
+      int d0 = 0; double a0 = 0, b0 = 0, c0 = 0, e0 = 0;
+      if(!S6RlLeg(nt, sym, d0, a0, b0, c0, e0)) nt = S6RlFindNew(sym, -ud, uk);
+      GlobalVariableSet(gRK, (double)(long)nt);                  // 0 ho to agle tick comment se dhoondega
+      GlobalVariableSet(gRT, (double)TimeCurrent());
+      GlobalVariableSet(gRN, (double)(nRL + 1));
+      S6Push("PERSONAL FX S6 RE-LOCK #"+IntegerToString(nRL+1)+": "+sym+" kul $"+DoubleToString(net,2)+" (unlock par $"+DoubleToString(lvl,2)+") - "+(ud==1?"SELL":"BUY")+" "+DoubleToString(lot,2)
+             +" @ "+DoubleToString(ud==1 ? bid : ask, dg)+" khola, kul phir ruka. Agla 15m swing toote -> ulta pair band. Koi trade ghate me band nahi.");
+      return;
+   }
+
+   // (3) RE-LOCKED: re-lock wali M1 candle ke baad har band M1 close par 15m swing
+   if(S6_AU_UnlockBars <= 0) return;
+   datetime b1 = iTime(sym, PERIOD_M1, 1);
+   long rt = (long)S6GvGet(gRT);
+   long rt0 = rt - (rt % 60) + 60;
+   if(b1 <= 0 || (long)b1 < rt0 || !S6AuNewM1(sym, b1)) return;
+   double c1 = iClose(sym, PERIOD_M1, 1);
+   int    ih = iHighest(sym, PERIOD_M15, MODE_HIGH, S6_AU_UnlockBars, 1), il = iLowest(sym, PERIOD_M15, MODE_LOW, S6_AU_UnlockBars, 1);
+   double hi = (ih >= 0) ? iHigh(sym, PERIOD_M15, ih) : 0, lo = (il >= 0) ? iLow(sym, PERIOD_M15, il) : 0;
+   if(c1 <= 0 || hi <= 0 || lo <= 0)
+   {
+      if(TimeCurrent() - g_RlWarn >= 60){ g_RlWarn = TimeCurrent(); Print("PERSONAL FX S6 RE-LOCK: ", sym, " M1 / M15 data abhi nahi mila - agli candle par dobara"); }
+      return;
+   }
+   int keep = (c1 < lo) ? -1 : (c1 > hi ? 1 : 0);
+   if(keep == 0) return;
+   ulong closeTk = (ud == keep) ? rk : uk, keepTk = (ud == keep) ? uk : rk;
+   double clPL = (ud == keep) ? rpl : upl;
+   if(trade.PositionClose(closeTk))
+   {
+      GlobalVariableSet(gUK, (double)(long)keepTk); GlobalVariableSet(gU, (double)keep);
+      GlobalVariableDel(gRK);
+      GlobalVariableSet(gRL, net);                                // naya unlock star = abhi ka kul
+      S6Push("PERSONAL FX S6 RE-LOCK: UNLOCKED "+sym+" (chakkar "+IntegerToString(nRL)+") - M1 close "+DoubleToString(c1,dg)+(keep==-1 ? " 15m low "+DoubleToString(lo,dg)+" ke neeche -> BUY band" : " 15m high "+DoubleToString(hi,dg)+" ke upar -> SELL band")
+             +" (~$"+DoubleToString(clPL,2)+"). "+(keep==1?"BUY":"SELL")+" bacha, SL nahi. Kul $"+DoubleToString(net,2)+", $"+DoubleToString(net - MathMax(0.0,S6_RL_BufferUsd),2)+" tak aaya to phir LOCK.");
+      S6Log(sym, "PERSONAL FX S6 RE-LOCK: "+sym+" "+IntegerToString(S6_AU_UnlockBars)+"x15m high "+DoubleToString(hi,dg)+" / low "+DoubleToString(lo,dg)+", M1 close "+DoubleToString(c1,dg)+" -> "+(keep==1?"BUY":"SELL")+" bacha");
+   }
+   else
+   {
+      S6LvErr("RE-LOCK UNLOCK: ulta pair band nahi hua "+sym+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription()+" - agli M1 candle par dobara");
+      int k2 = -1; for(int q=0; q<g_AuN; q++) if(g_AuSym[q]==sym){ k2 = q; break; }
+      if(k2 >= 0) g_AuBar[k2] = 0;
+   }
+}
+
+
+void S6Manual(string sym)
+{
+   ulong kTk=0; double kPL=0, kOpen=0, kVol=0, kSL=0, kTP=0; int kDir=0;   // lock (v11.25: trail ke liye poori jaankari)
+   ulong pTk[]; int pDir[]; double pOpen[], pVol[], pPL[], pSL[], pTP[]; long pMs[]; int pn=0;   // aapke haath ke trade
+   double oPL = 0; int on = 0;                                   // purane mode ke EA trade (cycle ke saath band)
+   for(int i=0; i<PositionsTotal(); i++)
+   {
+      if(!posInfo.SelectByIndex(i)) continue;
+      if(!IsOurPos() || posInfo.Symbol()!=sym) continue;
+      double pl = posInfo.Profit()+posInfo.Swap();
+      string cm = PosComment();
+      bool mine = (posInfo.Magic()==MagicNumber);
+      if(mine && cm=="PFX6HMK" && kTk==0){ kTk=posInfo.Ticket(); kPL=pl; kOpen=posInfo.PriceOpen(); kVol=posInfo.Volume(); kSL=posInfo.StopLoss(); kTP=posInfo.TakeProfit(); kDir=(posInfo.PositionType()==POSITION_TYPE_BUY) ? 1 : -1; continue; }
+      if(mine && StringFind(cm,"PFX6")==0){ oPL += pl; on++; continue; }
+      ArrayResize(pTk,pn+1); ArrayResize(pDir,pn+1); ArrayResize(pOpen,pn+1); ArrayResize(pVol,pn+1); ArrayResize(pPL,pn+1);
+      ArrayResize(pSL,pn+1); ArrayResize(pTP,pn+1); ArrayResize(pMs,pn+1);
+      pTk[pn]=posInfo.Ticket(); pDir[pn]=(posInfo.PositionType()==POSITION_TYPE_BUY) ? 1 : -1; pOpen[pn]=posInfo.PriceOpen();
+      pVol[pn]=posInfo.Volume(); pPL[pn]=pl; pSL[pn]=posInfo.StopLoss(); pTP[pn]=posInfo.TakeProfit(); pMs[pn]=posInfo.TimeMsc(); pn++;
+   }
+   string gL = S6Gv("ML",sym), gM = S6Gv("MM",sym), gS = S6Gv("MS",sym), gC = S6Gv("C",sym);
+   string gUK = S6Gv("MUK",sym);                                 // v11.22: unlock ke baad bacha pair (ticket)
+   if(S6_AutoUnlock && S6_Relock && GlobalVariableCheck(S6Gv("MRS",sym)) && !GlobalVariableCheck(gC))   // v11.23: pehle unlock ke baad RE-LOCK chakkar
+   { S6RelockRun(sym, pTk, pDir, pOpen, pVol, pPL, pSL, pTP, pn); return; }
+   if(S6_AutoUnlock && GlobalVariableCheck(gUK) && !GlobalVariableCheck(gC))
+   {
+      ulong ukt = (ulong)GlobalVariableGet(gUK);
+      bool alive = (ukt == kTk);
+      for(int i=0; i<pn && !alive; i++) if(pTk[i]==ukt) alive = true;
+      if(!alive)                                                 // bacha pair band ho gaya (broker SL $2 / haath) -> cycle khatam
+      {
+         int a1 = 0, a2 = 0; bool h1 = false; datetime cs0 = (datetime)S6GvGet(gS);
+         double rr = (cs0 > 0) ? S6MnlRealized(sym, cs0, a1, a2, 0, 0, 0, h1) : 0;
+         double op = kPL + oPL; for(int i=0; i<pn; i++) op += pPL[i];
+         int okK = (pn + on + (kTk!=0 ? 1 : 0) > 0) ? S6NPCloseAll(sym, 0) : 0;
+         string wk = "UNLOCK KE BAAD BACHA PAIR BAND (SL $"+DoubleToString(S6_AU_KeptSLUsd,0)+" / haath) - POORA CYCLE BAND (kul ~$"+DoubleToString(rr+op,2)+")";
+         S6LvWhy(sym, wk);
+         S6Push("PERSONAL FX S6 AUTO UNLOCK: "+wk+" "+sym+(okK > 0 ? " | baaki "+IntegerToString(okK)+" trade band" : "")+". CLOSED - naya cycle aapke agle trade se.");
+         S6AuClear(sym);
+         if(!GlobalVariableCheck(gC)){ GlobalVariableDel(gL); GlobalVariableDel(gM); GlobalVariableDel(gS); GlobalVariableDel(S6Gv("MB",sym)); GlobalVariablesDeleteAll("PFX6MTL_"); }
+         return;
+      }
+   }
+   if(pn==0 && kTk==0 && on==0)
+   {
+      GlobalVariableDel(gL); GlobalVariableDel(gM); GlobalVariableDel(gS); GlobalVariableDel(gC); S6AuClear(sym);
+      S6SrlNow(sym, (S6_AutoUnlock ? "S6 AUTO UNLOCK "+sym+": CLOSED - aapke agle trade (BUY / SELL) ka intezaar" : "S6 MANUAL "+sym+": koi cycle nahi - aapke agle trade ka intezaar"), clrSilver);
+      return;
+   }
+   if(GlobalVariableCheck(gC))                                   // adhura band - dobara (10 min tak)
+   {
+      if(TimeCurrent() - (datetime)GlobalVariableGet(gC) > 600){ GlobalVariableDel(gC); S6LvErr("cycle band 10 min me poora nahi hua "+sym+" - haath se dekho"); }
+      else { int okR = S6NPCloseAll(sym, 0); Print("PERSONAL FX S6 MANUAL: adhura cycle dobara band ", sym, " -> ", okR); return; }
+   }
+   double kT = ProfitPerPriceUnitPerLot(sym);
+   if(kT <= 0) return;
+   double u   = 1.0/(kT*0.01);                                   // $1 (0.01 lot par) = itna bhaav
+   double bid = SymbolInfoDouble(sym, SYMBOL_BID), ask = SymbolInfoDouble(sym, SYMBOL_ASK);
+   if(bid <= 0 || ask <= 0) return;
+   double mid = (bid + ask)/2.0;
+   int    dg  = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+   bool   locked = GlobalVariableCheck(gL);
+   if(!locked && kTk != 0){ GlobalVariableSet(gL, (double)TimeCurrent()); locked = true; }   // lock pehle se khula (restart)
+   if(locked && kTk == 0)                                        // lock aur pehla trade dono band (haath se) -> purana cycle khatam, naya shuru
+   {
+      bool mOpen = false;
+      if(GlobalVariableCheck(gM)){ ulong mt = (ulong)GlobalVariableGet(gM); for(int i=0; i<pn; i++) if(pTk[i]==mt){ mOpen = true; break; } }
+      if(!mOpen){ GlobalVariableDel(gL); GlobalVariableDel(gM); GlobalVariableDel(gS); GlobalVariableDel(S6Gv("MB",sym)); S6AuClear(sym); locked = false; Print("PERSONAL FX S6 MANUAL: ", sym, " pichhla cycle haath se band - naya cycle"); }
+   }
+
+   // main = pehla haath ka trade (lock ke baad yaad wala ticket)
+   int mi = -1;
+   if(locked && GlobalVariableCheck(gM)){ ulong mt = (ulong)GlobalVariableGet(gM); for(int i=0; i<pn; i++) if(pTk[i]==mt){ mi = i; break; } }
+   else if(!locked){ for(int i=0; i<pn; i++) if(mi < 0 || pMs[i] < pMs[mi]) mi = i; }
+   string gB = S6Gv("MB",sym);                                   // v11.15: cycle shuru ka balance
+   if(!locked && mi >= 0 && S6GvGet(gS) != (double)(pMs[mi]/1000)){ GlobalVariableSet(gS, (double)(pMs[mi]/1000)); GlobalVariableSet(gB, AccountInfoDouble(ACCOUNT_BALANCE)); }
+   if(!GlobalVariableCheck(gB)) GlobalVariableSet(gB, AccountInfoDouble(ACCOUNT_BALANCE));
+   datetime cs = (datetime)S6GvGet(gS), lt = locked ? (datetime)GlobalVariableGet(gL) : 0;
+   long mainPid = GlobalVariableCheck(gM) ? (long)GlobalVariableGet(gM) : (mi >= 0 ? (long)pTk[mi] : 0);
+
+   int nTP = 0, nSL = 0; bool slHit = false;
+   double real = (cs > 0) ? S6MnlRealized(sym, cs, nTP, nSL, locked ? lt : cs, mainPid, (long)kTk, slHit) : 0;   // v11.20: lock se pehle bhi doosre trade ka SL gino
+   double total = kPL + oPL; for(int i=0; i<pn; i++) total += pPL[i];
+   double net = real + total;
+   // v11.22: cycle ki haalat (WAIT / LOCKED / UNLOCKED)
+   bool   auU   = S6_AutoUnlock && GlobalVariableCheck(gUK);
+   double auHrs = locked ? S6AuHours(lt, TimeCurrent()) : 0;
+   string auSt  = "";
+   if(S6_AutoUnlock)
+   {
+      if(!locked) auSt = "WAIT";
+      else if(auU) auSt = "UNLOCKED - "+((int)S6GvGet(S6Gv("MU",sym))==1 ? "BUY" : "SELL")+" BACHA, SL "+DoubleToString(S6GvGet(S6Gv("MUS",sym)),dg);
+      else auSt = "LOCKED";
+      if(locked && S6_Relock) auSt += " | swing ka intezaar | lakshya +$"+DoubleToString(MathMax(0.0,S6_RL_TargetUsd),2);   // v11.23: ghante ki seema nahi
+      else if(locked) auSt += " | "+DoubleToString(auHrs,1)+"h / "+DoubleToString(S6_AU_MaxHours,0)+"h";
+   }
+   S6MnlPanelSet(sym, net, real, total, locked, nTP, auSt);     // v11.21: GRID MONITOR ki khali jagah me (v11.22: + haalat)
+   S6SrlNow(sym, (S6_AutoUnlock ? "S6 AUTO UNLOCK ["+auSt+"] " : "")+"S6 MANUAL "+sym+": shuru $"+DoubleToString(S6GvGet(gB),2)+" -> lakshya $"+DoubleToString(S6GvGet(gB)+(S6_MNL_CycleUsd > 0 ? S6_MNL_CycleUsd : S6_MNL_TargetUsd),2)+" | ABHI SAB BAND = $"+DoubleToString(net,2)+"  (pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(total,2)+")"
+            +(locked ? "  | lock laga, TP "+IntegerToString(nTP)+" / SL "+IntegerToString(nSL) : "  | lock abhi nahi"),
+            net > 0 ? clrLime : (net > -4 ? clrOrange : clrRed));
+   if(TimeCurrent() - g_MnlHaal >= 10)
+   {
+      g_MnlHaal = TimeCurrent();
+      Print("PERSONAL FX S6 MANUAL HAAL ", sym, " | bhaav ", DoubleToString(bid,dg), " | ABHI SAB BAND = $", DoubleToString(net,2), " (khule $", DoubleToString(total,2), " + pakka $", DoubleToString(real,2),
+            ") | lock ", (kTk!=0 ? "khula" : (locked ? "band" : "abhi nahi")), " | haath ke trade ", pn, (locked ? " | TP "+IntegerToString(nTP)+" / SL "+IntegerToString(nSL) : ""));
+   }
+
+   // v11.20 USER: pehle trade (main) ke alawa koi bhi trade (haath / app) -$3 tak -> poora cycle band (broker SL na lage tab bhi)
+   bool rlOn = S6_AutoUnlock && S6_Relock;                      // v11.23: lock ke baad ghate me poora band nahi
+   bool hoff = S6_M25_HandsOff && !S6_AutoUnlock;              // v11.25 USER "aap khud nikalein": lock ke baad EA sirf trail + kul +$1
+   if(S6_MNL_SLStopAll && S6_M24_SLUsd > 0 && !(rlOn && locked) && !(hoff && locked))
+   {
+      string w3 = "";
+      if(slHit) w3 = "DOOSRE TRADE KA SL -$"+DoubleToString(S6_M24_SLUsd,0)+" LAGA - POORA CYCLE BAND (kul $"+DoubleToString(net,2)+")";
+      else for(int i=0; i<pn; i++) if(i != mi && pPL[i]/MathMax(pVol[i]/0.01,1e-9) <= -S6_M24_SLUsd){ w3 = "TRADE "+DoubleToString(pOpen[i],dg)+" -$"+DoubleToString(-pPL[i],2)+" (seema -$"+DoubleToString(S6_M24_SLUsd,0)+") - POORA CYCLE BAND (kul $"+DoubleToString(net,2)+")"; break; }
+      if(w3 != "")
+      {
+         int ok3 = S6NPCloseAll(sym, 0);
+         S6LvWhy(sym, w3);
+         S6Push("PERSONAL FX S6 MANUAL: "+w3+" "+sym+" | pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(total,2)+" -> "+IntegerToString(ok3)+" trade band. Naya cycle aapke agle trade se.");
+         if(!GlobalVariableCheck(gC)){ GlobalVariableDel(gL); GlobalVariableDel(gM); GlobalVariableDel(gS); GlobalVariableDel(gB); GlobalVariablesDeleteAll("PFX6MTL_"); S6AuClear(sym); }
+         return;
+      }
+   }
+
+   // ---------- (1) lock se pehle: pehla trade TP $1 (SL nahi), -$3 par lock ----------
+   if(!locked)
+   {
+      if(mi < 0) return;
+      for(int i=0; i<pn; i++) S6MnlStamp(pTk[i], sym, pDir[i], pOpen[i], pSL[i], pTP[i], u, i != mi);
+      { bool cl = false; for(int i=0; i<pn; i++) if(S6MnlTrail(pTk[i], sym, pDir[i], pOpen[i], pVol[i], pPL[i], pSL[i], pTP[i], u)) cl = true; if(cl) return; }   // v11.13
+      if(S6_MNL_CycleUsd > 0 && pn + on >= 2 && net >= S6_MNL_CycleUsd)   // v11.19 USER: lock se pehle bhi 2+ trade ka kul +$1 -> sab band
+      {
+         string w0 = "KUL +$"+DoubleToString(net,2)+" (seema +$"+DoubleToString(S6_MNL_CycleUsd,2)+", lock se pehle)";
+         int ok0 = S6NPCloseAll(sym, 0);
+         S6LvWhy(sym, w0);
+         S6Push("PERSONAL FX S6 MANUAL: "+w0+" "+sym+" | pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(total,2)+" -> "+IntegerToString(ok0)+" trade band. Naya cycle aapke agle trade se.");
+         if(!GlobalVariableCheck(gC)){ GlobalVariableDel(gL); GlobalVariableDel(gM); GlobalVariableDel(gS); GlobalVariableDel(gB); GlobalVariablesDeleteAll("PFX6MTL_"); S6AuClear(sym); }
+         return;
+      }
+      double lkUsd = S6_AutoUnlock ? S6_AU_LockUsd : S6_M24_LockUsd;   // v11.22: AUTO UNLOCK me -$2
+      if(lkUsd > 0 && pDir[mi]*(mid - pOpen[mi]) <= -lkUsd*u)
+      {
+         if(PositionsTotal() >= MaxOpenTrades){ if(TimeCurrent()-g_S6WarnMax >= 300){ g_S6WarnMax = TimeCurrent(); S6Push("PERSONAL FX S6 MANUAL: MaxOpenTrades poora - "+sym+" LOCK nahi khula"); } return; }
+         string gF = S6Gv("NF",sym);
+         if(TimeCurrent() - (datetime)S6GvGet(gF) < 10) return;
+         double lot = NormalizeLot(sym, pVol[mi]);
+         trade.SetTypeFillingBySymbol(sym);
+         bool ok = (pDir[mi]==1) ? trade.Sell(lot, sym, 0, 0, 0, "PFX6HMK") : trade.Buy(lot, sym, 0, 0, 0, "PFX6HMK");
+         if(!ok || (trade.ResultRetcode()!=TRADE_RETCODE_DONE && trade.ResultRetcode()!=TRADE_RETCODE_PLACED))
+         {
+            GlobalVariableSet(gF, (double)TimeCurrent());
+            S6LvErr("LOCK nahi khula "+sym+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription());
+            return;
+         }
+         GlobalVariableSet(gL, (double)TimeCurrent()); GlobalVariableSet(gM, (double)(long)pTk[mi]);
+         if(pTP[mi] != 0 || pSL[mi] != 0) trade.PositionModify(pTk[mi], 0, 0);
+         if(S6_AutoUnlock)
+            S6Push("PERSONAL FX S6 AUTO UNLOCK: LOCKED "+(pDir[mi]==1?"SELL":"BUY")+" "+sym+" @ "+DoubleToString(pDir[mi]==1 ? bid : ask,dg)+" (pehla trade "+DoubleToString(pOpen[mi],dg)
+                   +" se $"+DoubleToString(lkUsd,1)+" ulta). Ab EA khud: 15m "+IntegerToString(S6_AU_UnlockBars)+" candle swing toote -> galat pair band, bacha pair SL $"+DoubleToString(S6_AU_KeptSLUsd,0)
+                   +", kul +$"+DoubleToString(S6_MNL_CycleUsd,2)+" ya "+DoubleToString(S6_AU_MaxHours,0)+" ghante -> sab band. Aapko kuch nahi karna.");
+         else if(hoff)
+            S6Push("PERSONAL FX S6 MANUAL: LOCK "+(pDir[mi]==1?"SELL":"BUY")+" "+sym+" @ "+DoubleToString(pDir[mi]==1 ? bid : ask,dg)+" (pehla trade "+DoubleToString(pOpen[mi],dg)
+                   +" se $"+DoubleToString(S6_M24_LockUsd,1)+" ulta). Ab aap sambhalein - lock wale trade par +$"+DoubleToString(S6_M25_TrailStartUsd,2)+" -> +$"+DoubleToString(S6_M25_TrailLockUsd,2)+" trail, SL nahi, kul +$"+DoubleToString(S6_MNL_CycleUsd,2)+" -> sab band.");
+         else
+         S6Push("PERSONAL FX S6 MANUAL: LOCK "+(pDir[mi]==1?"SELL":"BUY")+" "+sym+" @ "+DoubleToString(pDir[mi]==1 ? bid : ask,dg)+" (pehla trade "+DoubleToString(pOpen[mi],dg)
+                +" se $"+DoubleToString(S6_M24_LockUsd,1)+" ulta). Ab aage ke trade aap lein - har ek TP $"+DoubleToString(S6_M25_TPUsd,0)+" / SL $"+DoubleToString(S6_M24_SLUsd,0));
+      }
+      return;
+   }
+
+   // ---------- (2) lock ke baad: main naked rahe, aage ke trade TP $1 + SL $3 ----------
+   if(mi >= 0 && !auU && (pTP[mi] != 0 || pSL[mi] != 0)) trade.PositionModify(pTk[mi], 0, 0);   // v11.22: unlock ke baad bache main ka SL rehne do
+   for(int i=0; i<pn; i++) if(i != mi) S6MnlStamp(pTk[i], sym, pDir[i], pOpen[i], pSL[i], pTP[i], u, !hoff);   // v11.25: HandsOff me SL nahi
+   { bool cl = false; for(int i=0; i<pn; i++) if(i != mi && S6MnlTrail(pTk[i], sym, pDir[i], pOpen[i], pVol[i], pPL[i], pSL[i], pTP[i], u)) cl = true; if(cl) return; }   // v11.13
+   if(hoff && kTk != 0 && S6MnlTrail(kTk, sym, kDir, kOpen, kVol, kPL, kSL, kTP, u)) return;   // v11.25 USER: ulte (lock) trade par bhi wahi trail
+
+   // ---------- (2b) v11.22 AUTO UNLOCK: 15m swing toota -> galat pair band, bacha pair SL $2 ----------
+   if(S6_AutoUnlock)
+   {
+      if(auU)
+      {
+         ulong ukt = (ulong)GlobalVariableGet(gUK);
+         int   kd  = (int)S6GvGet(S6Gv("MU",sym));
+         double slp = S6GvGet(S6Gv("MUS",sym));
+         if(slp > 0 && (kd==1 || kd==-1))
+         {
+            S6AuKeepSL(ukt, sym, kd, slp);
+            bool hit = (kd==1) ? (bid <= slp) : (ask >= slp);      // EA backup (broker SL na lage tab bhi)
+            if(hit && S6_MNL_CycleUsd > 0 && net >= S6_MNL_CycleUsd) hit = false;   // usi pal +$1 bhi ho to neeche +$1 se band
+            if(hit)
+            {
+               string wh = "BACHA PAIR ("+(kd==1?"BUY":"SELL")+") SL $"+DoubleToString(S6_AU_KeptSLUsd,0)+" bhaav "+DoubleToString(slp,dg)+" chhua - POORA CYCLE BAND (kul $"+DoubleToString(net,2)+")";
+               int okH = S6NPCloseAll(sym, 0);
+               S6LvWhy(sym, wh);
+               S6Push("PERSONAL FX S6 AUTO UNLOCK: "+wh+" "+sym+" | pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(total,2)+" -> "+IntegerToString(okH)+" trade band. CLOSED - naya cycle aapke agle trade se.");
+               S6AuClear(sym);
+               if(!GlobalVariableCheck(gC)){ GlobalVariableDel(gL); GlobalVariableDel(gM); GlobalVariableDel(gS); GlobalVariableDel(gB); GlobalVariablesDeleteAll("PFX6MTL_"); }
+               return;
+            }
+         }
+      }
+      else if(mi >= 0 && kTk != 0 && S6_AU_UnlockBars > 0)
+      {
+         datetime b1 = iTime(sym, PERIOD_M1, 1);
+         long lt0 = (long)lt - ((long)lt % 60) + 60;               // lock wali M1 candle ke BAAD ki candle se jaanch (backtest jaisa)
+         if(b1 > 0 && (long)b1 >= lt0 && S6AuNewM1(sym, b1))
+         {
+            double c1 = iClose(sym, PERIOD_M1, 1);
+            int    ih = iHighest(sym, PERIOD_M15, MODE_HIGH, S6_AU_UnlockBars, 1), il = iLowest(sym, PERIOD_M15, MODE_LOW, S6_AU_UnlockBars, 1);
+            double hi = (ih >= 0) ? iHigh(sym, PERIOD_M15, ih) : 0, lo = (il >= 0) ? iLow(sym, PERIOD_M15, il) : 0;
+            if(c1 <= 0 || hi <= 0 || lo <= 0)
+            {
+               if(TimeCurrent() - g_AuWarn >= 60){ g_AuWarn = TimeCurrent(); Print("PERSONAL FX S6 AUTO UNLOCK: ", sym, " M1 / M15 data abhi nahi mila - agli candle par dobara"); }
+            }
+            else
+            {
+               int keep = 0;
+               if(c1 < lo) keep = -1;                              // neeche toota -> SELL bacha, BUY band
+               else if(c1 > hi) keep = 1;                         // upar toota -> BUY bacha, SELL band
+               if(keep != 0)
+               {
+                  bool mainKeep = (pDir[mi] == keep);
+                  ulong closeTk = mainKeep ? kTk : pTk[mi], keepTk = mainKeep ? pTk[mi] : kTk;
+                  double clPL = mainKeep ? kPL : pPL[mi];
+                  if(trade.PositionClose(closeTk))
+                  {
+                     double kb = SymbolInfoDouble(sym, SYMBOL_BID), ka = SymbolInfoDouble(sym, SYMBOL_ASK);
+                     double px = (keep==1) ? ka : kb;
+                     double sp = NormalizeDouble(px - keep*S6_AU_KeptSLUsd*u, dg);
+                     if(rlOn)                                     // v11.23: SL nahi - RE-LOCK chakkar shuru
+                     {
+                        GlobalVariableSet(S6Gv("MU",sym), (double)keep); GlobalVariableSet(gUK, (double)(long)keepTk);
+                        GlobalVariableSet(S6Gv("MUP",sym), px); GlobalVariableSet(S6Gv("MUS",sym), 0);
+                        GlobalVariableSet(S6Gv("MRS",sym), 1); GlobalVariableSet(S6Gv("MRL",sym), net); GlobalVariableSet(S6Gv("MRN",sym), 0);
+                        GlobalVariableDel(S6Gv("MRK",sym));
+                        if(PositionSelectByTicket(keepTk) && (PositionGetDouble(POSITION_SL) != 0 || PositionGetDouble(POSITION_TP) != 0)) trade.PositionModify(keepTk, 0, 0);
+                        S6Push("PERSONAL FX S6 RE-LOCK: UNLOCKED "+sym+" - M1 close "+DoubleToString(c1,dg)+(keep==-1 ? " 15m low "+DoubleToString(lo,dg)+" ke neeche -> BUY band" : " 15m high "+DoubleToString(hi,dg)+" ke upar -> SELL band")
+                               +" (~$"+DoubleToString(clPL,2)+"). "+(keep==1?"BUY":"SELL")+" bacha, SL NAHI. Kul $"+DoubleToString(net,2)+" - kul $"+DoubleToString(net - MathMax(0.0,S6_RL_BufferUsd),2)
+                               +" tak aaya to phir LOCK. Kul +$"+DoubleToString(MathMax(0.0,S6_RL_TargetUsd),2)+" par sab band.");
+                        S6Log(sym, "PERSONAL FX S6 RE-LOCK: "+sym+" pehla unlock, "+(keep==1?"BUY":"SELL")+" bacha, kul $"+DoubleToString(net,2));
+                        return;
+                     }
+                     GlobalVariableSet(S6Gv("MU",sym), (double)keep); GlobalVariableSet(gUK, (double)(long)keepTk);
+                     GlobalVariableSet(S6Gv("MUP",sym), px); GlobalVariableSet(S6Gv("MUS",sym), sp);
+                     S6AuKeepSL(keepTk, sym, keep, sp);
+                     S6Push("PERSONAL FX S6 AUTO UNLOCK: UNLOCKED "+sym+" - M1 close "+DoubleToString(c1,dg)+(keep==-1 ? " 15m low "+DoubleToString(lo,dg)+" ke neeche -> BUY band" : " 15m high "+DoubleToString(hi,dg)+" ke upar -> SELL band")
+                            +" (~$"+DoubleToString(clPL,2)+"). "+(keep==1?"BUY":"SELL")+" bacha, SL "+DoubleToString(sp,dg)+" ($"+DoubleToString(S6_AU_KeptSLUsd,0)+"). Kul +$"+DoubleToString(S6_MNL_CycleUsd,2)+" par sab band.");
+                     S6Log(sym, "PERSONAL FX S6 AUTO UNLOCK: "+sym+" "+IntegerToString(S6_AU_UnlockBars)+"x15m high "+DoubleToString(hi,dg)+" / low "+DoubleToString(lo,dg)+", M1 close "+DoubleToString(c1,dg)+" -> "+(keep==1?"BUY":"SELL")+" bacha");
+                     return;
+                  }
+                  else
+                  {
+                     S6LvErr("UNLOCK: galat pair band nahi hua "+sym+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription()+" - agli M1 candle par dobara");
+                     int k2 = -1; for(int q=0; q<g_AuN; q++) if(g_AuSym[q]==sym){ k2 = q; break; }
+                     if(k2 >= 0) g_AuBar[k2] = 0;                 // agle tick dobara koshish
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   // ---------- (3) cycle band: kul plus / doosra SL / aapaat ----------
+   string why = "";
+   if(rlOn)                                                      // v11.23 RE-LOCK: lock ke baad sirf kul >= lakshya (aapaat sirf agar aapne >0 rakha)
+   {
+      double rlT = MathMax(0.0, S6_RL_TargetUsd);
+      if(S6_RL_EmergencyUsd > 0 && net <= -S6_RL_EmergencyUsd) why = "AAPAAT (aapki seema) NET -$"+DoubleToString(-net,2)+" (seema -$"+DoubleToString(S6_RL_EmergencyUsd,2)+")";
+      else if(net >= rlT) why = "KUL +$"+DoubleToString(net,2)+" (lakshya +$"+DoubleToString(rlT,2)+")";
+   }
+   else if(hoff && locked)                                       // v11.25 USER "aap khud nikalein": lock ke baad sirf kul +$1 (aapaat sirf agar aapne >0 rakha)
+   {
+      if(S6_M25_EmergencyUsd > 0 && net <= -S6_M25_EmergencyUsd) why = "AAPAAT (aapki seema) NET -$"+DoubleToString(-net,2)+" (seema -$"+DoubleToString(S6_M25_EmergencyUsd,2)+")";
+      else if(S6_MNL_CycleUsd > 0 && net >= S6_MNL_CycleUsd) why = "KUL +$"+DoubleToString(net,2)+" (seema +$"+DoubleToString(S6_MNL_CycleUsd,2)+", "+IntegerToString(nTP)+" TP)";
+   }
+   else if(S6_MNL_NetSLUsd > 0 && net <= -S6_MNL_NetSLUsd) why = "AAPAAT NET -$"+DoubleToString(-net,2)+" (seema -$"+DoubleToString(S6_MNL_NetSLUsd,0)+")";
+   else if(S6_MNL_SLStopAll && slHit) why = "SL LAGA - POORA CYCLE BAND (kul $"+DoubleToString(net,2)+")";
+   else if(S6_MNL_CycleUsd > 0 && net >= S6_MNL_CycleUsd) why = "KUL +$"+DoubleToString(net,2)+" (seema +$"+DoubleToString(S6_MNL_CycleUsd,2)+", "+IntegerToString(nTP)+" TP)";   // v11.19 USER
+   else if(S6_MNL_CycleUsd <= 0 && net >= S6_MNL_TargetUsd) why = "LAKSHYA +$"+DoubleToString(net,2)+" (shuru balance $"+DoubleToString(S6GvGet(gB),2)+" -> ab ~$"+DoubleToString(S6GvGet(gB)+net,2)+", "+IntegerToString(nTP)+" TP)";
+   else if(S6_AutoUnlock && S6_AU_MaxHours > 0 && auHrs >= S6_AU_MaxHours) why = DoubleToString(S6_AU_MaxHours,0)+" GHANTE PURE, +$"+DoubleToString(S6_MNL_CycleUsd,2)+" NAHI AAYA - POORA CYCLE BAND (kul $"+DoubleToString(net,2)+")";   // v11.22
+   if(why != "")
+   {
+      int ok = S6NPCloseAll(sym, 0);
+      S6LvWhy(sym, why);
+      S6Push("PERSONAL FX S6 MANUAL: "+why+" "+sym+" | pakka $"+DoubleToString(real,2)+" + khule $"+DoubleToString(total,2)+" -> "+IntegerToString(ok)+" trade band. Naya cycle aapke agle trade se.");
+      if(!GlobalVariableCheck(gC)){ GlobalVariableDel(gL); GlobalVariableDel(gM); GlobalVariableDel(gS); GlobalVariableDel(gB); GlobalVariablesDeleteAll("PFX6MTL_"); S6AuClear(sym); }
+   }
+}
+
 void S6ManageSymbol(string sym)
 {
    ulong  mTk=0; long mMs=LONG_MAX; int mDir=0; double mOpen=0, mVol=0, mPL=0, mSwap=0, mSL=0, mTP=0;
    ulong  hTk[]; double hOpen[], hPL[], hVol[]; long hMs[]; int hn=0;
    ulong  xTk[]; int xn=0;                                   // main ke alawa haath ke trade (ek pair pe ek hi rakho)
    ulong  b2Tk=0; double b2PL=0, b2Vol=0;                    // v10.1: doosra trade (main ki disha, "PFX6HB")
+   ulong  uTk[]; double uOpen[], uPL[], uVol[]; long uMs[]; int un=0;   // v10.9: upar wale main-disha trade ("PFX6U")
 
    for(int i=0; i<PositionsTotal(); i++)
    {
@@ -1877,6 +3881,13 @@ void S6ManageSymbol(string sym)
          hn++;
          continue;
       }
+      if(S6IsUp())                                               // v10.9
+      {
+         ArrayResize(uTk,un+1); ArrayResize(uOpen,un+1); ArrayResize(uPL,un+1); ArrayResize(uVol,un+1); ArrayResize(uMs,un+1);
+         uTk[un]=posInfo.Ticket(); uOpen[un]=posInfo.PriceOpen(); uPL[un]=pl; uVol[un]=posInfo.Volume(); uMs[un]=posInfo.TimeMsc();
+         un++;
+         continue;
+      }
       if(posInfo.TimeMsc() < mMs)
       {
          if(mTk!=0){ ArrayResize(xTk,xn+1); xTk[xn++]=mTk; }
@@ -1887,10 +3898,26 @@ void S6ManageSymbol(string sym)
       }
       else { ArrayResize(xTk,xn+1); xTk[xn++]=posInfo.Ticket(); }
    }
-   if(mTk==0 && hn==0 && b2Tk==0)
+   // v10.9: USER NIYAM - main ka bhaav / disha / samay yaad (main lock se band ho to cycle wahi rahe)
+   bool newM  = S6_KeepFirstHedge;
+   bool trailM = (S6_UseNetTrail && !newM);                      // v10.9: user niyam me fixed net +$2 (trail nahi)
+   bool mVirt = false;
+   string gvVT = S6Gv("VT",sym), gvVO = S6Gv("VO",sym), gvVD = S6Gv("VD",sym), gvVM = S6Gv("VM",sym);
+   if(newM && mTk!=0)
+   {
+      if(S6GvGet(gvVT) != (double)(long)mTk)
+      { GlobalVariableSet(gvVT, (double)(long)mTk); GlobalVariableSet(gvVO, mOpen); GlobalVariableSet(gvVD, mDir); GlobalVariableSet(gvVM, (double)mMs); }
+   }
+   else if(newM && mTk==0 && (hn>0 || un>0) && GlobalVariableCheck(gvVT) && GlobalVariableCheck(gvVM))
+   {
+      mTk = (ulong)GlobalVariableGet(gvVT); mOpen = GlobalVariableGet(gvVO); mDir = (int)GlobalVariableGet(gvVD); mMs = (long)GlobalVariableGet(gvVM);
+      mVol = 0; mPL = 0; mSwap = 0; mSL = 0; mTP = 0; mVirt = true;
+   }
+   if(mTk==0 && hn==0 && b2Tk==0 && un==0)
    {
       S6Line(sym, "PFX6_TGT", 0, clrNONE, ""); S6Line(sym, "PFX6_SL", 0, clrNONE, "");
       GlobalVariableDel(S6Gv("C",sym));
+      GlobalVariableDel(gvVT); GlobalVariableDel(gvVO); GlobalVariableDel(gvVD); GlobalVariableDel(gvVM);
       return;
    }
 
@@ -1917,7 +3944,9 @@ void S6ManageSymbol(string sym)
 
    double sumH = 0;
    for(int i=0; i<hn; i++) sumH += hPL[i];
-   double total = mPL + sumH + b2PL + xPL;                       // v10.1: doosra trade bhi; v10.8: haath ke extra trade bhi
+   double uSum = 0, uV = 0;                                      // v10.9: upar wale trade
+   for(int i=0; i<un; i++){ uSum += uPL[i]; uV += uVol[i]; }
+   double total = mPL + sumH + b2PL + xPL + uSum;                // v10.1: doosra trade bhi; v10.8: haath ke extra trade bhi; v10.9: upar wale bhi
    string gvP = S6Gv("P",sym), gvU = S6Gv("U",sym), gvT = S6Gv("T",sym);
    S6LvLive(sym, mTk, mDir, mOpen, mVol, mPL, mTP, mMs, hTk, hOpen, hPL, hVol, hn, sumH, total);   // v8.7: app
 
@@ -1941,19 +3970,28 @@ void S6ManageSymbol(string sym)
    if(mTk!=0)
    {
       real = S6Realized(sym, (datetime)(mMs/1000) - 5, (long)mTk);   // v10.8: haath ke extra trade ka pakka bhi
+      if(mVirt) real += S6PosClosedPL(mTk);                      // v10.9: main lock se band - uska pakka bhi
       net  = real + total;
       int li = S6LvIdx(sym, true);                               // v8.9: har 10 sec Experts me haal
       if(li >= 0 && (g_LvLogAt[li]==0 || GetTickCount64() - g_LvLogAt[li] >= 10000))
       {
          g_LvLogAt[li] = GetTickCount64();
          S6LvHaal(sym, total, real, net, hn);                     // v9.0: app ke CHECK tab ke liye
+         if(GetTickCount64() - g_LgHaalAt[li] >= 60000)               // v10.94: har 60 sec log me bhaav + haal
+         {
+            g_LgHaalAt[li] = GetTickCount64();
+            int dgH = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+            S6LgAdd("H", sym, "HAAL "+sym+" bhaav "+DoubleToString(SymbolInfoDouble(sym,SYMBOL_BID),dgH)+" | khule $"+DoubleToString(total,2)+" | pakka $"+DoubleToString(real,2)+" | net $"+DoubleToString(net,2)+" | hedge "+IntegerToString(hn)+(newM ? " | upar "+IntegerToString(un) : ""),
+                    ",\"b\":"+DoubleToString(SymbolInfoDouble(sym,SYMBOL_BID),dgH)+",\"tot\":"+DoubleToString(total,2)+",\"net\":"+DoubleToString(net,2)+",\"h\":"+IntegerToString(hn));
+         }
          Print("PERSONAL FX S6 HAAL ", sym, " | khule $", DoubleToString(total,2), " | pakka $", DoubleToString(real,2), " | net $", DoubleToString(net,2),
-               (S6_UseNetTrail ? " (trail $"+DoubleToString(S6_NetTrailStart,2)+")" : " (band +$"+DoubleToString(S6_CycleNetUsd,2)+")"), " | hedge ", hn,
-               (xn>0 ? " | haath extra "+IntegerToString(xn)+" $"+DoubleToString(xPL,2) : ""));
+               (trailM ? " (trail $"+DoubleToString(S6_NetTrailStart,2)+")" : " (band +$"+DoubleToString(S6_CycleNetUsd,2)+")"), " | hedge ", hn,
+               (xn>0 ? " | haath extra "+IntegerToString(xn)+" $"+DoubleToString(xPL,2) : "")
+               +(newM ? " | USER NIYAM"+(mVirt ? " (main lock se band)" : "")+" | upar "+IntegerToString(un)+" $"+DoubleToString(uSum,2) : ""));
       }
       bool decay = (S6_DecayHours > 0 && (double)((long)TimeCurrent() - mMs/1000) >= S6_DecayHours*3600.0);
       string whyN = "";
-      if(S6_UseNetTrail)
+      if(trailM)
       {
          pk = GlobalVariableCheck(gvPK) ? GlobalVariableGet(gvPK) : net;
          if(net > pk) pk = net;
@@ -1967,6 +4005,8 @@ void S6ManageSymbol(string sym)
          tgtNet = S6_CycleNetUsd;
          if(S6_CycleNetUsd > 0 && net >= S6_CycleNetUsd) whyN = "NET +$"+DoubleToString(net,2);
       }
+      if(whyN == "" && newM && S6_BothLadder && S6_RuleL && S6_CycleNetSL_Usd > 0 && net <= -S6_CycleNetSL_Usd)   // v10.96 niyam L (c)
+         whyN = "NET SL -$"+DoubleToString(-net,2)+" (seema -$"+DoubleToString(S6_CycleNetSL_Usd,0)+")";
       if(whyN == "" && decay && net >= S6_DecayNetUsd) whyN = "DECAY "+DoubleToString(S6_DecayHours,0)+" ghante +$"+DoubleToString(net,2);
       if(decay && !trailOn) tgtNet = MathMin(tgtNet, S6_DecayNetUsd);
       if(whyN != "")
@@ -1975,18 +4015,18 @@ void S6ManageSymbol(string sym)
          S6LvWhy(sym, whyN);
          S6Push("PERSONAL FX S6: CYCLE "+whyN+" "+sym+" | pakka hedge $"+DoubleToString(real,2)
                 +" + main $"+DoubleToString(mPL,2)+" + "+IntegerToString(hn)+" khule hedge $"+DoubleToString(sumH,2)+(b2Tk!=0?" + doosra $"+DoubleToString(b2PL,2):"")
-                +(xn>0?" + haath extra $"+DoubleToString(xPL,2):"")
+                +(xn>0?" + haath extra $"+DoubleToString(xPL,2):"")+(un>0?" + upar "+IntegerToString(un)+" $"+DoubleToString(uSum,2):"")
                 +" -> "+IntegerToString(ok)+" trade band. Naya cycle aapke agle trade se.");
          return;
       }
    }
 
    // ---------- v10.6: target bhaav - kis bhaav par cycle band (net = target) aur kis par Basket SL ----------
-   if(S6_ShowTarget && mTk!=0)
+   if(mTk!=0)                                                   // v10.92: hisaab hamesha (app ke liye), line sirf S6_ShowTarget par
    {
       double kT = ProfitPerPriceUnitPerLot(sym), hv = 0;
       for(int i=0; i<hn; i++) hv += hVol[i];
-      double slope = kT * mDir * (mVol + b2Vol + xNV - hv);      // $ per 1.0 bhaav (BUY main: + upar); v10.8: extra trade ka lot bhi
+      double slope = kT * mDir * (mVol + b2Vol + xNV + uV - hv);   // v10.9: upar wale bhi      // $ per 1.0 bhaav (BUY main: + upar); v10.8: extra trade ka lot bhi
       double bidT  = SymbolInfoDouble(sym, SYMBOL_BID);
       int    dgT   = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
       double pT = 0, pS = 0;
@@ -1995,6 +4035,14 @@ void S6ManageSymbol(string sym)
          pT = bidT + (tgtNet - net)/slope;
          if(S6_BasketSL_Usd > 0 && hn > 0) pS = bidT + (-S6_BasketSL_Usd - total)/slope;
       }
+      int ti = S6LvIdx(sym, true);                                // v10.92: app ko bhejo (agle live push me)
+      if(ti >= 0)
+      {
+         g_LvTgP[ti] = pT; g_LvTgS[ti] = pS; g_LvTgU[ti] = tgtNet; g_LvTgPk[ti] = pk; g_LvTgN[ti] = net;
+         g_LvTgTr[ti] = trailOn ? 1 : 0; g_LvTgAt[ti] = TimeCurrent();
+      }
+      if(S6_ShowTarget)
+      {
       string tT = pT > 0 ? "S6 "+(trailOn ? "TRAIL lock $" : "band +$")+DoubleToString(tgtNet,2)+" @ "+DoubleToString(pT,dgT) : "";
       S6Line(sym, "PFX6_TGT", pT, clrLime, tT);
       S6Line(sym, "PFX6_SL", pS, clrRed, pS > 0 ? "S6 Basket SL -$"+DoubleToString(S6_BasketSL_Usd,0)+" @ "+DoubleToString(pS,dgT) : "");
@@ -2008,8 +4056,13 @@ void S6ManageSymbol(string sym)
                 +(pS > 0 ? " · SL -$"+DoubleToString(S6_BasketSL_Usd,0)+" @ "+DoubleToString(pS,dgT) : "")
                 +" · abhi "+DoubleToString(bidT,dgT)+" · net $"+DoubleToString(net,2));
       }
+      }
    }
-   else if(S6_ShowTarget){ S6Line(sym, "PFX6_TGT", 0, clrNONE, ""); S6Line(sym, "PFX6_SL", 0, clrNONE, ""); }
+   else
+   {
+      int ti = S6LvIdx(sym, false); if(ti >= 0) g_LvTgAt[ti] = 0;   // v10.92
+      if(S6_ShowTarget){ S6Line(sym, "PFX6_TGT", 0, clrNONE, ""); S6Line(sym, "PFX6_SL", 0, clrNONE, ""); }
+   }
 
    // ---------- koi hedge nahi: main apne TP par ----------
    if(hn==0)
@@ -2021,12 +4074,24 @@ void S6ManageSymbol(string sym)
          if(b2Tk!=0 && trade.PositionClose(b2Tk)) S6Push("PERSONAL FX S6: main band - doosra trade bhi band "+sym);   // v10.1
          return;
       }
+      if(mVirt || un>0)                                          // v10.9: main lock se band / upar wale khule -> sirf net (upar) + Basket SL
+      {
+         if(S6_BasketSL_Usd > 0 && total <= -S6_BasketSL_Usd)
+         {
+            int okV = S6CloseCycle(sym, hTk, 0, mTk, b2Tk);
+            S6LvWhy(sym, "BASKET SL -$"+DoubleToString(-total,2));
+            S6Push("PERSONAL FX S6: BASKET SL $"+DoubleToString(total,2)+" "+sym+" (main + upar wale) -> "+IntegerToString(okV)+" trade band");
+            return;
+         }
+      }
+      else
+      {
       double usd = S6_TP_Usd*(mVol/0.01);
       if(b2Tk!=0 || xn>0)                                        // v10.1: main + doosra trade milake $TP; v10.8: + haath ke extra
       {
          if(mTP != 0) trade.PositionModify(mTk, mSL, 0);
          double tot0 = mPL + b2PL + xPL;
-         bool tp = (!S6_UseNetTrail && S6_TP_Usd>0 && tot0 >= usd);   // v10.6: trail ho to net trail band karega
+         bool tp = (!trailM && S6_TP_Usd>0 && tot0 >= usd);   // v10.6: trail ho to net trail band karega
          bool sl = (S6_BasketSL_Usd > 0 && tot0 <= -S6_BasketSL_Usd);
          if(tp || sl)
          {
@@ -2038,20 +4103,21 @@ void S6ManageSymbol(string sym)
          }
          // v10.2: band nahi hua -> aage pending wala hissa bhi chale (pehle yahin laut jaata tha)
       }
-      if(b2Tk==0 && xn==0 && !S6_UseNetTrail && S6_TP_Usd>0 && mPL >= usd)   // v10.2: doosra trade ho to main akela band nahi (v10.6: trail ho to net trail; v10.8: extra ho to bhi nahi)
+      if(b2Tk==0 && xn==0 && !trailM && S6_TP_Usd>0 && mPL >= usd)   // v10.2: doosra trade ho to main akela band nahi (v10.6: trail ho to net trail; v10.8: extra ho to bhi nahi)
       {
          if(trade.PositionClose(mTk)){ S6SlotsClear(mTk); S6DeletePendings(sym); S6LvWhy(sym, "TP"); S6Push("PERSONAL FX S6: TP +$"+DoubleToString(mPL,2)+" "+sym+" (main, koi hedge nahi)"); }
          return;
       }
-      if(b2Tk==0 && xn==0 && S6_TP_Usd>0 && !S6_UseNetTrail) S6StampTP(mTk, sym, mDir, mOpen, mVol, mSwap, usd, mSL, mTP);   // v10.2: doosra trade ho to broker TP nahi
-      else if(S6_UseNetTrail && mTP != 0) trade.PositionModify(mTk, mSL, 0);            // v10.6: trail - broker TP nahi (trail aage le jaaye)
+      if(b2Tk==0 && xn==0 && S6_TP_Usd>0 && !trailM) S6StampTP(mTk, sym, mDir, mOpen, mVol, mSwap, usd, mSL, mTP);   // v10.2: doosra trade ho to broker TP nahi
+      else if(trailM && mTP != 0) trade.PositionModify(mTk, mSL, 0);            // v10.6: trail - broker TP nahi (trail aage le jaaye)
+      }
    }
    else if(mTk!=0)
    {
       // ---------- hedge khule: main + saare hedge ----------
       bool   closeAll = false; string why = "";
       double need = (mPL >= 0) ? S6_CycleTP_Usd : S6_BasketTP_Usd;
-      if(!S6_UseNetTrail && need > 0 && total >= need)           // v10.6: trail ho to net trail hi band karega
+      if(!trailM && !newM && need > 0 && total >= need)          // v10.6: trail ho to net trail hi band karega; v10.9: user niyam me sirf net
       { closeAll = true; why = (mPL >= 0 ? "CYCLE TP" : "BASKET TP")+" +$"+DoubleToString(total,2); }
       else if(S6_BasketSL_Usd > 0 && total <= -S6_BasketSL_Usd)          // v8.9: seedha $ (pehle x lot/0.01)
       { closeAll = true; why = "BASKET SL -$"+DoubleToString(-total,2); }
@@ -2059,7 +4125,7 @@ void S6ManageSymbol(string sym)
       {
          int ok = S6CloseCycle(sym, hTk, hn, mTk, b2Tk);          // v10.6: pending pehle, adhura -> dobara
          S6LvWhy(sym, why);
-         S6Push("PERSONAL FX S6: "+why+" "+sym+" | main $"+DoubleToString(mPL,2)+" + "+IntegerToString(hn)+" hedge $"+DoubleToString(sumH,2)+(b2Tk!=0?" + doosra $"+DoubleToString(b2PL,2):"")+(xn>0?" + haath extra $"+DoubleToString(xPL,2):"")+" -> "+IntegerToString(ok)+" trade band");
+         S6Push("PERSONAL FX S6: "+why+" "+sym+" | main $"+DoubleToString(mPL,2)+" + "+IntegerToString(hn)+" hedge $"+DoubleToString(sumH,2)+(b2Tk!=0?" + doosra $"+DoubleToString(b2PL,2):"")+(xn>0?" + haath extra $"+DoubleToString(xPL,2):"")+(un>0?" + upar $"+DoubleToString(uSum,2):"")+" -> "+IntegerToString(ok)+" trade band");
          return;
       }
       // hedge khula hai -> main ka broker TP hatao
@@ -2075,6 +4141,72 @@ void S6ManageSymbol(string sym)
       S6LvWhy(sym, "BASKET SL -$"+DoubleToString(-total,2)+" (main pehle band)");
       S6Push("PERSONAL FX S6: BASKET SL "+sym+" (main pehle band tha) | "+IntegerToString(hn)+" hedge $"+DoubleToString(sumH,2)+(b2Tk!=0?" + doosra $"+DoubleToString(b2PL,2):"")+" -> "+IntegerToString(okO)+" trade band");
       return;
+   }
+
+   // ---------- v10.9: PEHLA hedge (is cycle me sabse pehle bhara) - akela kabhi band nahi ----------
+   int fIdx = -1;
+   if(newM && mTk!=0 && hn > 0)
+   {
+      string gvFH = "PFX6FH_"+IntegerToString((long)mTk);
+      if(!GlobalVariableCheck(gvFH))
+      {
+         int e = 0; for(int i=1; i<hn; i++) if(hMs[i] < hMs[e]) e = i;
+         GlobalVariableSet(gvFH, (double)(long)hTk[e]);
+         S6Log(sym, "PERSONAL FX S6: PEHLA hedge (pakka, akela band nahi) "+sym+" #"+IntegerToString((long)hTk[e])+" @ "+DoubleToString(hOpen[e],(int)SymbolInfoInteger(sym,SYMBOL_DIGITS)));
+      }
+      ulong fT = (ulong)GlobalVariableGet(gvFH);
+      for(int i=0; i<hn; i++) if(hTk[i]==fT){ fIdx = i; break; }
+   }
+
+   // ---------- v10.96 NIYAM L (a)+(b): har seedhi trade (neeche hedge + upar seedhi), pehla hedge / main nahi ----------
+   if(newM && mTk!=0 && S6_BothLadder && S6_RuleL && fIdx >= 0)
+   {
+      double kL = ProfitPerPriceUnitPerLot(sym);
+      double gL = (kL > 0 && S6_Gap_Usd > 0) ? S6_Gap_Usd/(kL*0.01) : 0;
+      double amL = MathMax(S6_LockUsd, S6_LockArmUsd);
+      int    dgLL = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+      string gvSLL = "PFX6SL_"+IntegerToString((long)mTk);
+      int nL = 0; double plL = 0; string txL = "";
+      for(int i=0; i<hn; i++)                                    // neeche ki seedhi (hedge)
+      {
+         if(i == fIdx || hVol[i] <= 0) continue;
+         double f = hVol[i]/0.01, v = hPL[i];
+         string gA = "PFX6A_"+IntegerToString((long)hTk[i]), gS = "PFX6SM_"+IntegerToString((long)hTk[i]);
+         if(S6GvGet(gA) != 1 && v > amL*f) GlobalVariableSet(gA, 1);
+         if(S6GvGet(gS) != 1 && v >= S6_SmallArmUsd*f && S6_SmallArmUsd > 0) GlobalVariableSet(gS, 1);
+         bool arm = (S6GvGet(gA) == 1), sm = (S6GvGet(gS) == 1);
+         string w = "";
+         if(S6_LadderSL_Usd > 0 && v <= -S6_LadderSL_Usd*f) w = "-$"+DoubleToString(S6_LadderSL_Usd,0)+" SL";
+         else if(arm && v <= S6_LockUsd*f) w = "lock +$"+DoubleToString(S6_LockUsd,2);
+         else if(!arm && sm && S6_SmallLockUsd > 0 && v <= S6_SmallLockUsd*f) w = "chhota munafa +$"+DoubleToString(S6_SmallLockUsd,2);
+         if(w == "" || !trade.PositionClose(hTk[i])) continue;
+         nL++; plL += v; txL += (txL=="" ? "" : ", ")+(mDir==1?"SELL ":"BUY ")+DoubleToString(hOpen[i],dgLL)+" $"+DoubleToString(v,2)+" ("+w+")";
+         S6SlotFree(mTk, hTk[i], hOpen[i], mOpen, mDir, gL, sym);
+         GlobalVariableDel(gA); GlobalVariableDel(gS);
+         if(S6GvGet(gvSLL) == (double)(long)hTk[i]){ GlobalVariableDel(gvSLL); GlobalVariableDel("PFX6SO_"+IntegerToString((long)hTk[i])); }
+      }
+      for(int i=0; i<un; i++)                                    // upar ki seedhi (main ki disha)
+      {
+         if(uVol[i] <= 0) continue;
+         double f = uVol[i]/0.01, v = uPL[i];
+         string gA = "PFX6LA_"+IntegerToString((long)uTk[i]), gS = "PFX6SM_"+IntegerToString((long)uTk[i]);
+         if(S6GvGet(gA) != 1 && v > amL*f) GlobalVariableSet(gA, 1);
+         if(S6GvGet(gS) != 1 && v >= S6_SmallArmUsd*f && S6_SmallArmUsd > 0) GlobalVariableSet(gS, 1);
+         bool arm = (S6GvGet(gA) == 1), sm = (S6GvGet(gS) == 1);
+         string w = "";
+         if(S6_LadderSL_Usd > 0 && v <= -S6_LadderSL_Usd*f) w = "-$"+DoubleToString(S6_LadderSL_Usd,0)+" SL";
+         else if(arm && v <= S6_LockUsd*f) w = "lock +$"+DoubleToString(S6_LockUsd,2);
+         else if(!arm && sm && S6_SmallLockUsd > 0 && v <= S6_SmallLockUsd*f) w = "chhota munafa +$"+DoubleToString(S6_SmallLockUsd,2);
+         if(w == "" || !trade.PositionClose(uTk[i])) continue;
+         nL++; plL += v; txL += (txL=="" ? "" : ", ")+(mDir==1?"BUY ":"SELL ")+DoubleToString(uOpen[i],dgLL)+" $"+DoubleToString(v,2)+" ("+w+")";
+         GlobalVariableDel(gA); GlobalVariableDel(gS);
+         if(S6GvGet(S6Gv("PB",sym)) == (double)(long)uTk[i]) GlobalVariableDel(S6Gv("PB",sym));
+      }
+      if(nL > 0)
+      {
+         S6Push("PERSONAL FX S6: NIYAM L "+sym+" | "+IntegerToString(nL)+" seedhi trade band $"+DoubleToString(plL,2)+" | "+txL+" | cycle chalu");
+         return;                                                 // agle second taaza list se
+      }
    }
 
    // ---------- hedge lock ----------
@@ -2102,11 +4234,12 @@ void S6ManageSymbol(string sym)
       // v8.0: pehle har hedge (aakhri bhi) ka lock chalu karo
       for(int i=0; i<hn; i++)
       {
+         if(i == fIdx) continue;                                 // v10.9: pehla hedge - lock nahi
          string gvA0 = "PFX6A_"+IntegerToString((long)hTk[i]);
          double am0  = MathMax(S6_LockUsd, S6_LockArmUsd)*(hVol[i]/0.01);
          if(S6GvGet(gvA0) != 1 && hPL[i] > am0) GlobalVariableSet(gvA0, 1);
       }
-      bool newestArmed = (S6GvGet("PFX6A_"+IntegerToString((long)hTk[hn-1])) == 1);   // sabse NEECHE wala khud +$2 paar?
+      bool newestArmed = (hn-1 != fIdx && S6GvGet("PFX6A_"+IntegerToString((long)hTk[hn-1])) == 1);   // v10.9: pehla hedge kabhi nahi   // sabse NEECHE wala khud +$2 paar?
       int  closedN = 0; double closedPL = 0; bool pairClosed = false;
       if(newestArmed)                                            // v10.4: NEECHE SE - sirf sabse neeche wala akela (lock chalu ho to)
       {
@@ -2118,7 +4251,7 @@ void S6ManageSymbol(string sym)
       if(closedN > 0)
          S6Push("PERSONAL FX S6: LOCK "+sym+" | "+IntegerToString(closedN)+" hedge band +$"+DoubleToString(closedPL,2)
                 +" | baaki "+IntegerToString(hn-closedN)+" hedge");
-      if(closedN == 0 && hn >= 2 && !newestArmed)                // jodi: sabse neeche wala khud +$2 tak nahi
+      if(closedN == 0 && hn >= 2 && !newestArmed && fIdx != hn-2 && fIdx != hn-1)   // jodi: sabse neeche wala khud +$2 tak nahi; v10.9: pehla hedge jodi me nahi
       {
          int    a = hn-2, b = hn-1;
          double comb = hPL[a] + hPL[b];
@@ -2146,7 +4279,7 @@ void S6ManageSymbol(string sym)
       }
       // v10.3: TIKDI - jodi chalu nahi hui to aakhri 3 milake +$1 paar -> +$1 par teeno band
       string gvQ = S6Gv("Q",sym);
-      if(closedN == 0 && !pairClosed && hn >= 3 && !newestArmed && S6GvGet(gvP) != (double)(long)hTk[hn-1])
+      if(closedN == 0 && !pairClosed && hn >= 3 && !newestArmed && fIdx < hn-3 && S6GvGet(gvP) != (double)(long)hTk[hn-1])   // v10.9: pehla hedge tikdi me nahi
       {
          int    a3 = hn-3, b3 = hn-2, c3 = hn-1;
          double comb3 = hPL[a3] + hPL[b3] + hPL[c3];
@@ -2203,7 +4336,7 @@ void S6ManageSymbol(string sym)
                {
                   GlobalVariableSet(gvSL, (double)(long)hTk[i]);
                   GlobalVariableSet("PFX6SO_"+IntegerToString((long)hTk[i]), hOpen[i]);
-                  Print("PERSONAL FX S6: LOCK S/L ", sym, " #", hTk[i], " ", (mDir==1?"SELL":"BUY"), " ", DoubleToString(hOpen[i],dgL), " -> S/L ", DoubleToString(wantSL,dgL), " (+$", DoubleToString(S6_LockUsd,2), ")");
+                  S6Log(sym, "PERSONAL FX S6: LOCK S/L "+sym+" #"+IntegerToString((long)hTk[i])+" "+(mDir==1?"SELL":"BUY")+" "+DoubleToString(hOpen[i],dgL)+" -> S/L "+DoubleToString(wantSL,dgL)+" (+$"+DoubleToString(S6_LockUsd,2)+")");
                }
                else if(TimeCurrent()-g_S6SlWarn >= 60)
                { g_S6SlWarn = TimeCurrent(); Print("PERSONAL FX S6: LOCK S/L lagana fail #", hTk[i], " @ ", DoubleToString(wantSL,dgL), " [", trade.ResultRetcode(), "] ", trade.ResultRetcodeDescription()); }
@@ -2231,7 +4364,7 @@ void S6ManageSymbol(string sym)
          if(OrderGetString(ORDER_SYMBOL)!=sym || OrderGetInteger(ORDER_MAGIC)!=MagicNumber) continue;
          if(OrderGetString(ORDER_COMMENT)=="PFX6HB") b2Ord = ot;
       }
-      bool want = (S6_SecondBuyOn && (hn > 0 || GlobalVariableCheck(gvH)) && b2Tk==0 && !GlobalVariableCheck(gvB));   // v10.4
+      bool want = (S6_SecondBuyOn && !newM && (hn > 0 || GlobalVariableCheck(gvH)) && b2Tk==0 && !GlobalVariableCheck(gvB));   // v10.4; v10.9: user niyam me band (upar wala niyam)
       double bB = SymbolInfoDouble(sym, SYMBOL_BID), aB = SymbolInfoDouble(sym, SYMBOL_ASK);
       int    dB = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
       double pB = SymbolInfoDouble(sym, SYMBOL_POINT);
@@ -2244,10 +4377,250 @@ void S6ManageSymbol(string sym)
          trade.SetTypeFillingBySymbol(sym);
          bool okB = (mDir==1) ? trade.BuyStop (lotB, Lb, sym, 0, 0, ORDER_TIME_GTC, 0, "PFX6HB")
                               : trade.SellStop(lotB, Lb, sym, 0, 0, ORDER_TIME_GTC, 0, "PFX6HB");
-         if(okB) Print("PERSONAL FX S6: doosra trade pending ", (mDir==1?"BUY STOP":"SELL STOP"), " ", sym, " @ ", DoubleToString(Lb,dB));
+         if(okB) S6Log(sym, "PERSONAL FX S6: doosra trade pending "+(mDir==1?"BUY STOP":"SELL STOP")+" "+sym+" @ "+DoubleToString(Lb,dB));
          else    S6LvErr("doosra trade pending FAIL "+sym+" @ "+DoubleToString(Lb,dB)+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription());
       }
       else if(!want && b2Ord!=0) trade.OrderDelete(b2Ord);      // band (input) / pehle khul chuka -> hatao
+   }
+
+   // ---------- v10.9 USER NIYAM: bhaav main ki disha me - aakhri trade se +$S6_UpGap -> naya trade; pichhle par lock (kam se kam +$S6_UpLock) + trail ----------
+   if(newM && mTk!=0 && !S6_BothLadder)                          // v10.95: DONO TARAF SEEDHI chalu ho to ye purana niyam band
+   {
+      ulong aTk[]; double aOpen[], aPL[], aVol[]; long aMs[]; int an = 0;
+      if(!mVirt)
+      {
+         ArrayResize(aTk,1); ArrayResize(aOpen,1); ArrayResize(aPL,1); ArrayResize(aVol,1); ArrayResize(aMs,1);
+         aTk[0]=mTk; aOpen[0]=mOpen; aPL[0]=mPL; aVol[0]=mVol; aMs[0]=mMs; an = 1;
+      }
+      for(int i=0; i<un; i++)
+      {
+         ArrayResize(aTk,an+1); ArrayResize(aOpen,an+1); ArrayResize(aPL,an+1); ArrayResize(aVol,an+1); ArrayResize(aMs,an+1);
+         aTk[an]=uTk[i]; aOpen[an]=uOpen[i]; aPL[an]=uPL[i]; aVol[an]=uVol[i]; aMs[an]=uMs[i]; an++;
+      }
+      int ai = -1;                                               // anchor = sabse naya main-disha trade
+      for(int j=0; j<an; j++) if(ai < 0 || aMs[j] > aMs[ai]) ai = j;
+
+      // (a) anchor ko chhod kar har main-disha trade: +$UpLock paar -> lock chalu; peak se $UpTrailGap peeche trail; kam se kam +$UpLock
+      int lkN = 0; double lkPL = 0;
+      for(int j=0; j<an; j++)
+      {
+         if(j == ai) continue;
+         double f  = aVol[j]/0.01;
+         string gA = "PFX6UA_"+IntegerToString((long)aTk[j]), gK = "PFX6UP_"+IntegerToString((long)aTk[j]);
+         if(S6GvGet(gA) != 1)
+         {
+            if(aPL[j] > S6_UpLockUsd*f){ GlobalVariableSet(gA, 1); GlobalVariableSet(gK, aPL[j]); S6Log(sym, "PERSONAL FX S6: UPAR LOCK chalu "+sym+" #"+IntegerToString((long)aTk[j])+" $"+DoubleToString(aPL[j],2)+" -> kam se kam +$"+DoubleToString(S6_UpLockUsd*f,2)); }
+            continue;
+         }
+         double pkU = MathMax(S6GvGet(gK), aPL[j]);
+         if(pkU > S6GvGet(gK)) GlobalVariableSet(gK, pkU);
+         double tU  = pkU/f - S6_UpTrailGap_Usd;                // v10.91: $0.20 ke kadam me (per 0.01 lot)
+         if(S6_UpTrailStep_Usd > 0) tU = MathFloor(tU/S6_UpTrailStep_Usd + 1e-6)*S6_UpTrailStep_Usd;
+         double lkU = MathMax(S6_UpLockUsd, tU)*f;
+         if(aPL[j] <= lkU && trade.PositionClose(aTk[j]))
+         {
+            lkN++; lkPL += aPL[j];
+            GlobalVariableDel(gA); GlobalVariableDel(gK);
+         }
+      }
+      if(lkN > 0)
+      {
+         S6Push("PERSONAL FX S6: UPAR LOCK "+sym+" | "+IntegerToString(lkN)+" trade band +$"+DoubleToString(lkPL,2)+" (cycle chalu)");
+         return;                                                 // agle second taaza list se
+      }
+
+      // (b) agla trade: anchor + $UpGap par STOP (ek hi), sirf jab pehla hedge khula ho
+      double kU  = ProfitPerPriceUnitPerLot(sym);
+      int    dU  = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+      double ptU = SymbolInfoDouble(sym, SYMBOL_POINT), tsU = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
+      double bU  = SymbolInfoDouble(sym, SYMBOL_BID), aU = SymbolInfoDouble(sym, SYMBOL_ASK);
+      double mdU = (double)SymbolInfoInteger(sym, SYMBOL_TRADE_STOPS_LEVEL)*ptU + 2*ptU;
+      bool   wantU = (fIdx >= 0 && ai >= 0 && kU > 0 && S6_UpGap_Usd > 0);
+      double TU = 0;
+      if(wantU)
+      {
+         TU = aOpen[ai] + mDir*S6_UpGap_Usd/(kU*0.01);
+         if(tsU > 0) TU = MathRound(TU/tsU)*tsU;
+         TU = NormalizeDouble(TU, dU);
+      }
+      double lotU = NormalizeLot(sym, (S6_UpLot2Sell && hn >= 2) ? 2.0*S6_HedgeLot : S6_HedgeLot);   // v10.93: 2 hedge khule -> 0.02 (max 2x)
+      bool haveU = false;
+      for(int i=OrdersTotal()-1; i>=0; i--)
+      {
+         ulong ot = OrderGetTicket(i); if(ot==0) continue;
+         if(OrderGetString(ORDER_SYMBOL)!=sym || OrderGetInteger(ORDER_MAGIC)!=MagicNumber) continue;
+         if(StringFind(OrderGetString(ORDER_COMMENT),"PFX6U")!=0) continue;
+         if(wantU && !haveU && MathAbs(OrderGetDouble(ORDER_PRICE_OPEN) - TU) < ptU*2 && MathAbs(OrderGetDouble(ORDER_VOLUME_CURRENT) - lotU) < 1e-8) haveU = true;   // v10.93: lot bhi sahi ho
+         else trade.OrderDelete(ot);
+      }
+      string gvUF = S6Gv("UF",sym);
+      if(wantU && !haveU && TimeCurrent() - (datetime)S6GvGet(gvUF) >= 10 && PositionsTotal() < MaxOpenTrades)
+      {
+         bool   room = (mDir==1) ? (TU > aU + mdU) : (TU < bU - mdU);
+         bool   past = (mDir==1) ? (aU >= TU) : (bU <= TU);       // bhaav pehle hi aage nikal gaya -> abhi market par
+         double mgU = 0;
+         bool   mgOk = !(OrderCalcMargin(mDir==1 ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, sym, lotU, TU, mgU) && mgU > AccountInfoDouble(ACCOUNT_MARGIN_FREE));
+         if((room || past) && mgOk)
+         {
+            trade.SetTypeFillingBySymbol(sym);
+            bool okU = room ? ((mDir==1) ? trade.BuyStop (lotU, TU, sym, 0, 0, ORDER_TIME_GTC, 0, "PFX6U")
+                                         : trade.SellStop(lotU, TU, sym, 0, 0, ORDER_TIME_GTC, 0, "PFX6U"))
+                            : ((mDir==1) ? trade.Buy (lotU, sym, 0, 0, 0, "PFX6U")
+                                         : trade.Sell(lotU, sym, 0, 0, 0, "PFX6U"));
+            if(okU) S6Log(sym, "PERSONAL FX S6: UPAR trade "+(room ? "pending " : "market ")+(mDir==1?"BUY":"SELL")+" "+sym+" @ "+DoubleToString(room ? TU : (mDir==1 ? aU : bU), dU)+" lot "+DoubleToString(lotU,2)+(lotU > S6_HedgeLot+1e-9 ? " (2 hedge khule)" : "")+" (aakhri "+DoubleToString(aOpen[ai],dU)+" + $"+DoubleToString(S6_UpGap_Usd,2)+")");
+            else
+            {
+               GlobalVariableSet(gvUF, (double)TimeCurrent());
+               S6LvErr("UPAR trade FAIL "+sym+" @ "+DoubleToString(TU,dU)+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription());
+            }
+            if(okU && !room) return;                             // market par khula - agle second taaza list
+         }
+      }
+   }
+
+   // ---------- v10.95 USER Final: DONO TARAF SEEDHI - main-disha seedhi bhi SELL seedhi jaisi ----------
+   //  Sirf jab pehla hedge khula ho (fIdx >= 0). Main pakka (purana "upar +$3 + $2 lock" niyam band).
+   //  Seedhi trade = "PFX6U<n>" (n = main se kitne gap aage), lot S6_HedgeLot.
+   //  Sabse aage wala +arm paar -> +lock par band; khud arm na ho to aage ke 2 milake +lock paar -> +lock par dono band.
+   //  Naya: agle khali level par STOP, tabhi jab us bhaav par sab main-disha trade (main + seedhi) profit me hon.
+   if(newM && mTk!=0 && S6_BothLadder)
+   {
+      double zK  = ProfitPerPriceUnitPerLot(sym);
+      double zG  = (zK > 0 && S6_UpGap_Usd > 0) ? S6_UpGap_Usd/(zK*0.01) : 0;
+      int    zD  = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+      string zS  = (mDir==1) ? "BUY" : "SELL";
+      // seedhi trade main ki disha me door ke kram me (aakhri = sabse aage)
+      for(int za=1; za<un; za++)
+         for(int zb=za; zb>0 && mDir*(uOpen[zb]-uOpen[zb-1]) < 0; zb--)
+         {
+            ulong  zt1=uTk[zb];   uTk[zb]=uTk[zb-1];     uTk[zb-1]=zt1;
+            double zo1=uOpen[zb]; uOpen[zb]=uOpen[zb-1]; uOpen[zb-1]=zo1;
+            double zp1=uPL[zb];   uPL[zb]=uPL[zb-1];     uPL[zb-1]=zp1;
+            double zv1=uVol[zb];  uVol[zb]=uVol[zb-1];   uVol[zb-1]=zv1;
+            long   zm1=uMs[zb];   uMs[zb]=uMs[zb-1];     uMs[zb-1]=zm1;
+         }
+
+      // (0) naya seedhi trade bhara -> push (ek baar)
+      if(un > 0)
+      {
+         long zNw = 0; int zNi = 0;
+         for(int zj=0; zj<un; zj++) if(uMs[zj] > zNw){ zNw = uMs[zj]; zNi = zj; }
+         string gvUW = S6Gv("UW",sym);
+         if((double)zNw > S6GvGet(gvUW))
+         {
+            GlobalVariableSet(gvUW, (double)zNw);
+            int zLv = (zG > 0) ? (int)MathRound(mDir*(uOpen[zNi] - mOpen)/zG) : 0;
+            S6Push("PERSONAL FX S6: "+zS+" SEEDHI level "+IntegerToString(zLv)+" "+sym+" "+DoubleToString(uVol[zNi],2)+" @ "+DoubleToString(uOpen[zNi],zD)
+                   +" | seedhi "+IntegerToString(un)+" | hedge "+IntegerToString(hn)+" | sab milake $"+DoubleToString(total,2));
+         }
+      }
+
+      // (a) lock: sabse aage wala akela (+arm -> +lock), warna aage ke 2 (jodi)
+      int zCl = 0; double zClPL = 0; string zWhy = "";
+      if(un > 0)
+      {
+         for(int zi=0; zi<un; zi++)
+         {
+            string zgA = "PFX6LA_"+IntegerToString((long)uTk[zi]);
+            double zAm = MathMax(S6_LockUsd, S6_LockArmUsd)*(uVol[zi]/0.01);
+            if(S6GvGet(zgA) != 1 && uPL[zi] > zAm) GlobalVariableSet(zgA, 1);
+         }
+         int    zt   = un-1;
+         bool   zArm = (S6GvGet("PFX6LA_"+IntegerToString((long)uTk[zt])) == 1);
+         string gvPB = S6Gv("PB",sym);
+         if(zArm)
+         {
+            double zLk = S6_LockUsd*(uVol[zt]/0.01);
+            if(uPL[zt] <= zLk && trade.PositionClose(uTk[zt]))
+            {
+               zCl = 1; zClPL = uPL[zt]; zWhy = "sabse aage wala";
+               GlobalVariableDel("PFX6LA_"+IntegerToString((long)uTk[zt]));
+            }
+         }
+         else if(un >= 2)
+         {
+            int    zA2 = un-2, zB2 = un-1;
+            double zC  = uPL[zA2] + uPL[zB2];
+            double zL2 = S6_LockUsd*((uVol[zA2]+uVol[zB2])/0.02);
+            double zId = (double)(long)uTk[zB2];                 // jodi ki pehchaan = sabse aage wala
+            if(zC > zL2 && S6GvGet(gvPB) != zId)
+            {
+               GlobalVariableSet(gvPB, zId);
+               S6Log(sym, "PERSONAL FX S6: "+zS+" SEEDHI jodi lock chalu "+sym+" (aage ke 2 milake $"+DoubleToString(zC,2)+")");
+            }
+            if(S6GvGet(gvPB) == zId && zC <= zL2)
+            {
+               bool zc1 = trade.PositionClose(uTk[zB2]);
+               bool zc2 = trade.PositionClose(uTk[zA2]);
+               if(zc1){ zCl++; zClPL += uPL[zB2]; GlobalVariableDel("PFX6LA_"+IntegerToString((long)uTk[zB2])); }
+               if(zc2){ zCl++; zClPL += uPL[zA2]; GlobalVariableDel("PFX6LA_"+IntegerToString((long)uTk[zA2])); }
+               if(zc1 || zc2){ GlobalVariableDel(gvPB); zWhy = "aage ke 2 milake (jodi)"+((zc1 && zc2) ? "" : " - ADHURA"); }
+            }
+         }
+      }
+      if(zCl > 0)
+      {
+         S6Push("PERSONAL FX S6: "+zS+" SEEDHI LOCK "+sym+" | "+zWhy+" band $"+DoubleToString(zClPL,2)+" | baaki "+IntegerToString(un-zCl)+" seedhi (cycle chalu)");
+         return;                                                 // agle second taaza list se
+      }
+
+      // (b) agla seedhi trade: pehla khali level (bhaav se aage) jahan sab main-disha trade profit me hon -> STOP
+      double zB  = SymbolInfoDouble(sym, SYMBOL_BID), zAk = SymbolInfoDouble(sym, SYMBOL_ASK);
+      double zP  = SymbolInfoDouble(sym, SYMBOL_POINT), zTs = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
+      double zMd = (double)SymbolInfoInteger(sym, SYMBOL_TRADE_STOPS_LEVEL)*zP + 2*zP;
+      double zSp = zAk - zB;
+      double zNear = MathMax(zMd, 2.0*zSp);
+      double zPx = (mDir==1) ? zAk : zB;                         // STOP isi bhaav par bharega
+      double zLot = NormalizeLot(sym, S6_HedgeLot);
+      int    zN = 0; double zTL = 0;
+      if(fIdx >= 0 && zG > 0)
+      {
+         int zn0 = (int)MathFloor(mDir*(zPx - mOpen)/zG) + 1;
+         if(zn0 < 1) zn0 = 1;
+         for(int zn=zn0; zn<=zn0+50 && zN==0; zn++)
+         {
+            double zLv2 = mOpen + mDir*zn*zG;
+            if(zTs > 0) zLv2 = MathRound(zLv2/zTs)*zTs;
+            zLv2 = NormalizeDouble(zLv2, zD);
+            bool zBusy = false;
+            for(int zj=0; zj<un; zj++) if(MathAbs(uOpen[zj] - zLv2) < 0.5*zG){ zBusy = true; break; }
+            if(zBusy) continue;                                  // is level par seedhi trade khula hai
+            bool zAll = (mVirt || mDir*(zLv2 - mOpen) >= zSp);   // main profit me (bharte waqt spread ke baad)
+            for(int zj=0; zj<un && zAll; zj++) if(mDir*(zLv2 - uOpen[zj]) < zSp) zAll = false;
+            if(zAll){ zN = zn; zTL = zLv2; }
+         }
+      }
+      bool zHave = false;
+      for(int zo=OrdersTotal()-1; zo>=0; zo--)
+      {
+         ulong zot = OrderGetTicket(zo); if(zot==0) continue;
+         if(OrderGetString(ORDER_SYMBOL)!=sym || OrderGetInteger(ORDER_MAGIC)!=MagicNumber) continue;
+         if(StringFind(OrderGetString(ORDER_COMMENT),"PFX6U")!=0) continue;
+         if(zN > 0 && !zHave && MathAbs(OrderGetDouble(ORDER_PRICE_OPEN) - zTL) < zP*2 && MathAbs(OrderGetDouble(ORDER_VOLUME_CURRENT) - zLot) < 1e-8) zHave = true;
+         else trade.OrderDelete(zot);
+      }
+      string gvZF = S6Gv("UF",sym);
+      if(zN > 0 && !zHave && TimeCurrent() - (datetime)S6GvGet(gvZF) >= 10 && PositionsTotal() < MaxOpenTrades)
+      {
+         bool   zRoom = (mDir==1) ? (zTL > zAk + zNear) : (zTL < zB - zNear);   // bhaav bahut paas -> agli baar
+         double zMg = 0;
+         bool   zMgOk = !(OrderCalcMargin(mDir==1 ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, sym, zLot, zTL, zMg) && zMg > AccountInfoDouble(ACCOUNT_MARGIN_FREE));
+         if(zRoom && zMgOk)
+         {
+            trade.SetTypeFillingBySymbol(sym);
+            string zTag = "PFX6U"+IntegerToString(zN);
+            bool zOk = (mDir==1) ? trade.BuyStop (zLot, zTL, sym, 0, 0, ORDER_TIME_GTC, 0, zTag)
+                                 : trade.SellStop(zLot, zTL, sym, 0, 0, ORDER_TIME_GTC, 0, zTag);
+            if(zOk) S6Log(sym, "PERSONAL FX S6: "+zS+" SEEDHI pending "+(mDir==1?"BUY STOP":"SELL STOP")+" level "+IntegerToString(zN)+" "+sym+" @ "+DoubleToString(zTL,zD)+" lot "+DoubleToString(zLot,2));
+            else
+            {
+               GlobalVariableSet(gvZF, (double)TimeCurrent());
+               S6LvErr(zS+" SEEDHI pending FAIL "+sym+" @ "+DoubleToString(zTL,zD)+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription());
+            }
+         }
+         else if(!zMgOk && TimeCurrent()-g_S6WarnMg >= 300)
+         { g_S6WarnMg = TimeCurrent(); S6Push("PERSONAL FX S6: MARGIN nahi - "+sym+" "+zS+" seedhi pending nahi laga (chahiye $"+DoubleToString(zMg,2)+")"); }
+      }
    }
 
    // ---------- v8.3: agle hedge = PENDING STOP, sirf sequence ke level par ----------
@@ -2272,7 +4645,7 @@ void S6ManageSymbol(string sym)
          g_DailyTradeCount++;
          S6LvHedgeFilled(sym);                                    // v8.7
          // v8.8: naya hedge sabse neeche bhara -> jodi ka lock bhare bhaav ke hisaab se usi pal chalu
-         if(hn >= 2 && nwI == hn-1 && (long)TimeCurrent()*1000 - hMs[nwI] < 60000)
+         if(hn >= 2 && nwI == hn-1 && fIdx != hn-2 && (long)TimeCurrent()*1000 - hMs[nwI] < 60000)   // v10.9: pehla hedge jodi me nahi
          {
             double kk  = ProfitPerPriceUnitPerLot(sym);
             double spU = (SymbolInfoDouble(sym,SYMBOL_ASK) - SymbolInfoDouble(sym,SYMBOL_BID)) * kk;   // $ per 1.00 lot
@@ -2281,7 +4654,7 @@ void S6ManageSymbol(string sym)
             if(kk > 0 && cf > lkf)
             {
                GlobalVariableSet(gvP, (double)(long)hTk[hn-1]);
-               Print("PERSONAL FX S6: jodi lock bharte hi chalu ", sym, " (bhare bhaav par jodi $", DoubleToString(cf,2), ")");
+               S6Log(sym, "PERSONAL FX S6: jodi lock bharte hi chalu "+sym+" (bhare bhaav par jodi $"+DoubleToString(cf,2)+")");
             }
          }
          S6Push("PERSONAL FX S6: HEDGE level "+IntegerToString(S6Slot(hTk[nwI], hOpen[nwI], mOpen, mDir, gap))+" "+sym+" "+(mDir==1?"SELL":"BUY")
@@ -2386,12 +4759,12 @@ void S6ManageSymbol(string sym)
       {
          ulong ot = trade.ResultOrder();
          if(ot > 0) GlobalVariableSet("PFX6N_"+IntegerToString((long)ot), nn);   // bharne par position = isi ticket
-         Print("PERSONAL FX S6: pending ", (mDir==1?"SELL STOP":"BUY STOP"), " level ", nn, " ", sym, " @ ", DoubleToString(L,digits));
+         S6Log(sym, "PERSONAL FX S6: pending "+(mDir==1?"SELL STOP":"BUY STOP")+" level "+IntegerToString(nn)+" "+sym+" @ "+DoubleToString(L,digits));
       }
       else if(TimeCurrent()-g_S6TpWarn >= 60)
       {
          g_S6TpWarn = TimeCurrent();
-         Print("PERSONAL FX S6 [",sym,"]: pending FAILED level ",nn," @ ",DoubleToString(L,digits)," [",trade.ResultRetcode(),"] ",trade.ResultRetcodeDescription());
+         S6Log(sym, "PERSONAL FX S6 ["+sym+"]: pending FAILED level "+IntegerToString(nn)+" @ "+DoubleToString(L,digits)+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription());
          S6LvErr("pending FAIL level "+IntegerToString(nn)+" "+sym+" @ "+DoubleToString(L,digits)+" ["+IntegerToString((int)trade.ResultRetcode())+"] "+trade.ResultRetcodeDescription());
       }
    }
@@ -2580,7 +4953,7 @@ void ManageMartingaleGrids()
       if(Strategy==STRAT_2_SL){ S2ManageSymbol(sym, Grid_TP_Dollar, S2_SL_Usd, true); g_GAdds[gi] = 0; continue; }   // v7.0: na grid, na basket - har trade alag
       if(Strategy==STRAT_3_SCALP){ S2ManageSymbol(sym, S3_TP_Usd, S3_SL_Usd, false); g_GAdds[gi] = 0; continue; }   // v7.1: scalp
       if(Strategy==STRAT_4_RECOVER){ S4ManageSymbol(sym); g_GAdds[gi] = 0; continue; }                               // v7.5: scalp + recovery
-      if(Strategy==STRAT_6_HEDGE){ S6ManageSymbol(sym); g_GAdds[gi] = 0; continue; }                                 // v7.7: hedge ladder
+      if(Strategy==STRAT_6_HEDGE){ if(S6_Manual) S6Manual(sym); else if(S6_Saral) S6Saral(sym); else if(S6_NewPlan) S6NewPlan(sym); else S6ManageSymbol(sym); g_GAdds[gi] = 0; continue; }   // v11.05: NAYA PLAN                                 // v7.7: hedge ladder
 
       double totalPL = GetSymbolFloatingPL(sym);
       bool   closedThisTick = false;
@@ -2592,7 +4965,7 @@ void ManageMartingaleGrids()
          double slLimit  = BasketSL_Usd*(firstLot/0.01);
          if(firstLot > 0 && totalPL <= -slLimit)
          {
-            Print("PERSONAL FX v10.8 BASKET SL: ", sym, " | ", cnt, " trades | P/L $", DoubleToString(totalPL,2),
+            Print("PERSONAL FX v11.25 BASKET SL: ", sym, " | ", cnt, " trades | P/L $", DoubleToString(totalPL,2),
                   " <= -$", DoubleToString(slLimit,2), " (pehla lot ", DoubleToString(firstLot,2), ") -> sab band");
             CloseSymbolTrades(sym);
             g_GAdds[gi] = 0;
@@ -2755,7 +5128,8 @@ void ManageOCOPending()
       if(!HistoryOrderSelect((ulong)ident)) continue;
       long ot = HistoryOrderGetInteger((ulong)ident, ORDER_TYPE);
       if(!IsPendingType(ot)) continue;            // market / grid-add trade -> not an OCO trigger
-      if(StringFind(HistoryOrderGetString((ulong)ident, ORDER_COMMENT),"PFX6H")==0) continue;   // v8.3: S6 hedge OCO nahi chalata
+      string ocm = HistoryOrderGetString((ulong)ident, ORDER_COMMENT);
+      if(StringFind(ocm,"PFX6H")==0 || StringFind(ocm,"PFX6U")==0) continue;   // v8.3: S6 hedge OCO nahi chalata; v10.9: upar wala bhi
       fSym[nF]  = posInfo.Symbol();
       fDir[nF]  = (posInfo.PositionType()==POSITION_TYPE_BUY) ? 1 : -1;
       fTime[nF] = posInfo.TimeMsc();
@@ -2772,7 +5146,8 @@ void ManageOCOPending()
       if(!IsPendingType(ot)) continue;
       string sym = OrderGetString(ORDER_SYMBOL);
       if(!IsOurMagicOnSymbol(sym, OrderGetInteger(ORDER_MAGIC))) continue;
-      if(StringFind(OrderGetString(ORDER_COMMENT),"PFX6H")==0) continue;   // v8.3: S6 pending OCO se nahi hatta
+      string pcm = OrderGetString(ORDER_COMMENT);
+      if(StringFind(pcm,"PFX6H")==0 || StringFind(pcm,"PFX6U")==0) continue;   // v8.3: S6 pending OCO se nahi hatta; v10.9: upar wala bhi
       long setup = OrderGetInteger(ORDER_TIME_SETUP_MSC);
       int  odir  = PendingDir(ot);
       string otxt = EnumToString((ENUM_ORDER_TYPE)ot);
@@ -2919,9 +5294,12 @@ bool AppHttp(string method, string url, string body, string extraHdr, string &re
    }
    resp = CharArrayToString(result, 0, WHOLE_ARRAY, CP_UTF8);
    if((code<200 || code>=300) && method!="GET")      // GET errors are printed by PollAppOrders (only on change)
+   {                                                  // v11.06: v11.00 ka fix wapas - Print sirf galti par
       S6LvErr("Firebase HTTP "+IntegerToString(code)+" "+method+" "+StringSubstr(url, StringFind(url,"/personalfx/")<0?0:StringFind(url,"/personalfx/"), StringFind(url,"?")<0?60:MathMin(60,StringFind(url,"?")-MathMax(0,StringFind(url,"/personalfx/")))));
       Print("PERSONAL FX APP: HTTP ", code, " on ", method, " ", StringSubstr(url,0,StringFind(url,"?")<0?StringLen(url):StringFind(url,"?")),
             " | reply: ", StringSubstr(resp,0,160));
+   }
+   else if(code>=200 && code<300 && !g_AppHttpOk1){ g_AppHttpOk1 = true; Print("PERSONAL FX APP: Firebase se jud gaya (HTTP ", code, ") - aage sirf galti par Experts me likhega"); }
    return (code>=200 && code<300);
 }
 
@@ -2968,6 +5346,20 @@ bool AppWaitPrice(string sym, int maxMs)
       if(waited >= maxMs) return false;
       Sleep(100); waited += 100;
    }
+   return false;
+}
+
+// v11.18: ek account me EA kai chart par ho to app ka ek order sirf EK chart lagaye.
+// Terminal global variable par atomic pakad (GlobalVariableSetOnCondition).
+bool AppClaim(string key)
+{
+   string gv = "PFXC_"+key;
+   if(StringLen(gv) > 63) gv = StringSubstr(gv, 0, 63);
+   double me = (double)(ChartID() % 1000000000) + 1.0;
+   if(!GlobalVariableCheck(gv)) GlobalVariableTemp(gv);
+   if(GlobalVariableSetOnCondition(gv, me, 0.0)) return true;
+   if(GlobalVariableGet(gv) == me) return true;          // apna hi (dobara koshish wala order)
+   Print("PERSONAL FX APP: ", key, " doosre chart ka EA le chuka - yahan nahi lagaya");
    return false;
 }
 
@@ -3221,7 +5613,8 @@ void ProcessAppOrder(string key, string obj)
    { AppSetStatus(key, "FAILED", "candle trade sirf MARKET"); return; }
    if(cs && S5CountOpen(sym) > 0)                     // v7.6: ek pair pe ek hi candle trade
    { AppSetStatus(key, "SKIP", sym+" pe candle trade pehle se chalu"); return; }
-   if(!cs && pr=="" && GetSymbolPositionCount(sym) > 0)      // v6.9: pair leg grid se alag - rokta nahi
+   bool s6Hand = (Strategy==STRAT_6_HEDGE && S6_Manual);     // v11.19 USER: S6 MANUAL me app ka order = haath ka agla trade (rokna nahi)
+   if(!cs && pr=="" && !s6Hand && GetSymbolPositionCount(sym) > 0)      // v6.9: pair leg grid se alag - rokta nahi
    { AppSetStatus(key, "SKIP", sym+" pe grid pehle se chal raha hai"); return; }
    if(PositionsTotal() >= MaxOpenTrades)
    { AppSetStatus(key, "SKIP", "MaxOpenTrades poora"); return; }
@@ -3237,6 +5630,15 @@ void ProcessAppOrder(string key, string obj)
    double bid = SymbolInfoDouble(sym, SYMBOL_BID);
    double ask = SymbolInfoDouble(sym, SYMBOL_ASK);
    double lot = NormalizeLot(sym, cs ? S5_Lot : g_LotInput);   // lot = THIS EA's input (panel +/- if changed); v7.6 candle = S5_Lot
+   // v11.18 USER: app ka lot kabhi bada nahi - broker min lot upar kheenche ya AppMaxLot se bada ho to SKIP
+   double lotWant = cs ? S5_Lot : g_LotInput;
+   double lotMin  = SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN);
+   double lotStp  = SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP);
+   string lotInfo = " (broker min "+DoubleToString(lotMin,2)+" / step "+DoubleToString(lotStp,2)+")";
+   if(lot > lotWant + 0.0000001)
+   { AppSetStatus(key, "SKIP", "LOT: EA ka lot "+DoubleToString(lotWant,2)+" "+sym+" par nahi chalta"+lotInfo+" - bada lot nahi lagaya"); return; }
+   if(AppMaxLot > 0 && lot > AppMaxLot + 0.0000001)
+   { AppSetStatus(key, "SKIP", "LOT: EA ka lot "+DoubleToString(lot,2)+" > AppMaxLot "+DoubleToString(AppMaxLot,2)+" (dashboard LOT SIZE / FixedLot dekho) - bada lot nahi lagaya"); return; }
    trade.SetTypeFillingBySymbol(sym);
 
    // ---------- MARKET ----------
@@ -3255,9 +5657,10 @@ void ProcessAppOrder(string key, string obj)
       if(!ok)
       { AppSetStatus(key, "FAILED", "MT5 error "+IntegerToString(trade.ResultRetcode())+" "+trade.ResultRetcodeDescription()); return; }
       g_DailyTradeCount++;
-      int gi = (pr=="" && !cs) ? GridIndex(sym, true) : -1;  // v6.9: pair leg grid nahi; v7.6 candle bhi nahi
+      int gi = (pr=="" && !cs && !s6Hand) ? GridIndex(sym, true) : -1;  // v6.9: pair leg grid nahi; v7.6 candle bhi nahi; v11.19 S6 haath wala bhi nahi
       if(gi>=0){ g_GDir[gi]=isBuy?1:-1; g_GAdds[gi]=0; g_GLot[gi]=lot; g_GEntry[gi]=trade.ResultPrice()>0?trade.ResultPrice():px; }
       string m = "#"+IntegerToString((long)trade.ResultOrder())+" "+(isBuy?"BUY":"SELL")+" "+DoubleToString(lot,2)+" @ "+DoubleToString(trade.ResultPrice()>0?trade.ResultPrice():px,dg)
+                 +" | lot"+lotInfo
                  +(pr!="" ? " | PAIR leg "+IntegerToString(prLeg)+" (lock/SL dono milake)" : "")
                  +(cs ? " | S5 CANDLE "+IntegerToString(csTf)+"m: TP +$"+DoubleToString(S5_TP_Usd*lot/0.01,2)+" / SL -$"+DoubleToString(S5_SL_Usd*lot/0.01,2)+" / candle close" : "");
       if(cs) ManageCandleTrades();                     // v7.6: broker TP/SL turant
@@ -3273,6 +5676,7 @@ void ProcessAppOrder(string key, string obj)
    // v6.2: app ka level TwelveData price pe bana hai — broker ka price alag (BTC pe ~$100).
    //       Farak (broker mid - app live) level me jodo, taaki live se doori wahi rahe.
    double appLive = JsonNum(obj, "live");
+   int    expMin  = (int)JsonNum(obj, "exp");                 // v11.25: app ki apni seema (SAMU FX PRIME LIMIT = 5 min); 0 = AppPendingExpiryMin
    string shiftTxt = "";
    if(AppAlignToBroker && appLive > 0)
    {
@@ -3317,8 +5721,10 @@ void ProcessAppOrder(string key, string obj)
    if(!ok)
    { AppSetStatus(key, "FAILED", "MT5 error "+IntegerToString(trade.ResultRetcode())+" "+trade.ResultRetcodeDescription()); return; }
    g_DailyTradeCount++;
+   if(expMin > 0 && AppPendingExpiryMin > 0 && expMin >= AppPendingExpiryMin) expMin = 0;   // sirf chhoti seema maano (purane app 60 bhejte the)
+   if(expMin > 0) GlobalVariableSet("PFXAX_"+IntegerToString((long)trade.ResultOrder()), (double)(TimeCurrent() + expMin*60));
    string m = "#"+IntegerToString((long)trade.ResultOrder())+" "+(isBuy?"BUY ":"SELL ")+kind+" "+DoubleToString(lot,2)+" @ "+DoubleToString(entry,dg)
-              +" | "+IntegerToString(AppPendingExpiryMin)+" min"
+              +" | "+IntegerToString(expMin > 0 ? expMin : AppPendingExpiryMin)+" min"
               +(batch!="" ? " | batch "+IntegerToString((int)JsonNum(obj,"leg"))+"/"+IntegerToString((int)JsonNum(obj,"legs")) : "")
               +shiftTxt;
    AppSetStatus(key, "PLACED", m);
@@ -3423,6 +5829,7 @@ void AppHeartbeat()
       +",\"bal\":"+DoubleToString(AccountInfoDouble(ACCOUNT_BALANCE),2)
       +",\"eq\":"+DoubleToString(AccountInfoDouble(ACCOUNT_EQUITY),2)
       +",\"lot\":"+DoubleToString(g_LotInput,2)
+      +",\"amax\":"+DoubleToString(AppMaxLot,2)+",\"ea\":\"11.25\""
       +",\"ver\":\"6.9\",\"pair\":true,\"at\":"+IntegerToString(nowMs)+"}";
    string resp; int code;
    if(!AppHttp("POST", AppUrl("accounts/"+AppMyLogin()), body, "X-HTTP-Method-Override: PUT\r\n", resp, code))
@@ -3478,6 +5885,7 @@ void PollAppOrders()
       if(acct=="" && JsonNum(objs[i],"acct")>0) acct = DoubleToString(JsonNum(objs[i],"acct"),0);
       if(acct!="" && acct!=AppMyLogin()) continue;
       if(acct=="" && !AppAcceptUntagged) continue;
+      if(!AppClaim(keys[i])) { AppMarkDone(keys[i]); continue; }   // v11.18: doosra chart le chuka
       ProcessAppOrder(keys[i], objs[i]);
    }
 }
@@ -3687,7 +6095,6 @@ void CheckAppTrendPending()
 
 void CheckAppPendingExpiry()
 {
-   if(AppPendingExpiryMin<=0) return;
    for(int i=OrdersTotal()-1;i>=0;i--)
    {
       ulong tk = OrderGetTicket(i);
@@ -3695,13 +6102,18 @@ void CheckAppPendingExpiry()
       string cm = OrderGetString(ORDER_COMMENT);
       if(StringFind(cm,"PFXA")!=0) continue;
       datetime setup = (datetime)OrderGetInteger(ORDER_TIME_SETUP);
-      if(TimeCurrent()-setup < AppPendingExpiryMin*60) continue;
+      string gX = "PFXAX_"+IntegerToString((long)tk);          // v11.25: app ne apni seema bheji ho to wahi
+      bool own = GlobalVariableCheck(gX);
+      if(own){ if(TimeCurrent() < (datetime)GlobalVariableGet(gX)) continue; }
+      else { if(AppPendingExpiryMin<=0 || TimeCurrent()-setup < AppPendingExpiryMin*60) continue; }
+      int mins = own ? (int)MathRound(((datetime)GlobalVariableGet(gX) - setup)/60.0) : AppPendingExpiryMin;
       string sym = OrderGetString(ORDER_SYMBOL);
       if(trade.OrderDelete(tk))
       {
-         Print("PERSONAL FX APP: ", sym, " pending #", tk, " ", AppPendingExpiryMin, " min me nahi bhara -> hata diya");
+         GlobalVariableDel(gX);
+         Print("PERSONAL FX APP: ", sym, " pending #", tk, " ", mins, " min me nahi bhara -> hata diya");
          if(UseAppBridge && FirebaseURL!="" && !MQLInfoInteger(MQL_TESTER) && StringLen(cm)>=23)
-            AppSetStatus(StringSubstr(cm,4), "EXPIRED", "#"+IntegerToString((long)tk)+" "+IntegerToString(AppPendingExpiryMin)+" min me nahi bhara - hata diya");
+            AppSetStatus(StringSubstr(cm,4), "EXPIRED", "#"+IntegerToString((long)tk)+" "+IntegerToString(mins)+" min me nahi bhara - hata diya");
       }
    }
 }
@@ -4057,11 +6469,17 @@ void BuildPanel()
    Rect("PFX_B4",  x+PW-2, y, 2, 100, QT_BORDER);
 
    Rect("PFX_TITLE_BG", x, y, PW, SC(32), QT_AMBER);
-   Lbl ("PFX_TITLE",   (Strategy==STRAT_6_HEDGE ? "PERSONAL FX v10.8 - STRATEGY 6  |  HEDGE LADDER: TP $"+DoubleToString(S6_TP_Usd,2)+"/0.01L, har $"+DoubleToString(S6_Gap_Usd,2)+" ulta "+DoubleToString(S6_HedgeLot,2)+"  |  BASKET +$"+DoubleToString(S6_BasketTP_Usd,2)+" / CYCLE +$"+DoubleToString(S6_CycleTP_Usd,2)
-                       : Strategy==STRAT_4_RECOVER ? "PERSONAL FX v10.8 - STRATEGY 4  |  SCALP +$"+DoubleToString(S4_TP_Usd,2)+" / -$"+DoubleToString(S4_SL_Usd,2)+"  +  RECOVERY $"+DoubleToString(S4_BigTP_Usd,2)+" (lock +$"+DoubleToString(S4_LockTo_Usd,2)+")  |  NO GRID"
-                       : Strategy==STRAT_3_SCALP ? "PERSONAL FX v10.8 - STRATEGY 3  |  SCALP +$"+DoubleToString(S3_TP_Usd,2)+" TP / -$"+DoubleToString(S3_SL_Usd,2)+" SL  |  NO GRID / MARTINGALE"
-                       : Strategy==STRAT_2_SL ? "PERSONAL FX v10.8 - STRATEGY 2  |  $"+DoubleToString(S2_SL_Usd,2)+" SL + $"+DoubleToString(Grid_TP_Dollar,2)+" TP + LOCK  |  NO GRID / MARTINGALE"
-                                             : "PERSONAL FX v10.8 - STRATEGY 1  |  MARTINGALE GRID  |  MANUAL + APP ENTRY + $ BASKET TP + OCO"),
+   Lbl ("PFX_TITLE",   (Strategy==STRAT_6_HEDGE && S6_Manual && S6_AutoUnlock && S6_Relock ? "PERSONAL FX v11.25 - S6 RE-LOCK  |  PEHLA TRADE AAP"+"  |  PEHLA TRADE TP $"+DoubleToString(S6_M25_TPUsd,2)+(S6_MNL_TrailOn ? ", +$"+DoubleToString(S6_M25_TrailStartUsd,2)+" -> +$"+DoubleToString(S6_M25_TrailLockUsd,2)+" PAKKA, HAR $"+DoubleToString(S6_M25_TrailStepUsd,2)+" AAGE" : "")+"  |  -$"+DoubleToString(S6_AU_LockUsd,0)+" PAR LOCK  |  15m "+IntegerToString(S6_AU_UnlockBars)+" SWING TOOTA -> ULTA PAIR BAND  |  KUL WAPAS GIRA -> PHIR LOCK  |  SL NAHI, LOT 0.01  |  KUL +$"+DoubleToString(MathMax(0.0,S6_RL_TargetUsd),2)+" -> SAB BAND"+(S6_RL_EmergencyUsd > 0 ? "  |  AAPAAT -$"+DoubleToString(S6_RL_EmergencyUsd,0) : "  |  GHATE ME BAND NAHI")
+                       : Strategy==STRAT_6_HEDGE && S6_Manual && S6_AutoUnlock ? "PERSONAL FX v11.25 - S6 AUTO UNLOCK  |  PEHLA TRADE AAP"+"  |  PEHLA TRADE TP $"+DoubleToString(S6_M25_TPUsd,2)+(S6_MNL_TrailOn ? ", +$"+DoubleToString(S6_M25_TrailStartUsd,2)+" -> +$"+DoubleToString(S6_M25_TrailLockUsd,2)+" PAKKA, HAR $"+DoubleToString(S6_M25_TrailStepUsd,2)+" AAGE" : "")+"  |  -$"+DoubleToString(S6_AU_LockUsd,0)+" PAR LOCK  |  15m "+IntegerToString(S6_AU_UnlockBars)+" CANDLE SWING TOOTA -> GALAT PAIR BAND  |  BACHA PAIR SL $"+DoubleToString(S6_AU_KeptSLUsd,0)+"  |  KUL +$"+DoubleToString(S6_MNL_CycleUsd,2)+" -> SAB BAND  |  "+DoubleToString(S6_AU_MaxHours,0)+" GHANTE -> SAB BAND  |  AAPAAT -$"+DoubleToString(S6_MNL_NetSLUsd,0)
+                       : Strategy==STRAT_6_HEDGE && S6_Manual && S6_M25_HandsOff ? "PERSONAL FX v11.25 - S6 MANUAL  |  HAR TRADE "+(S6_M25_TPUsd > 0 ? "TP $"+DoubleToString(S6_M25_TPUsd,2) : "TP NAHI")+(S6_MNL_TrailOn ? "  |  +$"+DoubleToString(S6_M25_TrailStartUsd,2)+" -> +$"+DoubleToString(S6_M25_TrailLockUsd,2)+" PAKKA, HAR $"+DoubleToString(S6_M25_TrailStepUsd,2)+" AAGE" : "")+"  |  PEHLA TRADE -$"+DoubleToString(S6_M24_LockUsd,0)+" PAR ULTA TRADE, AAGE AAP  |  LOCK KE BAAD SL NAHI  |  KUL +$"+DoubleToString(S6_MNL_CycleUsd,2)+" -> SAB BAND"+(S6_M25_EmergencyUsd > 0 ? "  |  AAPAAT -$"+DoubleToString(S6_M25_EmergencyUsd,0) : "  |  GHATE ME BAND NAHI")
+                       : Strategy==STRAT_6_HEDGE && S6_Manual ? "PERSONAL FX v11.25 - S6 MANUAL  |  HAR TRADE TP $"+DoubleToString(S6_M25_TPUsd,0)+" / SL $"+DoubleToString(S6_M24_SLUsd,0)+(S6_MNL_TrailOn ? "  |  +$"+DoubleToString(S6_M25_TrailStartUsd,2)+" -> +$"+DoubleToString(S6_M25_TrailLockUsd,2)+" LOCK, $"+DoubleToString(S6_M25_TrailStepUsd,2)+" TRAIL" : "")+"  |  PEHLA TRADE -$"+DoubleToString(S6_M24_LockUsd,0)+" PAR LOCK"+(S6_MNL_CycleUsd > 0 ? "  |  APP / HAATH SE AGLA TRADE  |  KUL +$"+DoubleToString(S6_MNL_CycleUsd,2)+" -> SAB BAND" : "  |  BALANCE +$"+DoubleToString(S6_MNL_TargetUsd,0)+" -> SAB BAND")+(S6_MNL_SLStopAll ? "  |  DOOSRA SL -> SAB BAND" : "  |  SL PAR CYCLE CHALU")+"  |  AAPAAT -$"+DoubleToString(S6_MNL_NetSLUsd,0)
+                       : Strategy==STRAT_6_HEDGE && S6_Saral ? "PERSONAL FX v11.25 - S6 SARAL  |  MAIN +$"+DoubleToString(S6_SRL_MainArmUsd,0)+" -> +$"+DoubleToString(S6_SRL_MainLockUsd,2)+" trail  |  LOCK -$"+DoubleToString(S6_SRL_LockGapUsd,0)+"  |  SEEDHI +$"+DoubleToString(S6_SRL_StepUsd,0)+" + M5 FILTER"+(S6_SRL_ThamUsd>0 ? "  |  THAM -$"+DoubleToString(S6_SRL_ThamUsd,2) : "  |  THAM BAND")+"  |  GULLAK  |  CYCLE +$"+DoubleToString(S6_SRL_CycleUsd,0)+"  |  SL -$"+DoubleToString(S6_SRL_NetSLUsd,0)
+                       : Strategy==STRAT_6_HEDGE && S6_NewPlan ? "PERSONAL FX v11.25 - S6 NAYA PLAN  |  LOCK -$"+DoubleToString(S6_Gap_Usd,0)+"  |  SEEDHI har $"+DoubleToString(S6_NPGapUsd,0)+" (max "+IntegerToString(S6_NPMaxSide)+")  |  TRAIL +$"+DoubleToString(S6_NPArmUsd,1)+(S6_NPSeedhiSL_Usd>0 ? "  |  SEEDHI SL -$"+DoubleToString(S6_NPSeedhiSL_Usd,2) : "  |  SEEDHI SL BAND")+"  |  GULLAK  |  NET +$"+DoubleToString(S6_NPNetStartUsd,1)+" trail  |  SL -$"+DoubleToString(S6_CycleNetSL_Usd,0)
+                       : Strategy==STRAT_6_HEDGE ? "PERSONAL FX v11.25 - STRATEGY 6  |  HEDGE LADDER: TP $"+DoubleToString(S6_TP_Usd,2)+"/0.01L, har $"+DoubleToString(S6_Gap_Usd,2)+" ulta "+DoubleToString(S6_HedgeLot,2)+"  |  BASKET +$"+DoubleToString(S6_BasketTP_Usd,2)+" / CYCLE +$"+DoubleToString(S6_CycleTP_Usd,2)
+                       : Strategy==STRAT_4_RECOVER ? "PERSONAL FX v11.24 - STRATEGY 4  |  SCALP +$"+DoubleToString(S4_TP_Usd,2)+" / -$"+DoubleToString(S4_SL_Usd,2)+"  +  RECOVERY $"+DoubleToString(S4_BigTP_Usd,2)+" (lock +$"+DoubleToString(S4_LockTo_Usd,2)+")  |  NO GRID"
+                       : Strategy==STRAT_3_SCALP ? "PERSONAL FX v11.24 - STRATEGY 3  |  SCALP +$"+DoubleToString(S3_TP_Usd,2)+" TP / -$"+DoubleToString(S3_SL_Usd,2)+" SL  |  NO GRID / MARTINGALE"
+                       : Strategy==STRAT_2_SL ? "PERSONAL FX v11.24 - STRATEGY 2  |  $"+DoubleToString(S2_SL_Usd,2)+" SL + $"+DoubleToString(Grid_TP_Dollar,2)+" TP + LOCK  |  NO GRID / MARTINGALE"
+                                             : "PERSONAL FX v11.24 - STRATEGY 1  |  MARTINGALE GRID  |  MANUAL + APP ENTRY + $ BASKET TP + OCO"),
         x+SC(12), y+SC(7), C'0,0,0', fs+1, QFONT);
    LblR("PFX_TITLE_R", "S5 CANDLE +$"+DoubleToString(S5_TP_Usd,2)+"/-$"+DoubleToString(S5_SL_Usd,2)+"    F6 BUY    F7 SELL    F8 CLOSE ALL", x+PW-SC(12), y+SC(8), C'0,0,0', fs);
 
@@ -4208,7 +6626,10 @@ void UpdatePanel()
       SetV("GTP","$"+DoubleToString(S6_TP_Usd,2)+" /0.01L (S6 main)", QT_AMBER);
       SetV("GGP","$"+DoubleToString(S6_Gap_Usd,2)+" /0.01L -> ulta "+DoubleToString(S6_HedgeLot,2), QT_AMBER);
       SetV("GBT","+$"+DoubleToString(S6_BasketTP_Usd,2)+" / +$"+DoubleToString(S6_CycleTP_Usd,2)+" / net +$"+DoubleToString(S6_CycleNetUsd,2), QT_AMBER);
-      SetV("GMX", S6_MaxHedges>0 ? IntegerToString(S6_MaxHedges)+" hedge" : "seema nahi", QT_AMBER);
+      SetV("GMX", (S6_KeepFirstHedge && S6_BothLadder) ? (S6_RuleL ? "NIYAM L v10.96: seedhi -$"+DoubleToString(S6_LadderSL_Usd,0)+" SL | +$"+DoubleToString(S6_SmallArmUsd,1)+"->+$"+DoubleToString(S6_SmallLockUsd,2)+" | +$"+DoubleToString(MathMax(S6_LockUsd,S6_LockArmUsd),1)+"->+$"+DoubleToString(S6_LockUsd,0)+" | net SL -$"+DoubleToString(S6_CycleNetSL_Usd,0)
+                                                        : "USER NIYAM v10.95: DONO TARAF SEEDHI | BUY har +$"+DoubleToString(S6_UpGap_Usd,0)+" "+DoubleToString(S6_HedgeLot,2)+" | lock +$"+DoubleToString(MathMax(S6_LockUsd,S6_LockArmUsd),1)+"->+$"+DoubleToString(S6_LockUsd,0)+" + jodi")
+                : S6_KeepFirstHedge ? "USER NIYAM: pehla hedge pakka | upar +$"+DoubleToString(S6_UpGap_Usd,0)+" lock $"+DoubleToString(S6_UpLockUsd,0)+"+trail $"+DoubleToString(S6_UpTrailStep_Usd,2)+(S6_UpLot2Sell ? " | 2 SELL->"+DoubleToString(2.0*S6_HedgeLot,2) : "")
+                                    : (S6_MaxHedges>0 ? IntegerToString(S6_MaxHedges)+" hedge" : "seema nahi"), QT_AMBER);   // v10.9
    }
    if(Strategy==STRAT_2_SL)       // v7.0
    {
@@ -4248,6 +6669,7 @@ void UpdatePanel()
          if(gi>=0 && g_GAdds[gi]>=Grid_MaxAdds) plC = QT_AMBER; // maxed out, waiting for TP
 
          ObjectSetString(0,"PFX_GMS"+IntegerToString(i),OBJPROP_TEXT, sym+" "+dirTxt);
+         ObjectSetInteger(0,"PFX_GMS"+IntegerToString(i),OBJPROP_COLOR,QT_WHITE);   // v11.21
          ObjectSetString(0,"PFX_GMA"+IntegerToString(i),OBJPROP_TEXT, addsTxt);
          ObjectSetString(0,"PFX_GMP"+IntegerToString(i),OBJPROP_TEXT,
                         (pl>=0?"+$":"-$")+DoubleToString(MathAbs(pl),2));
@@ -4267,11 +6689,42 @@ void UpdatePanel()
       else
       {
          ObjectSetString(0,"PFX_GMS"+IntegerToString(i),OBJPROP_TEXT,"--");
+         ObjectSetInteger(0,"PFX_GMS"+IntegerToString(i),OBJPROP_COLOR,QT_WHITE);
          ObjectSetString(0,"PFX_GMA"+IntegerToString(i),OBJPROP_TEXT,"--");
          ObjectSetString(0,"PFX_GMP"+IntegerToString(i),OBJPROP_TEXT,"--");
          ObjectSetInteger(0,"PFX_GMP"+IntegerToString(i),OBJPROP_COLOR,QT_DOTS);
          ObjectSetString(0,"PFX_GMN"+IntegerToString(i),OBJPROP_TEXT,"--");
          ObjectSetInteger(0,"PFX_GMN"+IntegerToString(i),OBJPROP_COLOR,QT_DOTS);
+      }
+   }
+   // v11.21 USER: S6 MANUAL - khali rows me "poora cycle band hone me kitne $ baaki"
+   if(Strategy==STRAT_6_HEDGE && S6_Manual)
+   {
+      double tgt = (S6_MNL_CycleUsd > 0) ? S6_MNL_CycleUsd : S6_MNL_TargetUsd;
+      if(S6_AutoUnlock && S6_Relock) tgt = MathMax(0.0, S6_RL_TargetUsd);   // v11.23
+      int r = symCount + 1;                                       // ek khali row chhod kar
+      for(int q=0; q<symCount && r+3 < MAX_GRID_ROWS; q++)
+      {
+         int k = -1; for(int j=0; j<g_MnlPN; j++) if(g_MnlPSym[j]==symsOpen[q]){ k = j; break; }
+         if(k < 0 || TimeCurrent() - g_MnlPAt[k] > 30) continue;
+         double nt = g_MnlPNet[k], bk = tgt - nt;
+         string L[4], V[4]; color C[4];
+         L[0] = "CYCLE "+symsOpen[q];      V[0] = (S6_AutoUnlock && g_MnlPSt[k] != "") ? g_MnlPSt[k] : (g_MnlPLock[k] ? "LOCK LAGA | TP "+IntegerToString(g_MnlPTP[k]) : "LOCK NAHI");  C[0] = QT_AMBER;
+         L[1] = "ABHI SAB BAND";           V[1] = (nt>=0?"+$":"-$")+DoubleToString(MathAbs(nt),2);                               C[1] = nt>=0 ? QT_GREEN : QT_RED;
+         L[2] = "BAAKI (+$"+DoubleToString(tgt,2)+" TAK)"; V[2] = bk > 0 ? "$"+DoubleToString(bk,2) : "PURA - BAND";      C[2] = bk > 0 ? QT_AMBER : QT_GREEN;
+         L[3] = "PAKKA / KHULE";           V[3] = (g_MnlPReal[k]>=0?"+$":"-$")+DoubleToString(MathAbs(g_MnlPReal[k]),2)+" / "+(g_MnlPOpen[k]>=0?"+$":"-$")+DoubleToString(MathAbs(g_MnlPOpen[k]),2);
+         C[3] = QT_WHITE;
+         for(int m=0; m<4; m++, r++)
+         {
+            string ix = IntegerToString(r);
+            ObjectSetString (0,"PFX_GMS"+ix,OBJPROP_TEXT, L[m]);
+            ObjectSetInteger(0,"PFX_GMS"+ix,OBJPROP_COLOR, m==0 ? QT_AMBER : QT_AMBERD);
+            ObjectSetString (0,"PFX_GMA"+ix,OBJPROP_TEXT, "");
+            ObjectSetString (0,"PFX_GMP"+ix,OBJPROP_TEXT, V[m]);
+            ObjectSetInteger(0,"PFX_GMP"+ix,OBJPROP_COLOR, C[m]);
+            ObjectSetString (0,"PFX_GMN"+ix,OBJPROP_TEXT, "");
+         }
+         r++;                                                     // agle pair se pehle ek khali row
       }
    }
 
@@ -4376,5 +6829,5 @@ void Edit(string n,string t,int x,int y,int w,int h,color bg,color fg,int f)
 }
 
 //+------------------------------------------------------------------+
-//|  END PERSONAL FX v10.8 — STRATEGY 1 GRID / 2 SL / 3 SCALP / 6 HEDGE |
+//|  END PERSONAL FX v11.24 — STRATEGY 1 GRID / 2 SL / 3 SCALP / 6 HEDGE |
 //+------------------------------------------------------------------+
