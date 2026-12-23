@@ -2,6 +2,17 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.25 — scalping niyam + −$2 ke baad "aap khud nikalein" (23 Dec 2026, user)
+- User: "अभी हमने 0.25 पे ट्रेलिंग रखा है। ये सारी चीज़ें जो नए हमने डिस्कस किए थे वो अभी पर्सनल इफेक्ट्स पे डालना है। फाइनल करने से पहले मुझे बताना" -> plan, phir user ne −$2 ke baad "आप ख़ुद निकालें" chuna. Isi se Strategy 6 ka ruka v11.25 faisla ("ek mauka −$6" vs re-lock) bhi tay: dono nahi, haath me.
+- `vps-ea/PERSONAL FX v11.25 - GRID.mq5` = v11.24 + sirf ye:
+  1. Haath / app ke har trade ka profit lock: **naye input naam** `S6_M25_TrailStartUsd` **0.35**, `S6_M25_TrailLockUsd` **0.25**, `S6_M25_TrailStepUsd` **0.10**, `S6_M25_TPUsd` **0** (TP nahi, trail hi band kare). +$0.35 -> +$0.25 pakka, +$0.45 -> +$0.35 … (SAMU FX PRIME / Lab `research/fx-prime-entry` wala niyam; TP $0.50 rakhne se backtest me ghata tha).
+  2. `S6_AutoUnlock` default ab **false**. Naya `S6_M25_HandsOff` = **true** (AutoUnlock OFF ho tab): pehla trade −$2 (`S6_M24_LockUsd` 2.0) par EA ulta trade (LOCK, `PFX6HMK`) kholta hai; phir unlock / re-lock nahi. Lock wale trade par bhi wahi trail. Lock ke baad aapke / app ke trade par SL nahi, "doosra SL -> sab band" nahi, purana aapaat −$10 nahi. Kul +$1 (`S6_MNL_CycleUsd`) -> sab band waisa. Naya `S6_M25_EmergencyUsd` 0 (>0 = kul itna minus -> sab band). Pehla trade lock ke baad naked (pehle jaisa).
+  3. Lock se pehle: doosra trade SL $2 + −$2 par sab band (`S6_M24_SLUsd`) — v11.24 jaisa.
+  4. App order me `exp` (minute) ho aur `AppPendingExpiryMin` (60) se chhota ho to pending utne min me hata (GV `PFXAX_<ticket>`); SAMU FX PRIME v1.0.34 LIMIT ke saath bache minute (5 tak) bhejta. Bada / na ho = 60 min, pehle jaisa.
+- Jokhim (user ko bataya): lock ke baad koi SL nahi — ek taraf trail se band hone par doosra trade akela khula rehta hai, use aap sambhalein. Is poore roop ka EA backtest nahi hua (trail niyam ka Lab test hua).
+- HandsOff false + AutoUnlock true = v11.24 ka AUTO UNLOCK / RE-LOCK wapas (trail ab bhi naye M25 input se).
+- **Compile yahan nahi hua** (cloud me MetaEditor nahi) — sirf bracket jaanch (v11.24 jaisa santulit). MetaEditor F7 / VPS Helper dekhna. Pehle DEMO. **Agla version: v11.26.**
+
 ## PERSONAL FX v11.24 — pehla trade TP $2 + 20-20 wala profit lock, "$3 wala $2" (22 Dec 2026, user "TP $2 karo ... 20-20 se aage badhaenge ... $3 ka rakha tha use $2")
 - Lab test pehle (SAMU-BACKTEST-LAB `research/s6-recovery/superbuy/`, US OIL 12 hafte): v11.23 ka asli niyam (TP $1, +$0.60 par +$0.50 lock, $0.10 kadam) ka TP $2 karne se teeno spread par sudhaar (+$56 / +$47 / +$43). User ne kadam $0.10 -> $0.20 chuna (ye roop alag se test nahi hua).
 - `vps-ea/PERSONAL FX v11.24 - GRID.mq5` = v11.23 + sirf haath / app trade ke band hone ke niyam. **Naye input naam** (purana preset $1 / $3 wapas na laaye): `S6_M24_TPUsd` **2.0** (pehle `S6_MNL_TPUsd` 1.0), `S6_M24_TrailStartUsd` **0.70** (0.60), `S6_M24_TrailLockUsd` 0.50, `S6_M24_TrailStepUsd` **0.20** (0.10), `S6_M24_SLUsd` **2.0** (`S6_MNL_SLUsd` 3.0: doosre haath / app trade ka SL + lock se pehle doosra trade −$2 -> sab band), `S6_M24_LockUsd` **2.0** (`S6_MNL_LockUsd` 3.0, sirf `S6_AutoUnlock` false ho tab).
