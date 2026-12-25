@@ -2,6 +2,17 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU Hedge Balance Grid v1.01 — MT5 jamne ki rok + GAP CHHOTA suraksha (25 Dec 2026, user)
+- User (photo): Exness Real MT5 (BTCUSDm H1, Algo Trading band) par v1.00 lagaya, dashboard "ALGO OFF" dikha, phir wahi MT5 jam gaya ("File pe bhi click nahi ho raha"), baaki MT5 theek.
+- Code jaanch: v1.00 me koi ananth loop / Sleep nahi; dashboard SAMU GOLD KILLER jaisa (wo theek chalta). Do sambhavit wajah: (1) CLOSE ALL ka MessageBox (modal) — peeche chhup jaye to poora MT5 ruk jaata hai; (2) har second ~150 object update + ObjectFind (VPS 2 GB RAM par bojh). Pakki wajah photo se tay nahi.
+- `vps-ea/SAMU Hedge Balance Grid v1.01.mq5` = v1.00 + sirf ye:
+  1. CLOSE ALL bina popup: pehli baar dabao -> button "PAKKA? DOBARA" (5 sec), dobara -> sab band (+ PAUSE, PauseAfterCloseAll).
+  2. Dashboard sirf kuch badle (kul, lot, banner, spread, minute...) tab redraw; purane row hi delete; ek saath do redraw nahi.
+  3. Naya input `MinGapSpreadX` 2.0: GridGap < 2 x spread -> koi naya trade nahi, banner "GAP CHHOTA" (BTC par $1 gap = har tick dher trade). Gold (0.20 vs 1.0) / US OIL (0.014 vs 0.10) par asar nahi.
+  4. Naya input `MaxLevelsPerTick` 10: ek tick me zyada se zyada 10 naye level.
+- Trade niyam v1.00 jaisa (Lab roop D). Ye EA gold / US OIL ke liye; BTC par nahi. Pehle DEMO (user ne Real 213952840 par lagaya tha, Algo band tha, koi trade nahi hua).
+- VPS Helper khud compile karega (compile.json dekhna). **Agla version: v1.02.**
+
 ## SAMU Hedge Balance Grid v1.00 — naya EA: BUY, $3 lock, $1 hedge grid, barabar karne wala trade (25 Dec 2026, user)
 - User: "मार्केट नीचे से ऊपर गई, ऊपर से नीचे जाए, कुछ भी हो, पहले हेज करके फिर वहाँ से फिर मार्केट साइड में ट्रेड ओपन होगी। हमारा टोटल ट्रेड तभी क्लोज होगा जब ... फ्लोटिंग प्रॉफिट 0.25 या 0.50 हो" + "इसका EA मुझे बनाना है" + 100 → 97 → 94 → 101 (0.03) → 104 → 93 (0.03) → 105 → 106 wali misaal par "हाँ, यही है".
 - `vps-ea/SAMU Hedge Balance Grid v1.00.mq5` (naya, magic 25122026). Niyam = SAMU-BACKTEST-LAB `research/both-side-grid/engine.mjs` roop **'D'** (v0.9.65):
