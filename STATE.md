@@ -2,6 +2,21 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU Hedge Balance Grid v1.00 — naya EA: BUY, $3 lock, $1 hedge grid, barabar karne wala trade (25 Dec 2026, user)
+- User: "मार्केट नीचे से ऊपर गई, ऊपर से नीचे जाए, कुछ भी हो, पहले हेज करके फिर वहाँ से फिर मार्केट साइड में ट्रेड ओपन होगी। हमारा टोटल ट्रेड तभी क्लोज होगा जब ... फ्लोटिंग प्रॉफिट 0.25 या 0.50 हो" + "इसका EA मुझे बनाना है" + 100 → 97 → 94 → 101 (0.03) → 104 → 93 (0.03) → 105 → 106 wali misaal par "हाँ, यही है".
+- `vps-ea/SAMU Hedge Balance Grid v1.00.mq5` (naya, magic 25122026). Niyam = SAMU-BACKTEST-LAB `research/both-side-grid/engine.mjs` roop **'D'** (v0.9.65):
+  1. Pehla BUY `FirstLot` 0.01 (us pal ka bid = anchor).
+  2. anchor − `LockGap` (3.0) par pehla SELL (lock), phir har `GridGap` (1.0) neeche SELL.
+  3. Sabse upar BUY + GridGap par BUY, sabse neeche SELL − GridGap par SELL. Lot = max(FirstLot, doosri taraf kul − is taraf kul) → palatne ka pehla trade dono taraf barabar, phir 0.01. Beech me koi trade nahi, har level cycle me ek baar. Level bid se.
+  4. Kul (sab trade profit + swap) ≥ `LockUSD` 0.25 → lock; trail = max(0.25, peak − `TrailUSD` 0.10), sirf girte kul par band; ≥ `TPUSD` 0.50 → turant sab band. Koi SL nahi. Band → agle tick naya cycle.
+- US OIL: `LockGap` 0.30, `GridGap` 0.10 ($1 = bhaav 0.10 @ 0.01). Har chart / symbol par alag magic.
+- Suraksha (default band): `MaxSpread` (naya trade ruka), `MaxTotalLot` (Lab jaisa: hadd par level aage, trade nahi), `EmergencyLossUSD` (kul −$x → sab band + PAUSE), `PauseAfterCloseAll` true.
+- Restart: state GV `HBG_<magic>_<symbol>_*` me (anchor, upar / neeche level, peak, lock, pause, band ho raha); GV na mile to trade comment ("HBG 2650.00" = level) / open price se wapas. Account HEDGING na ho to trade nahi.
+- Dashboard: Gold Luxe full screen (kaala, sona Georgia equity, IST + server time, alert banner ALL CLEAR / HEDGED / LOCKED / PAUSED / SPREAD / MAX LOT / EMERGENCY / ALGO OFF, BASKET | BUY·SELL | TODAY | CYCLE, TARGET % + DRAWDOWN bar, info line, trade table, DETAILS: next BUY / SELL lot + level, +$0.50 kis bhaav par, lock / trail, gap, spread, max lot, emergency, pichhla cycle; PAUSE / RESUME + CLOSE ALL). PAUSE = naya trade nahi, basket ka lock / TP chalu.
+- Jaanch: EA ke OnTick niyam ka JS roop vs Lab engine roop D, 40 random tick raaste (gold 20 + oil 20): net, cycle ginti, max lot **40/40 barabar**; user ki misaal ke trade bilkul (101 BUY 0.03, 93 SELL 0.03, 105 BUY 0.02). Pehle roop me lock wale pal hi band ho jaata tha — theek kiya (trail sirf girte kul par).
+- Jokhim: Lab me gold 6 saal max DD **$58,488**, ek saath **7.92 lot** (0.01 shuru); US OIL har roop minus. Pehle sirf DEMO.
+- **Compile yahan nahi hua** (cloud me MetaEditor nahi) — bracket jaanch theek. MetaEditor F7 / VPS Helper dekhna. **Agla version: v1.01.**
+
 ## PERSONAL FX v11.26 — −$2 wala lock trade ab EA nahi chhedta (23 Dec 2026, user)
 - User: "जैसे हमने लॉक किया $2 के गैप पे, तो लॉक वाली ट्रेड हटनी नहीं चाहिए थी। जो मैं ट्रेड लगाऊंगा उससे ही कवर करना है हमें। अभी यहाँ पे क्या हुआ, लॉक की भी ट्रेड हट गई है" (DEMO screenshot: USOILm BUY 0.01 83.466 akela, −$3.46).
 - Wajah (code): v11.25 me HandsOff me lock (`PFX6HMK`) trade par bhi `S6MnlTrail` chalta tha (S6Manual, "(2) lock ke baad" hissa). Bhaav neeche gaya to SELL lock +$0.35 par pahuncha -> broker SL +$0.25 laga -> bhaav lauta -> lock band (chhota munafa), BUY akela ghate me. Experts log me "S6 MANUAL: USOILm #<lock ticket> broker SL ..." line milegi.
