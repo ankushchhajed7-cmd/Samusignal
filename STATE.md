@@ -2,6 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## SAMU Trend Duo v1.00 — naya EA: H4 MA50 trend + H1 MACD trend, SL + TP 1:2 (25 Dec 2026, user)
+- User: "SL TP ke saath ... din me 1-2 trade ... 1:2 ratio" (Christmas gift), phir "VPS helper se VPS pe bhej dena".
+- `vps-ea/SAMU Trend Duo v1.00.mq5` = SAMU-BACKTEST-LAB v0.9.68 `research/setup-12` (PR #114) ke 2 tike hue setup: Module A = S22 (H4 SMA50 cross + D1 SMA50 filter, SL 2 ATR H4, TP 2 SL, max 10 din), Module B = S15 (H1 MACD 12/26/9 EMA cross + EMA200, SL 1.5 ATR H1, TP 2 SL, max 72 ghante).
+- Ek chart se 3 symbol (XAUUSDm, USOILm, BTCUSDm; BTC par Module B default band). Risk 0.5% / trade (ya fixed $), din me max 2 / module / symbol, max khule 6, DD guard 20% (nayi entry band), `InpDemoOnly` true = real account par order nahi. Magic 771201 (A) / 771202 (B).
+- Lab 2021 → Jun 2026: ~0.9 trade/din (teeno milakar), jeet 38%, +112 R, DD 28.9 R. Gold Luxe full screen dashboard, popup nahi.
+- VPS Helper khud copy + compile karega (compile.json dekhna). Chart par user khud DEMO par lagayega. **Agla version: v1.01.**
+
 ## PERSONAL FX v11.27 — naya STRATEGY 7: HEDGE BALANCE GRID (25 Dec 2026, user)
 - User: "इसको नया ये नहीं बनाना था। मुझे अपना जो पर्सनल इफेक्ट्स में उसमें स्ट्रैटेजी नंबर 7 में ऐड कर देना। जो पहले 6 था तो उसको रहने दो ... ट्रेड तो मैं मैन्युअली लेने वाला हूँ और उसके बाद ये सारी चीज़ें होने वाली है".
 - `vps-ea/PERSONAL FX v11.27 - GRID.mq5` = v11.26 + sirf naya `Strategy = 7` (STRAT_7_BALANCE). Strategy 1-6 aur unke input bilkul v11.26 jaise; default Strategy ab bhi 6.
