@@ -2,6 +2,20 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.27 — naya STRATEGY 7: HEDGE BALANCE GRID (25 Dec 2026, user)
+- User: "इसको नया ये नहीं बनाना था। मुझे अपना जो पर्सनल इफेक्ट्स में उसमें स्ट्रैटेजी नंबर 7 में ऐड कर देना। जो पहले 6 था तो उसको रहने दो ... ट्रेड तो मैं मैन्युअली लेने वाला हूँ और उसके बाद ये सारी चीज़ें होने वाली है".
+- `vps-ea/PERSONAL FX v11.27 - GRID.mq5` = v11.26 + sirf naya `Strategy = 7` (STRAT_7_BALANCE). Strategy 1-6 aur unke input bilkul v11.26 jaise; default Strategy ab bhi 6.
+- S7 niyam (SAMU Hedge Balance Grid v1.01 / Lab both-side-grid roop D jaisa):
+  1. Pehla trade AAP (BUY ya SELL; haath, F6 / F7, ya app). Sabse purana khula trade = pehla, uska bhaav (BUY ka bid) = anchor.
+  2. Ulti taraf `S7_LockGapUsd` 3.0 par LOCK (BUY pehla -> SELL 3 neeche; SELL pehla -> BUY 3 upar), phir har `S7_GridGapUsd` 1.0 par usi taraf. $ 0.01 lot par: gold 1.00 bhaav, US OIL 0.10 (S6 jaisa hisaab).
+  3. Sabse upar BUY + gap par BUY, sabse neeche SELL − gap par SELL; lot = max(`S7_GridLot` 0.01, doosri taraf kul − is taraf kul) -> palatne ka pehla trade dono taraf barabar. Aapke trade bhi kul lot me gine. Beech me trade nahi, har level ek baar.
+  4. Sab trade (aapke + EA ke, symbol par) ka kul (profit + swap) ≥ `S7_LockUsd` 0.25 -> lock; trail max(0.25, peak − `S7_TrailUsd` 0.10), sirf girte kul par; ≥ `S7_TPUsd` 0.50 -> SAB BAND. Koi SL nahi. Phir aapke agle trade ka intezaar.
+  5. Suraksha: `S7_EmergencyUsd` 0 (band), `S7_MaxTotalLot` 0, `S7_MaxSpreadUsd` 0, `S7_MinGapSpreadX` 2.0 (gap < 2 x spread -> naya trade nahi, BTC jaise par), `S7_MaxLevelsPerTick` 10, MaxOpenTrades, daily limit.
+- EA trade comment `PFX7B <level>` / `PFX7S <level>`; state GV `PFX7<x>_<magic>_<sym>` (restart par wahi levels; GV na ho to trades se wapas). Band adhura -> har second dobara.
+- Dashboard: title "S7 HEDGE BALANCE GRID", GRID SETTINGS me S7 ke number, GRID MONITOR me CYCLE row (B / S lot, agla BUY / SELL level + lot, LOCKED), ABHI SAB BAND, BAAKI (+$0.50 TAK); chart neeche-baayen S7 line. App ka order: trade khula ho to SKIP (pehle jaisa) — pehla trade app se le sakte hain.
+- Alag `SAMU Hedge Balance Grid v1.00 / v1.01` EA repo me abhi rakha hai (user se poochha: rakhein ya hatayein).
+- **Compile yahan nahi hua** — VPS Helper compile.json dekhna. Pehle DEMO, gold / US OIL. **Agla version: v11.28.**
+
 ## SAMU Hedge Balance Grid v1.01 — MT5 jamne ki rok + GAP CHHOTA suraksha (25 Dec 2026, user)
 - User (photo): Exness Real MT5 (BTCUSDm H1, Algo Trading band) par v1.00 lagaya, dashboard "ALGO OFF" dikha, phir wahi MT5 jam gaya ("File pe bhi click nahi ho raha"), baaki MT5 theek.
 - Code jaanch: v1.00 me koi ananth loop / Sleep nahi; dashboard SAMU GOLD KILLER jaisa (wo theek chalta). Do sambhavit wajah: (1) CLOSE ALL ka MessageBox (modal) — peeche chhup jaye to poora MT5 ruk jaata hai; (2) har second ~150 object update + ObjectFind (VPS 2 GB RAM par bojh). Pakki wajah photo se tay nahi.
