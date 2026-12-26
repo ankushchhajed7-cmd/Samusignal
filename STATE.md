@@ -9,6 +9,15 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Lab 2021 → Jun 2026: ~0.9 trade/din (teeno milakar), jeet 38%, +112 R, DD 28.9 R. Gold Luxe full screen dashboard, popup nahi.
 - VPS Helper khud copy + compile karega (compile.json dekhna). Chart par user khud DEMO par lagayega. **Agla version: v1.01.**
 
+## PERSONAL FX v11.28 — S7 cycle band hone ke baad naya trade turant katne ki galti theek (26 Dec 2026, user)
+- User (MT5 Journal, DEMO 414599532, BTCUSDm): raat S7 cycle plus me band hua; subah koi BTC trade khula nahi tha, user ne SELL 0.01 liya, 0.08 sec me EA ne band kar diya (−$0.07). User: "नया वर्जन बना के ये प्रॉब्लम सॉल्व कर देना".
+- Wajah: S7 sab band karte waqt GV `PFX7C_<magic>_<sym>` ("band ho raha hai") rakhta hai; ye sirf S7Manage ke "n == 0" hisse me mitta tha, par ManageMartingaleGrids sirf trade wale pair jaanchta hai -> khali pair par S7Manage chalta hi nahi -> nishaan reh gaya, agla trade "adhura band" maan kar kata; 600 sec wala hissa bhi nishaan dobara laga deta tha. Saath me anchor / level GV bhi purane reh jaate.
+- `vps-ea/PERSONAL FX v11.28 - GRID.mq5` = v11.27 + sirf ye:
+  1. `S7Sweep()` (har second, ManageMartingaleGrids ke shuru me): jis pair par koi trade nahi, uske saare S7 GV (`PFX7*_<magic>_<sym>`) + S6 ka adhura-band GV (`PFX6C_<magic>_<sym>`) mitao. v11.28 lagate hi atka BTC nishaan bhi mit jaata hai.
+  2. S7Manage: band-nishaan ke baad (ya usi second) khula sabse purana trade = naya cycle -> nishaan mitao, band nahi.
+- S6 / S7 ke trade niyam, inputs, dashboard bilkul v11.27 jaise. Naya input nahi.
+- **Compile yahan nahi hua** — VPS Helper compile.json dekhna. Pehle DEMO. **Agla version: v11.29.**
+
 ## PERSONAL FX v11.27 — naya STRATEGY 7: HEDGE BALANCE GRID (25 Dec 2026, user)
 - User: "इसको नया ये नहीं बनाना था। मुझे अपना जो पर्सनल इफेक्ट्स में उसमें स्ट्रैटेजी नंबर 7 में ऐड कर देना। जो पहले 6 था तो उसको रहने दो ... ट्रेड तो मैं मैन्युअली लेने वाला हूँ और उसके बाद ये सारी चीज़ें होने वाली है".
 - `vps-ea/PERSONAL FX v11.27 - GRID.mq5` = v11.26 + sirf naya `Strategy = 7` (STRAT_7_BALANCE). Strategy 1-6 aur unke input bilkul v11.26 jaise; default Strategy ab bhi 6.
