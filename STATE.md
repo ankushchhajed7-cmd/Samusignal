@@ -2,6 +2,14 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## AMCBTC v1.00 — naya BTC EA: swing breakout, SL $1, trailing 50/50 (27 Dec 2026, user "Yes" = VPS Helper se bhej do)
+- User: Bitcoin Dad jaise niyam + 2 badlaav (fixed TP nahi / sirf trailing, SL $1), naam AMCBTC.
+- `vps-ea/AMCBTC v1.00.mq5` = SAMU-BACKTEST-LAB `ea/AMCBTC v1.00.mq5` (Lab v0.9.74, PR #123) bilkul wahi file. Niyam: Lab `research/btc-swing-trail`.
+- M15 + M30 + H1 ZigZag 12/5/3 ke pakke swing par server BUY STOP / SELL STOP, 72 ghante, lot 0.01, SL 100 BTC (asli fill se), trailing 50/50, har TF 1 trade (kul 3), din -$5 par band, kul girawat $60 par ruk (RESET LIMIT), spread > 30 par pending hatao, USD High news 15/15 min rok (button). Magic 271226 (+1 M15, +2 M30, +3 H1).
+- `InpDemoOnly` true = real account par koi order nahi. Gold Luxe full screen, popup nahi. Fisalan: dashboard + `MQL5\Files\AMCBTC_log.csv`.
+- Compile pehle hi GitHub par: 0 error 0 warning. Lab tick backtest (Exness jaisi fill, Jan 2025 -> 25 Dec 2026): +$1,648, DD $29. Asli MT5 chart par abhi nahi chala.
+- VPS Helper khud copy + compile karega (compile.json dekhna). Chart par user khud DEMO par lagayega. Ausat fisalan 20 se upar = ruko. **Agla version: v1.01.**
+
 ## SAMU Trend Duo v1.00 — naya EA: H4 MA50 trend + H1 MACD trend, SL + TP 1:2 (25 Dec 2026, user)
 - User: "SL TP ke saath ... din me 1-2 trade ... 1:2 ratio" (Christmas gift), phir "VPS helper se VPS pe bhej dena".
 - `vps-ea/SAMU Trend Duo v1.00.mq5` = SAMU-BACKTEST-LAB v0.9.68 `research/setup-12` (PR #114) ke 2 tike hue setup: Module A = S22 (H4 SMA50 cross + D1 SMA50 filter, SL 2 ATR H4, TP 2 SL, max 10 din), Module B = S15 (H1 MACD 12/26/9 EMA cross + EMA200, SL 1.5 ATR H1, TP 2 SL, max 72 ghante).
@@ -514,6 +522,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 | SamuSignal Data Feed (broker candles + live -> Firebase `/feed`; SAMUSIGNAL AI Scan / Candle page; koi trade nahi) | **1.01** | `vps-ea/SamuSignal Data Feed v1.01.mq5` |
 | Tithi Gold EA | **2.06** | `vps-ea/Tithi Gold v2.06.mq5` |
 | BTC EA (Buster clone) | **1.18** | `vps-ea/BTC EA v1.18.mq5` |
+| AMCBTC (BTC swing breakout, SL $1 + trailing 50/50; SAMU-BACKTEST-LAB se, sirf DEMO) | **1.00** | `vps-ea/AMCBTC v1.00.mq5` |
 | BTCGOLD EA (BTC EA ki gold copy, Buster trailing) | **1.02** | `vps-ea/BTCGOLD EA v1.02.mq5` |
 | AMC GOLD MASTER (GrowthMasters jaisa M5 gold EA) | **1.01** | `vps-ea/AMC GOLD MASTER v1.01.mq5` |
 | BTC Trailing Manager (Buster ke liye) | **1.03** | `vps-ea/BTC Trailing Manager v1.03.mq5` |
