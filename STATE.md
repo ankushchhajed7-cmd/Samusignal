@@ -9,6 +9,16 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Lab 2021 → Jun 2026: ~0.9 trade/din (teeno milakar), jeet 38%, +112 R, DD 28.9 R. Gold Luxe full screen dashboard, popup nahi.
 - VPS Helper khud copy + compile karega (compile.json dekhna). Chart par user khud DEMO par lagayega. **Agla version: v1.01.**
 
+## PERSONAL FX v11.29 — TRADE LOG: aapke haath ke trade ka record (26 Dec 2026, user)
+- User: "ये जो मैन्युअली थ्रेड ले रहा हो वो अच्छे तरह से सक्सेस हो रहा है, तो आप एक लॉग और जोड़ देना उसे, जिससे आप चेक कर सके कि मेरे एंट्री किस तरह से सही हो रहे हैं".
+- `vps-ea/PERSONAL FX v11.29 - GRID.mq5` = v11.28 + sirf TRADE LOG (input `TradeLog_On` = true). Koi trade nahi kholta / band karta; S1-S7 ke niyam bilkul v11.28.
+- Kaun se trade: haath / mobile (magic 0, AllowedSymbols me), panel F6 / F7 (`PFX_MANUAL`), app (`PFXA…`). EA ke apne trade (S6 / S7 lock, grid, candle, pair) nahi.
+- File: `%APPDATA%\MetaQuotes\Terminal\Common\Files\PFX_TradeLog_<login>.csv` (har account alag, sab MT5 ka ek hi Common folder). Har second jaanch.
+- OPEN row (trade khulte hi): samay server + IST, symbol, BUY/SELL, lot, entry, spread, src (HAATH / PANEL / APP), comment, Strategy, late (EA band tha to 1); 5m chalu candle O/H/L/abhi + kitne second hue; pichhli 3 band 5m candle OHLC; EMA20 / EMA50 5m, RSI14 5m (Wilder), ATR14 5m, EMA50 H1; pichhli 5 band 1m candle: upar / neeche ginti + tick volume; din ka high / low; $ per 1.00 bhaav (0.01 lot).
+- CLOSE row (band hone par, same pos_id): exit IST, exit bhaav, $ nateeja (swap / commission ke saath), minute, sabse zyada plus / minus (har second ka), kaise band: HAATH / EA S<n> / SL / TP / STOP OUT.
+- Restart: khule trade ki yaad GV `PFXL_O_/H_/L_<pos_id>`.
+- **Compile yahan nahi hua** — VPS Helper compile.json dekhna. **Agla version: v11.30.**
+
 ## PERSONAL FX v11.28 — S7 cycle band hone ke baad naya trade turant katne ki galti theek (26 Dec 2026, user)
 - User (MT5 Journal, DEMO 414599532, BTCUSDm): raat S7 cycle plus me band hua; subah koi BTC trade khula nahi tha, user ne SELL 0.01 liya, 0.08 sec me EA ne band kar diya (−$0.07). User: "नया वर्जन बना के ये प्रॉब्लम सॉल्व कर देना".
 - Wajah: S7 sab band karte waqt GV `PFX7C_<magic>_<sym>` ("band ho raha hai") rakhta hai; ye sirf S7Manage ke "n == 0" hisse me mitta tha, par ManageMartingaleGrids sirf trade wale pair jaanchta hai -> khali pair par S7Manage chalta hi nahi -> nishaan reh gaya, agla trade "adhura band" maan kar kata; 600 sec wala hissa bhi nishaan dobara laga deta tha. Saath me anchor / level GV bhi purane reh jaate.
