@@ -9,6 +9,15 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Lab 2021 → Jun 2026: ~0.9 trade/din (teeno milakar), jeet 38%, +112 R, DD 28.9 R. Gold Luxe full screen dashboard, popup nahi.
 - VPS Helper khud copy + compile karega (compile.json dekhna). Chart par user khud DEMO par lagayega. **Agla version: v1.01.**
 
+## PERSONAL FX v11.30 — S7 me +$0.50 ki seema hatane ka vikalp S7_TPCapOn (26 Dec 2026, user "हाँ, v11.30 बनाओ")
+- Aadhaar: Lab v0.9.70 "5m PRESSURE EXIT REPORT" — bina upari seema (sirf trail) wala roop sabse achha.
+- `vps-ea/PERSONAL FX v11.30 - GRID.mq5` = v11.29 + sirf naya input `S7_TPCapOn`:
+  - **true (default)** = bilkul v11.29: kul +`S7_TPUsd` ($0.50) par sab band.
+  - **false** = +$0.50 par band nahi. Kul +`S7_LockUsd` ($0.25) par lock, phir sabse unche kul (peak) se `S7_TrailUsd` ($0.10) peeche trail, upar koi seema nahi; kul girte hue max(0.25, peak − 0.10) tak aaya -> sab band. Misaal: +$0.80 tak gaya, +$0.70 par sab band.
+- Pehla trade aap, $3 lock, $1 grid, palatne par barabar, trade log, loss hadd nahi (user 26 Dec "अभी नहीं"), samay seema nahi — sab v11.29 jaisa.
+- Dashboard: title / GRID SETTINGS me CAP ON / OFF; S7 line me CAP OFF + peak, LOCKED | band $<floor>; GRID MONITOR "BAAKI" cap off par lock (+$0.25) tak.
+- **Compile yahan nahi hua** — VPS Helper compile.json dekhna. **Agla version: v11.31.**
+
 ## PERSONAL FX v11.29 — TRADE LOG: aapke haath ke trade ka record (26 Dec 2026, user)
 - User: "ये जो मैन्युअली थ्रेड ले रहा हो वो अच्छे तरह से सक्सेस हो रहा है, तो आप एक लॉग और जोड़ देना उसे, जिससे आप चेक कर सके कि मेरे एंट्री किस तरह से सही हो रहे हैं".
 - `vps-ea/PERSONAL FX v11.29 - GRID.mq5` = v11.28 + sirf TRADE LOG (input `TradeLog_On` = true). Koi trade nahi kholta / band karta; S1-S7 ke niyam bilkul v11.28.
