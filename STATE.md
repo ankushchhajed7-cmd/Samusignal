@@ -2,6 +2,18 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.31 — S6 / S7 cycle band: tez jaanch + SMART CLOSE (27 Dec 2026, user "इसी तरह चेक करके सही कर देना")
+- Shikayat: DEMO 414599532, v11.29, BTCUSDm Strategy 7 cycle (pehla SELL 48,740 aap, lock BUY 49,062, 11 trade: BUY 0.09 / SELL 0.03) band hui to MT5 History me **−$0.71**. EA ka sandesh: "S7: TRAIL: kul $-0.56 (peak $0.46, lock $0.36)".
+- Wajah (code + photo se): (1) EA BTC chart par nahi tha, to BTC ke niyam sirf OnTimer me har 1 sec (beech me app / Firebase WebRequest) jaanche jaate the. Khula farak 0.06 lot par BTC ~16 bhaav = $1, to +$0.36 ka lock jaanch tak −$0.56 ho gaya. (2) 11 trade ek-ek karke ~1 sec me band, spread ~6.5 se ~10+ hua: −$0.56 se −$0.71. Ginti (kul) me koi galti nahi mili.
+- `vps-ea/PERSONAL FX v11.31 - GRID.mq5` = v11.30 + :
+  - **Tez jaanch:** `FastCheckMs` 250 (100-1000): trade niyam (ManageMartingaleGrids) har 250 ms; app poll / Firebase / panel / trade log pehle jaise har 1 sec. Chart wale pair par har tick waisa hi.
+  - **SMART CLOSE** (`SmartClose_On` true; false = purana ek-ek band): cycle band = pehle BUY-SELL lot ka farak EK ulte market trade (comment `PFXCX`) se barabar (bhaav ka asar usi pal ruk jaata), phir har BUY-SELL jodi `PositionCloseBy` (broker spread nahi, fisalan nahi). Broker CloseBy na de / lock na khule -> bache trade ek saath async (bhaari taraf pehle), 4 sec baad bache seedha band. S7CloseAll aur S6NPCloseAll (S6 ke sab cycle band) dono isi se.
+  - Bacha `PFXCX` (koi band na hua) -> `PfxOrphanSweep` band karta hai; S6 MANUAL / S7 use apna trade nahi ginte; S7 v11.28 "naya cycle" jaanch me nahi gina.
+  - **S7 NATEEJA sandesh:** cycle poora band -> phone par "EA ne kul $X par band kiya, MT5 History me asli $Y (farak)". GV `PFX7X_` (band ke pal ka kul), S7Clear me joda.
+- Is cycle par andaza: band ke pal (49,850) lock + CloseBy se ~ −$0.36 (asli −$0.71). 250 ms jaanch se faisla +$0.36 ke paas hota to ~ +$0.4–0.5. Pakka sirf DEMO batayega.
+- Trade niyam (pehla trade aap, $3 lock, $1 grid, barabar lot, +$0.25 lock, $0.10 trail, cap, loss hadd nahi; S6 ke niyam) bilkul v11.30 jaise.
+- **Compile yahan nahi hua** — VPS Helper compile.json dekhna. **Agla version: v11.32.**
+
 ## AMCBTC v1.00 — naya BTC EA: swing breakout, SL $1, trailing 50/50 (27 Dec 2026, user "Yes" = VPS Helper se bhej do)
 - User: Bitcoin Dad jaise niyam + 2 badlaav (fixed TP nahi / sirf trailing, SL $1), naam AMCBTC.
 - `vps-ea/AMCBTC v1.00.mq5` = SAMU-BACKTEST-LAB `ea/AMCBTC v1.00.mq5` (Lab v0.9.74, PR #123) bilkul wahi file. Niyam: Lab `research/btc-swing-trail`.
