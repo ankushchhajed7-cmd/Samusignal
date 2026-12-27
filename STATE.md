@@ -2,6 +2,20 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.32 — naya STRATEGY 8: SIRF $5 TP (27 Dec 2026, user)
+- User: "स्ट्रैटेजी नंबर 8 ... कोई भी ट्रेड लूँ तो उसे $5 का टीपी रहे ... हर पेयर ... सब पेयर को सेम रूल ... ओनली $5 टीपी" + "एक पेयर का और दूसरा ट्रेड लिया तो वो एवरेजिंग में $5 हो जाए".
+- `vps-ea/PERSONAL FX v11.32 - GRID.mq5` = v11.31 + Strategy 8 (`STRAT_8_TP`, MT5 input Strategy = 8):
+  - Har pair alag. **1 trade** -> profit + swap >= `S8_TP_Usd` ($5) par band. **Usi pair par 2+ trade** -> sab milakar (averaging; BUY + SELL dono ho to net) >= $5 par sab ek saath band (`PfxSmartClose`: SmartClose_On = lock + CloseBy).
+  - `S8_TPScaleLot` false = flat $5 (lot kuch bhi). true = $5 har 0.01 lot (basket me sabse purane trade ka lot).
+  - `S8_BrokerTP` true = MT5 T/P column me asli TP (ek taraf ke basket par average se common TP). BUY + SELL dono khule -> sab TP hatao (ek trade akela na kate), EA net par band. User ka apna SL nahi chhoota.
+  - Jaanch har `FastCheckMs` (250 ms). Adhura band -> GV `PFX8C_<magic>_<sym>` (10 min), sirf purane trade dobara band; naya trade nahi chhoota.
+  - S8 me NAHI: SL, grid, basket SL, lock / trail, hedge, recovery, auto entry, din ka +$100 target (`CheckDailyLimitsMonitor` S8 me band).
+  - S8 me app ka order aur panel F6 / F7 usi pair par doosra trade bhi lagate hain (pehle "grid pehle se" SKIP tha).
+  - Waise hi rahe: `MaxOpenTrades` 30 (sirf EA / app ka naya trade rokta, kuch band nahi karta), F8 CLOSE ALL (user ka button), OCO / app pending niyam (sirf pending), Candle (PFXN) aur Pair (PFXP) trade apne niyam se.
+  - Dashboard: "STRATEGY 8 | ONLY $5 TP", GRID MONITOR me trade ginti + "TP +$5 | baaki $x".
+- Strategy 1-7 bilkul v11.31 jaisi. Default Strategy abhi bhi 6.
+- **Compile yahan nahi hua** — VPS Helper compile.json dekhna. **Agla version: v11.33.**
+
 ## PERSONAL FX v11.31 — S6 / S7 cycle band: tez jaanch + SMART CLOSE (27 Dec 2026, user "इसी तरह चेक करके सही कर देना")
 - Shikayat: DEMO 414599532, v11.29, BTCUSDm Strategy 7 cycle (pehla SELL 48,740 aap, lock BUY 49,062, 11 trade: BUY 0.09 / SELL 0.03) band hui to MT5 History me **−$0.71**. EA ka sandesh: "S7: TRAIL: kul $-0.56 (peak $0.46, lock $0.36)".
 - Wajah (code + photo se): (1) EA BTC chart par nahi tha, to BTC ke niyam sirf OnTimer me har 1 sec (beech me app / Firebase WebRequest) jaanche jaate the. Khula farak 0.06 lot par BTC ~16 bhaav = $1, to +$0.36 ka lock jaanch tak −$0.56 ho gaya. (2) 11 trade ek-ek karke ~1 sec me band, spread ~6.5 se ~10+ hua: −$0.56 se −$0.71. Ginti (kul) me koi galti nahi mili.
