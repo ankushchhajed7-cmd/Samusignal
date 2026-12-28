@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.11  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.12  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,10 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.12 (28-Dec-2026) FIX: v1.11 ki pehli safai (13:17) chali par GitHub report
+#                       "(409) Conflict" (usi pal heal.json bhi likha gaya). Ab
+#                       cleanup.json / compile.json likhte waqt 409 par taaza sha
+#                       leke 3 baar tak dobara (Put-GhFile).
 #   v1.11 (28-Dec-2026) SAFAI (user: "haan, jod do" - VPS CPU 100%, memory 94%):
 #                       repo vps-cmd/cleanup.json {id, mode "clean"/"report"} naya id
 #                       aaye to (naye commit par, deploy / compile se PEHLE):
@@ -92,7 +96,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.11'
+$HelperVer     = '1.12'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -499,6 +503,23 @@ function Get-SafaiPick($procs, [hashtable]$opt) {
     }
     return $out
 }
+function Put-GhFile([string]$url, [string]$b64, [string]$msg, $h) {
+    # v1.12: 409 Conflict (usi pal heal.json / compile.json bhi likh rahe the) -> taaza sha leke 3 baar tak dobara
+    for ($try = 1; $try -le 3; $try++) {
+        $sha = $null
+        try { $sha = (Invoke-RestMethod -Uri $url -Headers $h -UseBasicParsing -TimeoutSec 15).sha } catch {}
+        $put = [ordered]@{ message = $msg; content = $b64; branch = 'main' }
+        if ($sha) { $put.sha = $sha }
+        try {
+            Invoke-RestMethod -Method Put -Uri $url -Headers $h -Body ($put | ConvertTo-Json -Compress) -ContentType 'application/json' -UseBasicParsing -TimeoutSec 20 | Out-Null
+            return
+        } catch {
+            $code = 0; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
+            if (($code -ne 409 -and $code -ne 422) -or $try -eq 3) { throw }
+            Start-Sleep -Seconds (3 * $try)
+        }
+    }
+}
 function Run-Safai($cmd, [string]$tok) {
     $mode = 'report'
     if (('' + $cmd.mode).ToLower() -eq 'clean') { $mode = 'clean' }
@@ -553,11 +574,7 @@ function Run-Safai($cmd, [string]$tok) {
             $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($body))
             $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
             $url = "https://api.github.com/repos/$HealRepo/contents/data/_vps/cleanup.json"
-            $sha = $null
-            try { $sha = (Invoke-RestMethod -Uri $url -Headers $h -UseBasicParsing -TimeoutSec 15).sha } catch {}
-            $put = [ordered]@{ message = 'vps safai report'; content = $b64; branch = 'main' }
-            if ($sha) { $put.sha = $sha }
-            Invoke-RestMethod -Method Put -Uri $url -Headers $h -Body ($put | ConvertTo-Json -Compress) -ContentType 'application/json' -UseBasicParsing -TimeoutSec 20 | Out-Null
+            Put-GhFile $url $b64 'vps safai report' $h
         } catch { Log ('Safai report (GitHub) error: ' + $_.Exception.Message) }
     } else { Log 'Safai: token nahi mila - report sirf helper.log me' }
 }
@@ -868,11 +885,7 @@ try {
             $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($body))
             $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
             $url = "https://api.github.com/repos/$HealRepo/contents/data/_vps/compile.json"
-            $csha = $null
-            try { $csha = (Invoke-RestMethod -Uri $url -Headers $h -UseBasicParsing -TimeoutSec 15).sha } catch {}
-            $put = [ordered]@{ message = 'vps compile report'; content = $b64; branch = 'main' }
-            if ($csha) { $put.sha = $csha }
-            Invoke-RestMethod -Method Put -Uri $url -Headers $h -Body ($put | ConvertTo-Json -Compress) -ContentType 'application/json' -UseBasicParsing -TimeoutSec 20 | Out-Null
+            Put-GhFile $url $b64 'vps compile report' $h
             $state['crep'] = $sig; $state['crepAt'] = $nowU
             Save-State $state
         }

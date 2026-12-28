@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS Helper v1.12 — safai report ka 409 FIX (28 Dec 2026)
+- v1.11 VPS par 13:10 IST khud aaya; pehli safai (id 2026-12-28-1, clean) 13:17 IST chali: "2 band (~55 MB), memory 94% -> 94%, MT5 chalu 5" (compile.json log). Par cleanup.json GitHub par nahi gaya: "(409) Conflict" (usi pal heal.json commit hua). compile report bhi ek baar 409.
+- v1.12: `Put-GhFile` — 409 / 422 par taaza sha leke 3 baar tak dobara (cleanup.json + compile.json).
+- `vps-cmd/cleanup.json` id `2026-12-28-2`, mode **report** (kuch band nahi, sirf pura haal: top process, MT5 MB).
+- Seekh: asli memory MT5 kha rahe hain (5 chalu: RoboForex, Vantage Markets, Octa, CXM Direct, Markets4you — compile.json run=true); MetaEditor / Firefox band karke sirf ~55 MB. MT5 band karna user ka faisla. **Agla helper version: v1.13.**
+
 ## VPS Helper v1.11 — SAFAI command (28 Dec 2026, user "हाँ, जोड़ दो" + "आप सफाई वाला काम शुरू करो")
 - Wajah: user ki Task Manager photo (28 Dec ~12:52 IST): 2 GB VPS, CPU 100%, memory 94%, 5+ MT5, MetaEditor 5, PowerShell, Firefox.
 - `vps-helper/SamuVpsHelper.ps1` v1.11: repo ki `vps-cmd/cleanup.json` me naya `id` aaye to (naye commit par, deploy / compile se PEHLE) ek baar:
