@@ -6,6 +6,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - v1.11 VPS par 13:10 IST khud aaya; pehli safai (id 2026-12-28-1, clean) 13:17 IST chali: "2 band (~55 MB), memory 94% -> 94%, MT5 chalu 5" (compile.json log). Par cleanup.json GitHub par nahi gaya: "(409) Conflict" (usi pal heal.json commit hua). compile report bhi ek baar 409.
 - v1.12: `Put-GhFile` — 409 / 422 par taaza sha leke 3 baar tak dobara (cleanup.json + compile.json).
 - `vps-cmd/cleanup.json` id `2026-12-28-2`, mode **report** (kuch band nahi, sirf pura haal: top process, MT5 MB).
+- Report (id -2, 13:27 IST, cleanup.json theek likha gaya): memory 61% -> 57%, CPU 95-99% (Helper compile chal raha), VPS aaj restart hua (uptime 0 din), **MT5 chalu 0**, C: 8.6 GB khaali. User ko bataya ki zaruri MT5 khud kholein.
 - Seekh: asli memory MT5 kha rahe hain (5 chalu: RoboForex, Vantage Markets, Octa, CXM Direct, Markets4you — compile.json run=true); MetaEditor / Firefox band karke sirf ~55 MB. MT5 band karna user ka faisla. **Agla helper version: v1.13.**
 
 ## VPS Helper v1.11 — SAFAI command (28 Dec 2026, user "हाँ, जोड़ दो" + "आप सफाई वाला काम शुरू करो")
