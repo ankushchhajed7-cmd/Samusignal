@@ -8,7 +8,8 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
   - `mode` "delete": sirf `files[]` me likhe naam (user ki haan wali list) aur jo abhi bhi purane + chart par nahi. Pakka delete nahi: `C:\SamuVpsHelper\old-ea\<terminal>\` me move (wapas rakh sakte). Hatayi file state `pruned` me — Helper deploy unhe dobara nahi daalta.
   - Version tulna ank se: v10.9 < v10.91 < v11.00, v1.00 < v2.00.
 - Yahan pwsh 7.4: parse OK + nakli folder jaanch (naya rakha, chart wala rakha, Advisors folder / dusre EA nahi chhuye, delete me sirf haan wali + qualify wali hati).
-- Pehla command: id `2026-12-28-dry1`, mode dry. Asli hatana sirf user ki haan ke baad naye id + mode delete + files[] se. **Agla helper version: v1.14.**
+- Pehla command: id `2026-12-28-dry1`, mode dry -> 14:55 IST: 9 MT5 me 3,881 purani file (~670 MB). Chart par lage (rakhe): CXM Direct PERSONAL FX v11.21 + SAMU Universal EA v1.03, RoboForex Investor Account Watcher v1.10, Vantage Markets AMCBTC v1.00.
+- User (28 Dec): "जितने भी वर्जन है सबके लास्ट 4 वर्जन छोड़ के बाकी के सारे हटा देना, सिर्फ लास्ट 4 वर्जन रहने देना" -> id `2026-12-28-del1`, mode delete, files[] = 330 naam (har EA ke naye 4 ke alawa; kisi bhi MT5 me naye 4 me ho to nahi), andaza 2,943 file ~565 MB. Chart wale bhi rahenge. Asli hatana sirf user ki haan ke baad naye id + mode delete + files[] se. **Agla helper version: v1.14.**
 
 ## VPS Helper v1.12 — safai report ka 409 FIX (28 Dec 2026)
 - v1.11 VPS par 13:10 IST khud aaya; pehli safai (id 2026-12-28-1, clean) 13:17 IST chali: "2 band (~55 MB), memory 94% -> 94%, MT5 chalu 5" (compile.json log). Par cleanup.json GitHub par nahi gaya: "(409) Conflict" (usi pal heal.json commit hua). compile report bhi ek baar 409.
