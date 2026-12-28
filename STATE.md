@@ -7,6 +7,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - v1.12: `Put-GhFile` — 409 / 422 par taaza sha leke 3 baar tak dobara (cleanup.json + compile.json).
 - `vps-cmd/cleanup.json` id `2026-12-28-2`, mode **report** (kuch band nahi, sirf pura haal: top process, MT5 MB).
 - Report (id -2, 13:27 IST, cleanup.json theek likha gaya): memory 61% -> 57%, CPU 95-99% (Helper compile chal raha), VPS aaj restart hua (uptime 0 din), **MT5 chalu 0**, C: 8.6 GB khaali. User ko bataya ki zaruri MT5 khud kholein.
+- RAM jaanch (id 2026-12-28-3, report, 14:29 IST, helper 1.12): user ne RAM badhaayi -> kul RAM **2047 MB -> 3583 MB (~3.5 GB)**, memory 52%, CPU 8%, 1 MT5 chalu (CXM Direct folder, server Exness-MT5Trial6, 433 MB). Restart pehle hi ho chuka (uptime 0 din), nayi RAM dikh rahi hai. 409 fix (v1.12) se report seedha aayi.
 - Seekh: asli memory MT5 kha rahe hain (5 chalu: RoboForex, Vantage Markets, Octa, CXM Direct, Markets4you — compile.json run=true); MetaEditor / Firefox band karke sirf ~55 MB. MT5 band karna user ka faisla. **Agla helper version: v1.13.**
 
 ## VPS Helper v1.11 — SAFAI command (28 Dec 2026, user "हाँ, जोड़ दो" + "आप सफाई वाला काम शुरू करो")
