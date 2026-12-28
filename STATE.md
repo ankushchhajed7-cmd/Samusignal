@@ -2,6 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## AMCBTC v1.01 — ek bhaav par ek hi order (28 Dec 2026, user "VPS पर भेजो")
+- User 27 Dec: "एक साथ भले 5 बाय स्टॉप और 5 सेल स्टॉप लगे, लेकिन एक प्राइस पे सिर्फ एक ही रहे ... बाकी सब रूल सेम" (DEMO par 50,672.46 par 3 BUY STOP, 49,701.26 par 3 trade ek saath bhare).
+- Wajah: M15 / M30 / H1 ko ek hi swing milta tha aur har timeframe apna order lagata tha.
+- `vps-ea/AMCBTC v1.01.mq5` = SAMU-BACKTEST-LAB `ea/AMCBTC v1.01.mq5` (Lab v0.9.79, PR #130) bilkul wahi file. Naya input `InpSamePx` 50 (0.01 lot par $0.50): us doori me AMCBTC ka koi aur pending ya khula trade ho to naya pending nahi; v1.00 ke chhode double order me M15 > M30 > H1 wala rehta hai. Baaki niyam v1.00 jaise (max 3 BUY STOP + 3 SELL STOP, magic 271226).
+- Compile GitHub par 0 error 0 warning. Lab asli BTC tick (2 Sep -> 25 Dec 2026): ek bhaav par 2+ order 307 -> 0; munafa $385 -> $213 (double trade asal me 2-3 guna lot the), DD $9 -> $4.2.
+- VPS Helper copy + compile karega (compile.json). Chart par v1.00 hata ke v1.01 user khud DEMO par lagayega. **Agla version: v1.02.**
+
 ## PERSONAL FX v11.32 — naya STRATEGY 8: SIRF $5 TP (27 Dec 2026, user)
 - User: "स्ट्रैटेजी नंबर 8 ... कोई भी ट्रेड लूँ तो उसे $5 का टीपी रहे ... हर पेयर ... सब पेयर को सेम रूल ... ओनली $5 टीपी" + "एक पेयर का और दूसरा ट्रेड लिया तो वो एवरेजिंग में $5 हो जाए".
 - `vps-ea/PERSONAL FX v11.32 - GRID.mq5` = v11.31 + Strategy 8 (`STRAT_8_TP`, MT5 input Strategy = 8):
@@ -548,7 +555,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 | SamuSignal Data Feed (broker candles + live -> Firebase `/feed`; SAMUSIGNAL AI Scan / Candle page; koi trade nahi) | **1.01** | `vps-ea/SamuSignal Data Feed v1.01.mq5` |
 | Tithi Gold EA | **2.06** | `vps-ea/Tithi Gold v2.06.mq5` |
 | BTC EA (Buster clone) | **1.18** | `vps-ea/BTC EA v1.18.mq5` |
-| AMCBTC (BTC swing breakout, SL $1 + trailing 50/50; SAMU-BACKTEST-LAB se, sirf DEMO) | **1.00** | `vps-ea/AMCBTC v1.00.mq5` |
+| AMCBTC (BTC swing breakout, SL $1 + trailing 50/50, ek bhaav par ek hi order; SAMU-BACKTEST-LAB se, sirf DEMO) | **1.01** | `vps-ea/AMCBTC v1.01.mq5` |
 | BTCGOLD EA (BTC EA ki gold copy, Buster trailing) | **1.02** | `vps-ea/BTCGOLD EA v1.02.mq5` |
 | AMC GOLD MASTER (GrowthMasters jaisa M5 gold EA) | **1.01** | `vps-ea/AMC GOLD MASTER v1.01.mq5` |
 | BTC Trailing Manager (Buster ke liye) | **1.03** | `vps-ea/BTC Trailing Manager v1.03.mq5` |
