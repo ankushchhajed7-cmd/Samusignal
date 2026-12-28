@@ -2,6 +2,13 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS Helper v1.14 — AUTO: har EA ke sirf naye 4 version (28 Dec 2026, user)
+- del1 ka nateeja (15:01 IST, helper 1.13): 9 MT5 se **2,943 purani file C:\SamuVpsHelper\old-ea me**, 0 fail. Har MT5 me har EA ke naye 4 + chart wale bache (~938 file, ~106 MB).
+- User: "नेक्स्ट टाइम से जब भी नई वर्जन आएगा तब जो सबसे पुराना वाला है उसे हटा के 4 का कॉम्बिनेशन हमेशा रहने देना ... जब 5वां आएगा तब पहला वाला हटा देना" + "सारे फोल्डर में से".
+- `vps-helper/SamuVpsHelper.ps1` v1.14: naye commit ke deploy / compile ke BAAD `Auto-KeepNewest`: har MT5 ke `MQL5\Experts` (seedhi files, is repo ke EA naam) me har EA ke sabse naye **4** version + chart par lage rakho, baaki old-ea me (pakka delete nahi), state `pruned` (dobara deploy nahi). `$AutoKeep = 4` (0 = band). Kuch hata to INVESTOR-ID `data/_vps/prune.json` (mode auto) + helper.log "Auto 4 version: ...". prune.json command me `keep` bhi chalta hai.
+- FIX: chart (.chr) ke `name=PERSONAL FX v11.21 - GRID` me ".21 - GRID" ko extension maan liya jaata tha (sirf `path=...ex5` se pehchaan hoti thi). Ab sirf .ex5/.mq5 hatate hain.
+- Yahan pwsh 7.4 parse OK + nakli folder: 8 version me naye 4 + chart wala v11.21 bache, 6 file hati, dobara chalane par kuch nahi. **Agla helper version: v1.15.**
+
 ## VPS Helper v1.13 — PURANE EA VERSION HATAO (28 Dec 2026, user "पुराने वर्जन हटाने वाला काम स्टार्ट कर देना")
 - `vps-helper/SamuVpsHelper.ps1` v1.13: repo `vps-cmd/prune.json` {id, mode, files[]}, naya id = ek baar:
   - `mode` "dry": har MT5 ke `MQL5\Experts` ki seedhi files (Advisors / Examples / Free Robots / koi folder nahi) me sirf is repo (vps-ea / copytrade-ea) ke EA naam "<EA> v<version>..." dekhta hai. Har EA ka sabse naya version = rakho. Purana jo kisi chart (`MQL5\Profiles\**\*.chr` ka `<expert>`) par laga = rakho ("inUse"). Baaki = list. Kuch nahi hatta. Nateeja INVESTOR-ID `data/_vps/prune.json`.

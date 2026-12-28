@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.13  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.14  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,12 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.14 (28-Dec-2026) AUTO 4 VERSION (user: "jab 5va aayega tab pehla wala hata dena"):
+#                       har naye commit ke deploy ke baad har MT5 ke MQL5\Experts me har
+#                       EA (is repo ka) ke sabse naye 4 version + chart par lage rakho,
+#                       baaki apne aap C:\SamuVpsHelper\old-ea\<terminal>\ (pakka delete
+#                       nahi), dobara deploy nahi. $AutoKeep = 4 (0 = band). Kuch hata to
+#                       INVESTOR-ID data/_vps/prune.json (mode auto). prune.json "keep" bhi.
 #   v1.13 (28-Dec-2026) PURANE VERSION HATAO (user: "purane version hatane wala kaam start kar dena"):
 #                       repo vps-cmd/prune.json {id, mode "dry"/"delete", files[]}.
 #                       dry = har MT5 ke MQL5\Experts (sirf seedhi files) me is repo
@@ -104,7 +110,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.13'
+$HelperVer     = '1.14'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -620,6 +626,7 @@ function Check-SafaiCmd([string]$commit) {
 #  naam "<EA> v<version>...". Har EA ka sabse naya version kabhi nahi hatta.
 $PruneRepoPath = 'vps-cmd/prune.json'
 $PruneBak = Join-Path $Base 'old-ea'
+$AutoKeep = 4                                # v1.14: har EA ke itne naye version har MT5 me (0 = auto band)
 function Split-EaName([string]$file) {
     if ($file -notmatch '^(?<b>.+?) v(?<v>\d+(?:\.\d+)*)(?<r>[^\\/]*)\.(?<e>mq5|ex5)$') { return $null }
     $parts = @($matches['v'] -split '\.' | ForEach-Object { [int]$_ })
@@ -638,14 +645,15 @@ function Get-InUseEa($t) {
             $blk = $m.Groups[1].Value
             foreach ($mm in [regex]::Matches($blk, '(?im)^\s*(?:name|path)\s*=\s*(.+?)\s*$')) {
                 $v = $mm.Groups[1].Value -replace '^.*[\\/]', ''
-                $v = [IO.Path]::GetFileNameWithoutExtension($v)
+                $v = $v -replace '(?i)\.(ex5|mq5)$', ''   # v1.14: sirf .ex5/.mq5 hatao ("v11.21 - GRID" me '.21' extension nahi)
                 if ($v) { $use[$v.ToLower()] = $true }
             }
         }
     }
     return $use
 }
-function Get-PrunePlan($terms, $repoKeys) {
+function Get-PrunePlan($terms, $repoKeys, [int]$keepN = 1) {
+    if ($keepN -lt 1) { $keepN = 1 }
     $plan = @()
     foreach ($t in $terms) {
         $ed = Join-Path $t.Dir 'MQL5\Experts'
@@ -661,9 +669,9 @@ function Get-PrunePlan($terms, $repoKeys) {
         $old = @(); $keepUse = @(); $newest = @()
         foreach ($k in $groups.Keys) {
             $g = @($groups[$k])
-            $top = ($g | ForEach-Object { $_.S.Sort } | Sort-Object -Descending | Select-Object -First 1)
+            $tops = @($g | ForEach-Object { $_.S.Sort } | Sort-Object -Unique -Descending | Select-Object -First $keepN)
             foreach ($x in $g) {
-                if ($x.S.Sort -eq $top) { $newest += $x.File; continue }
+                if ($tops -contains $x.S.Sort) { $newest += $x.File; continue }
                 if ($use.ContainsKey($x.S.Stem.ToLower())) { $keepUse += $x.File; continue }
                 $old += [pscustomobject]@{ File = $x.File; Path = $x.Path; KB = $x.KB }
             }
@@ -672,6 +680,48 @@ function Get-PrunePlan($terms, $repoKeys) {
     }
     return $plan
 }
+function Auto-KeepNewest($terms, $blobs) {
+    # v1.14 (user: "jab 5va aayega tab pehla wala hata dena"): naya commit deploy ke baad har MT5 me
+    # har EA ke sabse naye $AutoKeep version + chart par lage rakho, baaki old-ea me (pakka delete nahi)
+    if ($AutoKeep -lt 1) { return }
+    $repoKeys = @{}
+    foreach ($b in @($blobs)) {
+        $p = '' + $b.path
+        if (@($DeployFolders | Where-Object { $p -like ($_ + '/*') }).Count -eq 0) { continue }
+        $s = Split-EaName (Split-Path $p -Leaf); if ($s) { $repoKeys[$s.Key] = $true }
+    }
+    if ($repoKeys.Count -eq 0) { return }
+    $plan = @(Get-PrunePlan $terms $repoKeys $AutoKeep)
+    $pruned = @(); if ($state['pruned']) { $pruned = @($state['pruned']) }
+    $tOut = @(); $nMoved = 0; $nFail = 0
+    foreach ($p in $plan) {
+        $moved = @(); $fail = @()
+        foreach ($o in $p.Old) {
+            try {
+                $bd = Join-Path $PruneBak ($p.T.Name -replace '[\\/:*?"<>|]', '_')
+                if (-not (Test-Path -LiteralPath $bd)) { New-Item -ItemType Directory -Path $bd -Force | Out-Null }
+                Move-Item -LiteralPath $o.Path -Destination (Join-Path $bd $o.File) -Force
+                $moved += $o.File; $nMoved++
+                if ($pruned -notcontains $o.File) { $pruned += $o.File }
+            } catch { $fail += ($o.File + ': ' + $_.Exception.Message); $nFail++ }
+        }
+        if ($moved.Count -or $fail.Count) { $tOut += [ordered]@{ name = [string]$p.T.Name; moved = @($moved); failed = @($fail); inUse = @($p.InUse) } }
+    }
+    if ($nMoved -eq 0 -and $nFail -eq 0) { return }
+    $state['pruned'] = @($pruned); Save-State $state
+    $msg = 'Auto 4 version: ' + $nMoved + ' purani file old-ea me' + $(if ($nFail) { ', ' + $nFail + ' nahi hati' } else { '' })
+    Log $msg
+    $tok = ''
+    if (Test-Path -LiteralPath $HealCommon) { $tok = (Read-Text $HealCommon).Trim() }
+    if (-not $tok) { return }
+    try {
+        $body = [ordered]@{ at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = 'auto'; mode = 'auto'; keep = $AutoKeep; moved = $nMoved; failed = $nFail; terms = @($tOut); msg = $msg } | ConvertTo-Json -Depth 6 -Compress
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($body))
+        $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
+        Put-GhFile "https://api.github.com/repos/$HealRepo/contents/data/_vps/prune.json" $b64 'vps auto 4 version report' $h
+    } catch { Log ('Auto 4 version report (GitHub) error: ' + $_.Exception.Message) }
+}
+
 function Check-PruneCmd([string]$commit, $terms, $blobs) {
     if (-not $commit -or $state['prc'] -eq $commit) { return }
     $raw = $null
@@ -691,6 +741,7 @@ function Check-PruneCmd([string]$commit, $terms, $blobs) {
     $state['prId'] = $cid
     Save-State $state
     $mode = 'dry'; if (('' + $cmd.mode).ToLower() -eq 'delete') { $mode = 'delete' }
+    $keepN = 1; if ($cmd.keep) { $keepN = [int]$cmd.keep }
     # repo ke EA naam (vps-ea / copytrade-ea, koi bhi version)
     $repoKeys = @{}
     $names = @()
@@ -704,7 +755,7 @@ function Check-PruneCmd([string]$commit, $terms, $blobs) {
     foreach ($n in $names) { $s = Split-EaName $n; if ($s) { $repoKeys[$s.Key] = $true } }
     $allow = @{}
     foreach ($f in @($cmd.files)) { if ($f) { $allow[('' + $f).ToLower()] = $true } }
-    $plan = @(Get-PrunePlan $terms $repoKeys)
+    $plan = @(Get-PrunePlan $terms $repoKeys $keepN)
     $pruned = @(); if ($state['pruned']) { $pruned = @($state['pruned']) }
     $tOut = @(); $nOld = 0; $kbOld = 0; $nMoved = 0; $nFail = 0
     foreach ($p in $plan) {
@@ -934,6 +985,8 @@ try {
         if ($allOk) { $state['hv'] = $HelperVer }
         $state['files'] = @(@($files) + @($jfiles) | ForEach-Object { Split-Path $_.path -Leaf })
         Save-State $state
+        # ---- v1.14: har EA ke sirf naye 4 version (chart wale bhi) - baaki old-ea ----
+        try { Auto-KeepNewest @(Get-Terminals) $blobs } catch { Log ('Auto 4 version error: ' + $_.Exception.Message) }
     }
 } catch {
     $ghErr = 'Helper error: ' + $_.Exception.Message
