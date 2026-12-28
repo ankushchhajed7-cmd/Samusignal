@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.12  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.13  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,14 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.13 (28-Dec-2026) PURANE VERSION HATAO (user: "purane version hatane wala kaam start kar dena"):
+#                       repo vps-cmd/prune.json {id, mode "dry"/"delete", files[]}.
+#                       dry = har MT5 ke MQL5\Experts (sirf seedhi files) me is repo
+#                       ke EA ke purane version ki list -> INVESTOR-ID data/_vps/prune.json.
+#                       delete = sirf files[] me likhe + abhi bhi purane + kisi chart
+#                       (.chr) par nahi lage -> C:\SamuVpsHelper\old-ea\<terminal>\ me
+#                       (pakka delete nahi). Sabse naya version kabhi nahi. Hatayi file
+#                       Helper dobara deploy nahi karta (state 'pruned').
 #   v1.12 (28-Dec-2026) FIX: v1.11 ki pehli safai (13:17) chali par GitHub report
 #                       "(409) Conflict" (usi pal heal.json bhi likha gaya). Ab
 #                       cleanup.json / compile.json likhte waqt 409 par taaza sha
@@ -96,7 +104,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.12'
+$HelperVer     = '1.13'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -602,6 +610,136 @@ function Check-SafaiCmd([string]$commit) {
     Run-Safai $cmd $tok
 }
 
+# ---------- v1.13: PURANE VERSION HATAO - GitHub vps-cmd/prune.json se ----------
+#  mode "dry"    = sirf list (kuch nahi hatta) -> INVESTOR-ID data/_vps/prune.json
+#  mode "delete" = sirf "files" me likhe naam, aur wahi jo abhi bhi purane hain
+#                  aur kisi chart par nahi lage. Pakka delete NAHI: file
+#                  C:\SamuVpsHelper\old-ea\<terminal>\ me chali jaati hai (wapas rakh sakte).
+#  Sirf MQL5\Experts ki seedhi files (Advisors / Examples / Free Robots / baaki
+#  folder nahi), sirf un EA ke naam jo is repo (vps-ea / copytrade-ea) me hain,
+#  naam "<EA> v<version>...". Har EA ka sabse naya version kabhi nahi hatta.
+$PruneRepoPath = 'vps-cmd/prune.json'
+$PruneBak = Join-Path $Base 'old-ea'
+function Split-EaName([string]$file) {
+    if ($file -notmatch '^(?<b>.+?) v(?<v>\d+(?:\.\d+)*)(?<r>[^\\/]*)\.(?<e>mq5|ex5)$') { return $null }
+    $parts = @($matches['v'] -split '\.' | ForEach-Object { [int]$_ })
+    $sortKey = ($parts + @(0, 0, 0, 0) | Select-Object -First 4 | ForEach-Object { $_.ToString('00000') }) -join '.'
+    return [pscustomobject]@{ Key = ($matches['b'] + '|' + $matches['r']).ToLower(); Base = $matches['b']; Ver = $matches['v']; Sort = $sortKey; Stem = [IO.Path]::GetFileNameWithoutExtension($file); Ext = $matches['e'].ToLower() }
+}
+function Get-InUseEa($t) {
+    # chart / profile files (.chr) me jo EA lage hain - unka naam (bina .ex5)
+    $use = @{}
+    $pd = Join-Path $t.Dir 'MQL5\Profiles'
+    if (-not (Test-Path -LiteralPath $pd)) { return $use }
+    foreach ($f in @(Get-ChildItem -LiteralPath $pd -Recurse -File -Filter '*.chr' -ErrorAction SilentlyContinue)) {
+        $txt = ''
+        try { $txt = Read-Text $f.FullName } catch { continue }
+        foreach ($m in [regex]::Matches($txt, '(?is)<expert>(.*?)</expert>')) {
+            $blk = $m.Groups[1].Value
+            foreach ($mm in [regex]::Matches($blk, '(?im)^\s*(?:name|path)\s*=\s*(.+?)\s*$')) {
+                $v = $mm.Groups[1].Value -replace '^.*[\\/]', ''
+                $v = [IO.Path]::GetFileNameWithoutExtension($v)
+                if ($v) { $use[$v.ToLower()] = $true }
+            }
+        }
+    }
+    return $use
+}
+function Get-PrunePlan($terms, $repoKeys) {
+    $plan = @()
+    foreach ($t in $terms) {
+        $ed = Join-Path $t.Dir 'MQL5\Experts'
+        if (-not (Test-Path -LiteralPath $ed)) { continue }
+        $use = Get-InUseEa $t
+        $groups = @{}
+        foreach ($f in @(Get-ChildItem -LiteralPath $ed -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.mq5', '.ex5') })) {
+            $s = Split-EaName $f.Name
+            if (-not $s -or -not $repoKeys.ContainsKey($s.Key)) { continue }
+            if (-not $groups.ContainsKey($s.Key)) { $groups[$s.Key] = @() }
+            $groups[$s.Key] += [pscustomobject]@{ File = $f.Name; Path = $f.FullName; KB = [int][math]::Ceiling($f.Length / 1KB); S = $s }
+        }
+        $old = @(); $keepUse = @(); $newest = @()
+        foreach ($k in $groups.Keys) {
+            $g = @($groups[$k])
+            $top = ($g | ForEach-Object { $_.S.Sort } | Sort-Object -Descending | Select-Object -First 1)
+            foreach ($x in $g) {
+                if ($x.S.Sort -eq $top) { $newest += $x.File; continue }
+                if ($use.ContainsKey($x.S.Stem.ToLower())) { $keepUse += $x.File; continue }
+                $old += [pscustomobject]@{ File = $x.File; Path = $x.Path; KB = $x.KB }
+            }
+        }
+        $plan += [pscustomobject]@{ T = $t; Old = @($old | Sort-Object File); InUse = @($keepUse | Sort-Object); Newest = @($newest | Sort-Object) }
+    }
+    return $plan
+}
+function Check-PruneCmd([string]$commit, $terms, $blobs) {
+    if (-not $commit -or $state['prc'] -eq $commit) { return }
+    $raw = $null
+    try {
+        $raw = (Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/$Repo/$commit/$PruneRepoPath") -Headers $Headers -UseBasicParsing -TimeoutSec 20).Content
+    } catch {
+        $code = 0; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
+        if ($code -eq 404) { $state['prc'] = $commit } else { Log ('Purane version command padh nahi paya: ' + $_.Exception.Message) }
+        return
+    }
+    if ($raw -is [byte[]]) { $raw = [Text.Encoding]::UTF8.GetString($raw) }
+    $state['prc'] = $commit
+    $cmd = $null
+    try { $cmd = ([string]$raw).TrimStart([char]0xFEFF) | ConvertFrom-Json } catch { Log 'Purane version command JSON galat'; return }
+    $cid = '' + $cmd.id
+    if (-not $cid -or $state['prId'] -eq $cid) { return }
+    $state['prId'] = $cid
+    Save-State $state
+    $mode = 'dry'; if (('' + $cmd.mode).ToLower() -eq 'delete') { $mode = 'delete' }
+    # repo ke EA naam (vps-ea / copytrade-ea, koi bhi version)
+    $repoKeys = @{}
+    $names = @()
+    if ($blobs) { $names = @($blobs | Where-Object { $p = $_.path; @($DeployFolders | Where-Object { $p -like ($_ + '/*') }).Count -gt 0 } | ForEach-Object { Split-Path $_.path -Leaf }) }
+    else {
+        try {
+            $tree = Invoke-RestMethod -Uri ("https://api.github.com/repos/$Repo/git/trees/" + $commit + "?recursive=1") -Headers $Headers -UseBasicParsing -TimeoutSec 30
+            $names = @($tree.tree | Where-Object { $_.type -eq 'blob' -and ($p = $_.path) -and (@($DeployFolders | Where-Object { $p -like ($_ + '/*') }).Count -gt 0) } | ForEach-Object { Split-Path $_.path -Leaf })
+        } catch { Log ('Purane version: GitHub list nahi mili - ' + $_.Exception.Message); return }
+    }
+    foreach ($n in $names) { $s = Split-EaName $n; if ($s) { $repoKeys[$s.Key] = $true } }
+    $allow = @{}
+    foreach ($f in @($cmd.files)) { if ($f) { $allow[('' + $f).ToLower()] = $true } }
+    $plan = @(Get-PrunePlan $terms $repoKeys)
+    $pruned = @(); if ($state['pruned']) { $pruned = @($state['pruned']) }
+    $tOut = @(); $nOld = 0; $kbOld = 0; $nMoved = 0; $nFail = 0
+    foreach ($p in $plan) {
+        $moved = @(); $fail = @()
+        if ($mode -eq 'delete') {
+            foreach ($o in $p.Old) {
+                if (-not $allow.ContainsKey($o.File.ToLower())) { continue }
+                try {
+                    $bd = Join-Path $PruneBak ($p.T.Name -replace '[\\/:*?"<>|]', '_')
+                    if (-not (Test-Path -LiteralPath $bd)) { New-Item -ItemType Directory -Path $bd -Force | Out-Null }
+                    Move-Item -LiteralPath $o.Path -Destination (Join-Path $bd $o.File) -Force
+                    $moved += $o.File; $nMoved++
+                    if ($pruned -notcontains $o.File) { $pruned += $o.File }
+                } catch { $fail += ($o.File + ': ' + $_.Exception.Message); $nFail++ }
+            }
+        }
+        $left = @($p.Old | Where-Object { $moved -notcontains $_.File })
+        $nOld += $left.Count; foreach ($o in $left) { $kbOld += $o.KB }
+        $tOut += [ordered]@{ name = [string]$p.T.Name; run = [bool]$p.T.Run; old = @($left | ForEach-Object { [ordered]@{ f = $_.File; kb = $_.KB } }); inUse = @($p.InUse); newest = @($p.Newest); moved = @($moved); failed = @($fail) }
+    }
+    if ($mode -eq 'delete') { $state['pruned'] = @($pruned); Save-State $state }
+    $msg = 'Purane version (' + $mode + '): ' + $nOld + ' purani file (~' + [math]::Round($kbOld / 1024, 1) + ' MB) bachi'
+    if ($mode -eq 'delete') { $msg += ', ' + $nMoved + ' old-ea me hataayi' + $(if ($nFail) { ', ' + $nFail + ' nahi hati' } else { '' }) }
+    Log $msg
+    $tok = ''
+    if (Test-Path -LiteralPath $HealCommon) { $tok = (Read-Text $HealCommon).Trim() }
+    if (-not $tok) { Log 'Purane version: token nahi mila - report sirf helper.log me'; return }
+    $body = [ordered]@{ at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = $cid; mode = $mode; totalOld = $nOld; totalOldKB = $kbOld; moved = $nMoved; failed = $nFail; terms = @($tOut); msg = $msg } | ConvertTo-Json -Depth 6 -Compress
+    try {
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($body))
+        $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
+        Put-GhFile "https://api.github.com/repos/$HealRepo/contents/data/_vps/prune.json" $b64 'vps purane version report' $h
+    } catch { Log ('Purane version report (GitHub) error: ' + $_.Exception.Message) }
+}
+
 # ==================================================================
 $state = Load-State
 $ghErr = ''
@@ -633,6 +771,8 @@ try {
 
     # ---- v1.11: safai command (vps-cmd/cleanup.json) - deploy / compile se pehle, RAM khaali ho ----
     try { Check-SafaiCmd $commit; Save-State $state } catch { Log ('Safai error: ' + $_.Exception.Message) }
+    # ---- v1.13: purane EA version (vps-cmd/prune.json) - pehle sirf list, hatana sirf aapki haan wali list ----
+    try { Check-PruneCmd $commit $terms $null; Save-State $state } catch { Log ('Purane version error: ' + $_.Exception.Message) }
 
     # ---- v1.08: Copy Manager (har naye commit par; fail ho to agli baar dobara) ----
     if ($commit -and $state['cm'] -ne $commit) {
@@ -689,6 +829,7 @@ try {
         $allOk = $true
         foreach ($f in $files) {
             $name = Split-Path $f.path -Leaf
+            if ($state['pruned'] -and (@($state['pruned']) -contains $name)) { continue }   # v1.13: aapne hataaya - dobara mat daalo
             $cache = Join-Path $SrcDir $name
             if ($state['src|' + $f.path] -ne $f.sha -or -not (Test-Path -LiteralPath $cache)) {
                 try {

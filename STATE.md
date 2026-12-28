@@ -2,6 +2,14 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS Helper v1.13 — PURANE EA VERSION HATAO (28 Dec 2026, user "पुराने वर्जन हटाने वाला काम स्टार्ट कर देना")
+- `vps-helper/SamuVpsHelper.ps1` v1.13: repo `vps-cmd/prune.json` {id, mode, files[]}, naya id = ek baar:
+  - `mode` "dry": har MT5 ke `MQL5\Experts` ki seedhi files (Advisors / Examples / Free Robots / koi folder nahi) me sirf is repo (vps-ea / copytrade-ea) ke EA naam "<EA> v<version>..." dekhta hai. Har EA ka sabse naya version = rakho. Purana jo kisi chart (`MQL5\Profiles\**\*.chr` ka `<expert>`) par laga = rakho ("inUse"). Baaki = list. Kuch nahi hatta. Nateeja INVESTOR-ID `data/_vps/prune.json`.
+  - `mode` "delete": sirf `files[]` me likhe naam (user ki haan wali list) aur jo abhi bhi purane + chart par nahi. Pakka delete nahi: `C:\SamuVpsHelper\old-ea\<terminal>\` me move (wapas rakh sakte). Hatayi file state `pruned` me — Helper deploy unhe dobara nahi daalta.
+  - Version tulna ank se: v10.9 < v10.91 < v11.00, v1.00 < v2.00.
+- Yahan pwsh 7.4: parse OK + nakli folder jaanch (naya rakha, chart wala rakha, Advisors folder / dusre EA nahi chhuye, delete me sirf haan wali + qualify wali hati).
+- Pehla command: id `2026-12-28-dry1`, mode dry. Asli hatana sirf user ki haan ke baad naye id + mode delete + files[] se. **Agla helper version: v1.14.**
+
 ## VPS Helper v1.12 — safai report ka 409 FIX (28 Dec 2026)
 - v1.11 VPS par 13:10 IST khud aaya; pehli safai (id 2026-12-28-1, clean) 13:17 IST chali: "2 band (~55 MB), memory 94% -> 94%, MT5 chalu 5" (compile.json log). Par cleanup.json GitHub par nahi gaya: "(409) Conflict" (usi pal heal.json commit hua). compile report bhi ek baar 409.
 - v1.12: `Put-GhFile` — 409 / 422 par taaza sha leke 3 baar tak dobara (cleanup.json + compile.json).
