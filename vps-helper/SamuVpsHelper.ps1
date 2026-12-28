@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.10  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.11  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -11,6 +11,9 @@
 #        <Common>\Files\SamuCopy\vps.json
 #      Bridge EA (v1.02+) ise app tak bhejta hai -> COPY tab "VPS Helper".
 #   4. Khud ka naya version bhi GitHub se le leta hai.
+#   5. v1.11: SAFAI - repo ki vps-cmd/cleanup.json me naya "id" aaye to
+#      MetaEditor / Firefox / faltu PowerShell / faltu Node band, memory
+#      ka haal INVESTOR-ID data/_vps/cleanup.json me. MT5 KABHI band nahi.
 #
 #  Ye kabhi trade NAHI karta, chart pe EA NAHI lagata/hatata, MT5
 #  restart NAHI karta. Naya EA chart pe lagana aapka kaam hai.
@@ -19,6 +22,19 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.11 (28-Dec-2026) SAFAI (user: "haan, jod do" - VPS CPU 100%, memory 94%):
+#                       repo vps-cmd/cleanup.json {id, mode "clean"/"report"} naya id
+#                       aaye to (naye commit par, deploy / compile se PEHLE):
+#                       MetaEditor, Firefox, 10 min se purani faltu PowerShell,
+#                       faltu Node (SamuScanner / SamuCopy2 wala nahi) band.
+#                       MetaTrader 5, Helper khud + uski install window, system
+#                       process KABHI nahi. Restart kabhi nahi (sirf salah).
+#                       Haal (memory pehle/baad, CPU, top 10 process, MT5 naam +
+#                       MB, disk, salah) -> INVESTOR-ID data/_vps/cleanup.json.
+#                       Account number / token report me nahi.
+#                       + Helper ki purani copy 40 min se atki ho to use band
+#                       karta hai (pehle ek atki copy Helper ko hamesha rok deti).
+#                       + GitHub commit jaanch par 30 sec timeout.
 #   v1.10 (21-Dec-2026) COMPILE HAAL GITHUB PAR (user: "naya version VPS pe aaya nahi"):
 #                       app ka VPS Helper card Bridge v1.02 ke bina purana (BAND)
 #                       dikhta hai, isliye compile ka nateeja ab GitHub par bhi:
@@ -76,7 +92,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.10'
+$HelperVer     = '1.11'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -98,7 +114,22 @@ $OutF    = Join-Path $Common 'vps.json'
 
 # ek saath do copy na chalein
 $mtx = New-Object System.Threading.Mutex($false, 'Local\SamuVpsHelper')
-if (-not $mtx.WaitOne(0)) { exit }
+$gotMtx = $false
+try { $gotMtx = $mtx.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $gotMtx = $true }
+$staleKilled = 0
+if (-not $gotMtx) {
+    # v1.11: purani Helper copy 40 min se zyada atki ho (jaise VPS bhara ho tab) to use band karo, warna Helper hamesha ruka rehta
+    try {
+        $stale = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
+            ([int]$_.ProcessId -ne [int]$PID) -and (('' + $_.CommandLine) -match 'SamuVpsHelper\.ps1') -and (((Get-Date) - $_.CreationDate).TotalMinutes -gt 40) })
+        foreach ($sp in $stale) { try { Stop-Process -Id ([int]$sp.ProcessId) -Force -ErrorAction Stop; $staleKilled++ } catch {} }
+        if ($staleKilled -gt 0) {
+            Start-Sleep -Seconds 2
+            try { $gotMtx = $mtx.WaitOne(5000) } catch [System.Threading.AbandonedMutexException] { $gotMtx = $true }
+        }
+    } catch {}
+    if (-not $gotMtx) { exit }
+}
 
 $script:RunLog = New-Object System.Collections.ArrayList
 function Log([string]$m) {
@@ -107,6 +138,7 @@ function Log([string]$m) {
     [void]$script:RunLog.Add($line)
     Write-Host $line
 }
+if ($staleKilled -gt 0) { Log ('Helper ki purani atki copy band ki (' + $staleKilled + ')') }
 
 # ---------- text files (MT5 ke log UTF-16 hote hain) ----------
 function Read-Text([string]$path, [int]$lastBytes = 0) {
@@ -408,6 +440,151 @@ function Heal-Tokens($terms) {
     } catch {}
 }
 
+# ---------- v1.11: SAFAI (VPS ki memory khaali) - GitHub vps-cmd/cleanup.json se ----------
+#  Claude / aap repo me vps-cmd/cleanup.json badlo (naya "id") -> agle run me:
+#   mode "report" = sirf haal padho (kuch band nahi)
+#   mode "clean"  = MetaEditor, Firefox, faltu PowerShell, faltu Node band + haal
+#  KABHI band nahi: MetaTrader 5 (terminal64 / terminal), Helper khud aur uske
+#  maa-baap process, SamuScanner / SamuCopy2 ka Node, Windows ke system process.
+#  Nateeja: INVESTOR-ID data/_vps/cleanup.json (account number nahi). Restart kabhi nahi.
+$CmdRepoPath = 'vps-cmd/cleanup.json'
+$NeverClose  = @('terminal64.exe', 'terminal.exe', 'csrss.exe', 'winlogon.exe', 'wininit.exe', 'services.exe', 'lsass.exe',
+                 'svchost.exe', 'explorer.exe', 'dwm.exe', 'rdpclip.exe', 'smss.exe', 'system', 'wscript.exe', 'conhost.exe')
+function Get-MemInfo {
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem
+        $tot = [math]::Round($os.TotalVisibleMemorySize / 1024); $free = [math]::Round($os.FreePhysicalMemory / 1024)
+        $up = [math]::Round(((Get-Date) - $os.LastBootUpTime).TotalDays, 1)
+        $pct = 0; if ($tot -gt 0) { $pct = [math]::Round(100 * ($tot - $free) / $tot) }
+        return [ordered]@{ totMB = $tot; freeMB = $free; usedPct = $pct; upDays = $up }
+    } catch { return $null }
+}
+function Get-CpuPct {
+    try { return [int]((Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average) } catch { return -1 }
+}
+function Get-SafaiPick($procs, [hashtable]$opt) {
+    # Helper khud + uske maa-baap (install wali PowerShell window bhi) - kabhi nahi
+    $keep = @{}
+    $byId = @{}
+    foreach ($p in $procs) { $byId[[int]$p.ProcessId] = $p }
+    $cur = [int]$PID
+    for ($i = 0; $i -lt 10 -and $cur -gt 0; $i++) {
+        $keep[$cur] = $true
+        if (-not $byId.ContainsKey($cur)) { break }
+        $cur = [int]$byId[$cur].ParentProcessId
+    }
+    $out = @()
+    foreach ($p in $procs) {
+        $id = [int]$p.ProcessId
+        $n = ('' + $p.Name).ToLower()
+        if ($keep.ContainsKey($id)) { continue }
+        if ($NeverClose -contains $n) { continue }
+        $cl = '' + $p.CommandLine; $ex = '' + $p.ExecutablePath
+        $ageMin = 999
+        try { $ageMin = ((Get-Date) - $p.CreationDate).TotalMinutes } catch {}
+        $why = ''
+        if ($n -in @('metaeditor64.exe', 'metaeditor.exe')) {
+            # Copy Manager (SamuCopy2 ka Node) bhi compile ke liye MetaEditor chalata hai - use nahi chhedte
+            $par = $null; if ($byId.ContainsKey([int]$p.ParentProcessId)) { $par = $byId[[int]$p.ParentProcessId] }
+            $parSamu = $par -and ((('' + $par.ExecutablePath) + ' ' + ('' + $par.CommandLine)) -match '(?i)SamuCopy2|SamuScanner|SamuVpsHelper')
+            if ($opt.editor -and ([int]$p.ParentProcessId -ne [int]$PID) -and -not $parSamu) { $why = 'MetaEditor' }
+        } elseif ($n -eq 'firefox.exe') {
+            if ($opt.firefox) { $why = 'Firefox' }
+        } elseif ($n -in @('powershell.exe', 'pwsh.exe', 'powershell_ise.exe')) {
+            if ($opt.powershell -and $ageMin -ge 10 -and ($cl -notmatch 'SamuVpsHelper|SamuCopy|SamuScanner|winshow')) { $why = 'PowerShell' }
+        } elseif ($n -eq 'node.exe') {
+            if ($opt.node -and ($ex -notmatch '(?i)\\SamuScanner\\|\\SamuCopy2\\') -and ($cl -notmatch '(?i)SamuScanner|SamuCopy2|scanner\.mjs|manager\.mjs')) { $why = 'Node' }
+        }
+        if ($why) { $out += [pscustomobject]@{ Id = $id; Name = $p.Name; Why = $why; MB = [math]::Round($p.WorkingSetSize / 1MB) } }
+    }
+    return $out
+}
+function Run-Safai($cmd, [string]$tok) {
+    $mode = 'report'
+    if (('' + $cmd.mode).ToLower() -eq 'clean') { $mode = 'clean' }
+    $opt = @{ editor = $true; firefox = $true; powershell = $true; node = $true }
+    foreach ($k in @('editor', 'firefox', 'powershell', 'node')) { if ($null -ne $cmd.$k) { $opt[$k] = [bool]$cmd.$k } }
+    $mem1 = Get-MemInfo; $cpu1 = Get-CpuPct
+    $procs = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
+    $closed = @(); $failed = @()
+    if ($mode -eq 'clean') {
+        foreach ($x in @(Get-SafaiPick $procs $opt)) {
+            try { Stop-Process -Id $x.Id -Force -ErrorAction Stop; $closed += [ordered]@{ name = [string]$x.Name; why = $x.Why; mb = [int]$x.MB } }
+            catch { if (Get-Process -Id $x.Id -ErrorAction SilentlyContinue) { $failed += [ordered]@{ name = [string]$x.Name; why = $x.Why; err = ('' + $_.Exception.Message).Substring(0, [Math]::Min(120, ('' + $_.Exception.Message).Length)) } } }
+        }
+        Start-Sleep -Seconds 4
+        $procs = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
+    }
+    $mem2 = Get-MemInfo; $cpu2 = Get-CpuPct
+    # sabse bhaari 10 process
+    $top = @($procs | Sort-Object WorkingSetSize -Descending | Select-Object -First 10 | ForEach-Object { [ordered]@{ name = [string]$_.Name; mb = [int][math]::Round($_.WorkingSetSize / 1MB) } })
+    # MT5 terminal: sirf naam (folder) + memory, account number nahi
+    $mt = @()
+    $tl = @(Get-Terminals)
+    foreach ($p in @($procs | Where-Object { ('' + $_.Name).ToLower() -in @('terminal64.exe', 'terminal.exe') })) {
+        $ex = '' + $p.ExecutablePath
+        $nm = ''
+        if ($ex) { $nm = Split-Path (Split-Path $ex -Parent) -Leaf }
+        $srv = ''
+        foreach ($t in $tl) { if ($t.Inst -and $ex.StartsWith($t.Inst, [StringComparison]::OrdinalIgnoreCase)) { $srv = '' + $t.Server } }
+        $mt += [ordered]@{ name = $nm; server = $srv; mb = [int][math]::Round($p.WorkingSetSize / 1MB) }
+    }
+    $disk = -1
+    try { $disk = [math]::Round((Get-PSDrive -Name C -ErrorAction Stop).Free / 1GB, 1) } catch {}
+    $tips = @()
+    if ($mt.Count -gt 2) { $tips += ('' + $mt.Count + ' MT5 chalu hain - 2 GB RAM par 1-2 rakho; jo kaam ka nahi wo aap khud band karo (Helper MT5 band nahi karta)') }
+    if ($mem2 -and $mem2.upDays -ge 7) { $tips += ('VPS ' + $mem2.upDays + ' din se bina restart - hafte me ek baar restart (aap khud, trade dekh kar)') }
+    if ($mem2 -and $mem2.usedPct -ge 85) { $tips += ('Safai ke baad bhi memory ' + $mem2.usedPct + '% - aur MT5 band karne padenge') }
+    if ($disk -ge 0 -and $disk -lt 3) { $tips += ('C: me sirf ' + $disk + ' GB khaali') }
+    if (@($procs | Where-Object { ('' + $_.Name) -match '^firefox' }).Count -gt 0 -and $mode -eq 'clean' -and $opt.firefox) { $tips += 'Firefox abhi bhi chalu (shayad dobara khula)' }
+    $freed = 0; foreach ($c in $closed) { $freed += [int]$c.mb }
+    $msg = 'Safai (' + $mode + '): ' + $closed.Count + ' band (~' + $freed + ' MB)'
+    if ($mem1 -and $mem2) { $msg += ', memory ' + $mem1.usedPct + '% -> ' + $mem2.usedPct + '%' }
+    $msg += ', MT5 chalu ' + $mt.Count
+    if ($failed.Count) { $msg += ', ' + $failed.Count + ' band nahi hue' }
+    Log $msg
+    $body = [ordered]@{
+        at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = ('' + $cmd.id); mode = $mode
+        before = [ordered]@{ mem = $mem1; cpu = $cpu1 }; after = [ordered]@{ mem = $mem2; cpu = $cpu2 }
+        closed = @($closed); failed = @($failed); mt5 = @($mt); top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
+    } | ConvertTo-Json -Depth 6 -Compress
+    if ($tok) {
+        try {
+            $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($body))
+            $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
+            $url = "https://api.github.com/repos/$HealRepo/contents/data/_vps/cleanup.json"
+            $sha = $null
+            try { $sha = (Invoke-RestMethod -Uri $url -Headers $h -UseBasicParsing -TimeoutSec 15).sha } catch {}
+            $put = [ordered]@{ message = 'vps safai report'; content = $b64; branch = 'main' }
+            if ($sha) { $put.sha = $sha }
+            Invoke-RestMethod -Method Put -Uri $url -Headers $h -Body ($put | ConvertTo-Json -Compress) -ContentType 'application/json' -UseBasicParsing -TimeoutSec 20 | Out-Null
+        } catch { Log ('Safai report (GitHub) error: ' + $_.Exception.Message) }
+    } else { Log 'Safai: token nahi mila - report sirf helper.log me' }
+}
+function Check-SafaiCmd([string]$commit) {
+    if (-not $commit -or $state['cmdc'] -eq $commit) { return }
+    $raw = $null
+    try {
+        $raw = (Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/$Repo/$commit/$CmdRepoPath") -Headers $Headers -UseBasicParsing -TimeoutSec 20).Content
+    } catch {
+        $code = 0; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
+        if ($code -eq 404) { $state['cmdc'] = $commit }       # command file hi nahi
+        else { Log ('Safai command padh nahi paya: ' + $_.Exception.Message) }
+        return
+    }
+    if ($raw -is [byte[]]) { $raw = [Text.Encoding]::UTF8.GetString($raw) }
+    $state['cmdc'] = $commit
+    $cmd = $null
+    try { $cmd = ([string]$raw).TrimStart([char]0xFEFF) | ConvertFrom-Json } catch { Log 'Safai command JSON galat'; return }
+    $cid = '' + $cmd.id
+    if (-not $cid -or $state['clnId'] -eq $cid) { return }
+    $state['clnId'] = $cid
+    Save-State $state                                       # pehle likho - beech me atke to dobara na chale
+    $tok = ''
+    if (Test-Path -LiteralPath $HealCommon) { $tok = (Read-Text $HealCommon).Trim() }
+    Run-Safai $cmd $tok
+}
+
 # ==================================================================
 $state = Load-State
 $ghErr = ''
@@ -431,11 +608,14 @@ try {
     # ---- GitHub: naya commit? ----
     try {
         $h2 = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github.sha' }
-        $c = (Invoke-WebRequest -Uri ("https://api.github.com/repos/$Repo/commits/$Branch") -Headers $h2 -UseBasicParsing).Content
+        $c = (Invoke-WebRequest -Uri ("https://api.github.com/repos/$Repo/commits/$Branch") -Headers $h2 -UseBasicParsing -TimeoutSec 30).Content
         if ($c -is [byte[]]) { $c = [Text.Encoding]::ASCII.GetString($c) }
         $commit = ([string]$c).Trim()
         if ($commit -notmatch '^[0-9a-f]{40}$') { $ghErr = 'GitHub ka jawab samajh nahi aaya'; $commit = '' }
     } catch { $ghErr = 'GitHub se jawab nahi: ' + $_.Exception.Message }
+
+    # ---- v1.11: safai command (vps-cmd/cleanup.json) - deploy / compile se pehle, RAM khaali ho ----
+    try { Check-SafaiCmd $commit; Save-State $state } catch { Log ('Safai error: ' + $_.Exception.Message) }
 
     # ---- v1.08: Copy Manager (har naye commit par; fail ho to agli baar dobara) ----
     if ($commit -and $state['cm'] -ne $commit) {

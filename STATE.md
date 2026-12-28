@@ -2,6 +2,19 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS Helper v1.11 — SAFAI command (28 Dec 2026, user "हाँ, जोड़ दो" + "आप सफाई वाला काम शुरू करो")
+- Wajah: user ki Task Manager photo (28 Dec ~12:52 IST): 2 GB VPS, CPU 100%, memory 94%, 5+ MT5, MetaEditor 5, PowerShell, Firefox.
+- `vps-helper/SamuVpsHelper.ps1` v1.11: repo ki `vps-cmd/cleanup.json` me naya `id` aaye to (naye commit par, deploy / compile se PEHLE) ek baar:
+  - `mode` "clean": MetaEditor (Helper / Copy Manager ka compile wala nahi), Firefox, 10 min se purani faltu PowerShell (Helper, uski install window, winshow, SamuCopy / SamuScanner wali nahi), faltu Node (C:\SamuScanner / C:\SamuCopy2 wala nahi) band. Har ek on/off: `editor`, `firefox`, `powershell`, `node`.
+  - `mode` "report": kuch band nahi, sirf haal.
+  - **KABHI band nahi:** MetaTrader 5 (terminal64 / terminal), Windows system process. VPS restart kabhi nahi — sirf salah (7+ din bina restart, 2 se zyada MT5, disk kam).
+  - Nateeja: INVESTOR-ID `data/_vps/cleanup.json` (heal.json wala token): memory pehle/baad (%, MB, uptime), CPU, band kiye process + MB, top 10 process, chalu MT5 (folder naam, server, MB — account number nahi), C: khaali GB, salah. Helper log me ek line "Safai (...)".
+  - Helper ki purani copy 40 min se atki ho to nayi copy use band karti hai (pehle ek atki copy mutex pakad ke Helper ko hamesha rok sakti thi). GitHub commit jaanch par 30 sec timeout.
+- Pehla command: `vps-cmd/cleanup.json` id `2026-12-28-1`, mode clean.
+- Install line dobara chalane ki zarurat nahi: v1.10 naye commit par khud v1.11 uthata hai, agle run (~2 min) se v1.11 chalta hai aur safai karta hai. Shart: VPS par user logged in rahe (RDP ki khidki X se band, Sign out nahi), kyunki Task "Interactive" hai.
+- Yahan pwsh 7.4 me parse OK + nakli process list par jaanch (MT5 / install window / Helper / Samu Node / Copy Manager ka MetaEditor bache). Asli Windows PowerShell 5 par pehla run cleanup.json se dekhna.
+- Agli safai: `cleanup.json` me naya `id` (jaise 2026-12-28-2) daal ke push. **Agla helper version: v1.12.**
+
 ## AMCBTC v1.01 — ek bhaav par ek hi order (28 Dec 2026, user "VPS पर भेजो")
 - User 27 Dec: "एक साथ भले 5 बाय स्टॉप और 5 सेल स्टॉप लगे, लेकिन एक प्राइस पे सिर्फ एक ही रहे ... बाकी सब रूल सेम" (DEMO par 50,672.46 par 3 BUY STOP, 49,701.26 par 3 trade ek saath bhare).
 - Wajah: M15 / M30 / H1 ko ek hi swing milta tha aur har timeframe apna order lagata tha.
