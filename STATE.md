@@ -2,6 +2,17 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.34 — Strategy 7, sirf BTC: LOCK ke baad recovery tabhi jab trend + volume ek taraf (29 Dec 2026, user)
+- User (voice): "नया नियम बीटीसी के लिए जोड़ देना" (pehle: "रिकवरी ... जब मार्केट एक ट्रेंडिंग मूवमेंट में हो ... वॉल्यूम ... एक साइड में, तभी ये प्रोसेस स्टार्ट हो").
+- **Source ab `ea-source/PERSONAL FX v11.34 - GRID.mq5`** (vps-ea me nahi, warna Helper 9 MT5 par compile karke VPS ko 27 min rokta hai). `vps-ea/` me sirf bani-banayi `PERSONAL FX v11.34 - GRID.ex5` (SHA256 2b6824eb...38ea08; GitHub MetaEditor 5.0.0.6416, 0 error, 27 warning = v11.32 jitni). **Aage ke PERSONAL FX version bhi aise hi:** source `ea-source/`, compile INVESTOR-ID `compile-mq5.yml`, .ex5 `vps-ea/`.
+- **Niyam (S7, pair ka naam "BTC" se shuru):** LOCK lagte hi naye trade ruk jaate. Har band 5m candle par: (1) 15m EMA20/50 + 1h EMA20/50 + bhaav 15m EMA20 ke usi taraf, (2) us candle ka MT5 tick volume >= `S7_WaitVolX` (2.0) x pichhli 48 candle ka ausat, body >= 60% range. Dono ek hi disha = recovery shuru. Level = purana sabse door wala ya abhi ka bhaav (jo zyada door), wahan se $1 par. Kul +$0.25 lock / +$0.50 sab band ruke rehne par bhi chalta.
+- Inputs: `S7_WaitOn` true, `S7_WaitPairs` "BTC", `S7_WaitVolX` 2.0. Gold / US OIL aur baaki strategy v11.33 jaise.
+- GV: `PFX7Z_` = lock ka samay (ruki), `PFX7Y_` = recovery shuru. v11.33 ki chalti recovery (3+ trade) nahi rukti; sirf 2 trade ho to rukti. Restart par yaad rehta.
+- Phone par sandesh: "LOCK laga - recovery ruki hai", phir "RECOVERY SHURU". Dashboard CYCLE line: "RECOVERY RUKI 2h 15m | trend UPAR | vol 0.8x / 2.0x".
+- **Jaanch:** `tests/personal-fx/s7test.py` (asli EA code + nakli broker, asli Exness BTC M1): 440 cycle me lock 440/440 aur recovery shuru ka samay 440/440 Lab engine jaisa; WaitOn false = v11.33 se 440/440 bilkul same; gold naam par bhi same; restart same. `s7edge.cpp` 33 PASS. Asli MT5 chart par abhi nahi chala.
+- **Lab (v0.9.94, asli Exness BTC + tick volume, Oct 2025 -> Dec 2026, 2,194 lock, spread 7):** turant -$2.11 / lock, sabse bura -$1,687, max lot 1.22; naya -$0.12 / lock, sabse bura -$592, max lot 0.75. Intezaar median 13 ghante, 10 me 1 baar 53 ghante+. 5 cycle phir bhi 14 din baad khuli. **Nuksaan ki hadd abhi bhi nahi. Sirf DEMO.**
+- **Agla version: v11.35.** Heartbeat me ea 11.34 (app ka Order Flow button >= 11.33 par chalta).
+
 ## PERSONAL FX v11.33 — bani-banayi .ex5 VPS ke liye (29 Dec 2026)
 - VPS par v11.33 ka compile **9 ke 9 MT5 me fail**: "Compile 3 min me pura nahi hua" (compile.json 21:38 IST). Code me galti nahi: GitHub ke MetaEditor 5.0.0.6416 par usi file ka 0 error, 27 warning (v11.32 me bhi 27).
 - Helper fail hui file dobara compile nahi karta (`fail:<sha>`), isliye `vps-ea/PERSONAL FX v11.33 - GRID.ex5` rakhi: Helper ise har MT5 ke Experts me seedha copy karta hai, compile nahi. SHA256 d7dbd1a0...d522f3. Bani: INVESTOR-ID `compile-mq5.yml` (ab .ex5 branch `ex5-build` par rakhta hai).
