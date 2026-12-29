@@ -2,6 +2,12 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.33 — bani-banayi .ex5 VPS ke liye (29 Dec 2026)
+- VPS par v11.33 ka compile **9 ke 9 MT5 me fail**: "Compile 3 min me pura nahi hua" (compile.json 21:38 IST). Code me galti nahi: GitHub ke MetaEditor 5.0.0.6416 par usi file ka 0 error, 27 warning (v11.32 me bhi 27).
+- Helper fail hui file dobara compile nahi karta (`fail:<sha>`), isliye `vps-ea/PERSONAL FX v11.33 - GRID.ex5` rakhi: Helper ise har MT5 ke Experts me seedha copy karta hai, compile nahi. SHA256 d7dbd1a0...d522f3. Bani: INVESTOR-ID `compile-mq5.yml` (ab .ex5 branch `ex5-build` par rakhta hai).
+- **Aage:** bada EA ho to pehle GitHub par compile, phir .mq5 + .ex5 dono saath push.
+- AMCBTC v1.01 bhi 28 Dec ko 9 me se 6 MT5 par isi tarah ruka tha (RoboForex, Octa, CXM Direct, Vantage International, XM, Markets4you) — abhi waisa hi hai. Compile rukne ki asli wajah VPS par pakki nahi hui (CPU / memory ka shak).
+
 ## PERSONAL FX v11.33 — naya STRATEGY 9: ORDER FLOW, app ke SL / lock / trail ke saath (29 Dec 2026, user)
 - User (voice): "MT5 वाला बटन जोड़ देना, क्योंकि उसको मैं डेमो अकाउंट पे लगा के लाइव पे चेक करूँगा" + "इसको पर्सनल FX में स्ट्रैटेजी नंबर 9 में जोड़ देना ... सब ऑटो SLTP जो ऐप में आएगा वो ऑटो लग जाएगा" + "सपोर्ट के नीचे SL ... टीपी भी ट्रेल करते रहेंगे" + "$0.25 से $0.50".
 - `vps-ea/PERSONAL FX v11.33 - GRID.mq5` = v11.32 + Strategy 9 (SAMU FX PRIME v1.1.14 ka 💧 Order Flow page):
