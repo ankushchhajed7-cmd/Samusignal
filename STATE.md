@@ -2,6 +2,18 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.33 — naya STRATEGY 9: ORDER FLOW, app ke SL / lock / trail ke saath (29 Dec 2026, user)
+- User (voice): "MT5 वाला बटन जोड़ देना, क्योंकि उसको मैं डेमो अकाउंट पे लगा के लाइव पे चेक करूँगा" + "इसको पर्सनल FX में स्ट्रैटेजी नंबर 9 में जोड़ देना ... सब ऑटो SLTP जो ऐप में आएगा वो ऑटो लग जाएगा" + "सपोर्ट के नीचे SL ... टीपी भी ट्रेल करते रहेंगे" + "$0.25 से $0.50".
+- `vps-ea/PERSONAL FX v11.33 - GRID.mq5` = v11.32 + Strategy 9 (SAMU FX PRIME v1.1.14 ka 💧 Order Flow page):
+  - App order `strat: "OFLOW"`, `sld` = SL ki doori (bhaav me). EA MARKET lagata, SL apne fill bhaav se order ke saath hi. Comment `PFXO<key>`.
+  - **Strategy 5 (candle) jaisa alag:** MT5 input me Strategy 7 (ya koi bhi) chuni rahe, order flow trade apne niyam se chalta; `IsOurPos` se bahar, isliye grid / S6 / S7 / S8 / OCO / S4 recovery ise nahi chhoote. `Strategy = 9` chuno to EA sirf yahi trade sambhalta, baaki trade aapke haath me (app ka aam order SKIP, F6 / F7 band).
+  - +$0.35 (0.01 lot) -> SL +$0.25 (broker par), phir har $0.10 par $0.10 aage. 5m candle band hone tak lock na laga ho -> band ("CANDLE BAND"). Lock ke baad trail chalta rahe. Broker SL na lage to EA khud lock / SL par band karta hai (GV `PFX9L_<id>`).
+  - Inputs: `S9_Lot` 0.01, `S9_LockAtUsd` 0.35, `S9_LockUsd` 0.25, `S9_StepUsd` 0.10, `S9_MaxSLUsd` 2.00, `S9_MinSLUsd` 0.30, `S9_CandleClose` true, `S9_MaxOrderAgeSec` 30. Ek pair par ek hi order flow trade.
+  - Nateeja Firebase order par `CLOSED` (res LOCK / SL / CANDLE BAND, pl) — S5 jaisa. Heartbeat me `ea: 11.33, flow: true`; app isi se button kholta (purane EA par button band, warna Strategy 7 ka cycle ban jaata).
+- Strategy 1-8 bilkul v11.32 jaisi. Default Strategy abhi bhi 6.
+- Jaanch: `tests/personal-fx/s9test.py` asli EA file ka S9 hissa C++ nakli broker par: 24 PASS (lock, trail, SL, candle band, broker modify fail, stops level). **Poori file ka compile yahan nahi hua** — VPS Helper compile.json dekhna.
+- **Agla version: v11.34.**
+
 ## VPS Helper v1.14 — AUTO: har EA ke sirf naye 4 version (28 Dec 2026, user)
 - del1 ka nateeja (15:01 IST, helper 1.13): 9 MT5 se **2,943 purani file C:\SamuVpsHelper\old-ea me**, 0 fail. Har MT5 me har EA ke naye 4 + chart wale bache (~938 file, ~106 MB).
 - User: "नेक्स्ट टाइम से जब भी नई वर्जन आएगा तब जो सबसे पुराना वाला है उसे हटा के 4 का कॉम्बिनेशन हमेशा रहने देना ... जब 5वां आएगा तब पहला वाला हटा देना" + "सारे फोल्डर में से".
