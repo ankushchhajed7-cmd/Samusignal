@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.15  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.16  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,11 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.16 (30-Dec-2026) SAFAI me STRATEGY TESTER (user: "ram badha diya, phir bhi hang"):
+#                       30 Dec report me sabse bhaari metatester64.exe (~953 MB, MT5 Strategy
+#                       Tester agent). Report me ab: testers (MB, kisne chalaya, kitne ghante),
+#                       Tester folder GB. cleanup.json "tester": true ho tabhi metatester band
+#                       (default false - chalta backtest na ruke). Salah me RAM asli GB.
 #   v1.15 (30-Dec-2026) S7 CYCLE RECORD GITHUB PAR (user: "हर साइकिल का मुझे ड्रॉडाउन का रिकॉर्ड चाहिए"):
 #                       PERSONAL FX v11.35 har S7 cycle ki line Common\Files\PFX_S7Cycles_<login>.csv
 #                       me likhta hai. Helper sab aisi files jod kar (khata = ***aakhri 3 ank,
@@ -115,7 +120,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.15'
+$HelperVer     = '1.16'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -515,6 +520,9 @@ function Get-SafaiPick($procs, [hashtable]$opt) {
             if ($opt.firefox) { $why = 'Firefox' }
         } elseif ($n -in @('powershell.exe', 'pwsh.exe', 'powershell_ise.exe')) {
             if ($opt.powershell -and $ageMin -ge 10 -and ($cl -notmatch 'SamuVpsHelper|SamuCopy|SamuScanner|winshow')) { $why = 'PowerShell' }
+        } elseif ($n -in @('metatester64.exe', 'metatester.exe')) {
+            # v1.16: MT5 Strategy Tester agent - sirf jab command me "tester": true ho (backtest beech me ruk jaata hai)
+            if ($opt.tester) { $why = 'Tester' }
         } elseif ($n -eq 'node.exe') {
             if ($opt.node -and ($ex -notmatch '(?i)\\SamuScanner\\|\\SamuCopy2\\') -and ($cl -notmatch '(?i)SamuScanner|SamuCopy2|scanner\.mjs|manager\.mjs')) { $why = 'Node' }
         }
@@ -542,8 +550,8 @@ function Put-GhFile([string]$url, [string]$b64, [string]$msg, $h) {
 function Run-Safai($cmd, [string]$tok) {
     $mode = 'report'
     if (('' + $cmd.mode).ToLower() -eq 'clean') { $mode = 'clean' }
-    $opt = @{ editor = $true; firefox = $true; powershell = $true; node = $true }
-    foreach ($k in @('editor', 'firefox', 'powershell', 'node')) { if ($null -ne $cmd.$k) { $opt[$k] = [bool]$cmd.$k } }
+    $opt = @{ editor = $true; firefox = $true; powershell = $true; node = $true; tester = $false }
+    foreach ($k in @('editor', 'firefox', 'powershell', 'node', 'tester')) { if ($null -ne $cmd.$k) { $opt[$k] = [bool]$cmd.$k } }
     $mem1 = Get-MemInfo; $cpu1 = Get-CpuPct
     $procs = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
     $closed = @(); $failed = @()
@@ -569,13 +577,31 @@ function Run-Safai($cmd, [string]$tok) {
         foreach ($t in $tl) { if ($t.Inst -and $ex.StartsWith($t.Inst, [StringComparison]::OrdinalIgnoreCase)) { $srv = '' + $t.Server } }
         $mt += [ordered]@{ name = $nm; server = $srv; mb = [int][math]::Round($p.WorkingSetSize / 1MB) }
     }
+    # v1.16: Strategy Tester agent (metatester) - kaun chalaya, kitni memory + Tester folder ka size
+    $byPid = @{}; foreach ($q in $procs) { $byPid[[int]$q.ProcessId] = $q }
+    $testers = @()
+    foreach ($q in @($procs | Where-Object { ('' + $_.Name).ToLower() -in @('metatester64.exe', 'metatester.exe') })) {
+        $par = ''; if ($byPid.ContainsKey([int]$q.ParentProcessId)) { $par = '' + $byPid[[int]$q.ParentProcessId].Name }
+        $ag = ''; if (('' + $q.CommandLine) -match '(?i)(/address:\S+|/port:\S+|Agent-\S+)') { $ag = $matches[1] }
+        $up = -1; try { $up = [math]::Round(((Get-Date) - $q.CreationDate).TotalHours, 1) } catch {}
+        $exd = ''; if ($q.ExecutablePath) { $exd = Split-Path (Split-Path ('' + $q.ExecutablePath) -Parent) -Leaf }
+        $testers += [ordered]@{ mb = [int][math]::Round($q.WorkingSetSize / 1MB); parent = $par; folder = $exd; agent = $ag; hours = $up }
+    }
+    $tgb = -1
+    try {
+        $td = Join-Path $env:APPDATA 'MetaQuotes\Tester'
+        if (Test-Path -LiteralPath $td) { $tgb = [math]::Round(((Get-ChildItem -LiteralPath $td -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum) / 1GB, 2) }
+    } catch {}
     $disk = -1
     try { $disk = [math]::Round((Get-PSDrive -Name C -ErrorAction Stop).Free / 1GB, 1) } catch {}
     $tips = @()
-    if ($mt.Count -gt 2) { $tips += ('' + $mt.Count + ' MT5 chalu hain - 2 GB RAM par 1-2 rakho; jo kaam ka nahi wo aap khud band karo (Helper MT5 band nahi karta)') }
+    $ramGb = 0; if ($mem2) { $ramGb = [math]::Round($mem2.totMB / 1024, 1) }
+    if ($mt.Count -gt 2) { $tips += ('' + $mt.Count + ' MT5 chalu hain - ' + $ramGb + ' GB RAM par 2-3 rakho; jo kaam ka nahi wo aap khud band karo (Helper MT5 band nahi karta)') }
+    foreach ($tq in $testers) { $tips += ('Strategy Tester (metatester) ~' + $tq.mb + ' MB le raha (' + $tq.hours + ' ghante se, ' + $tq.parent + ') - backtest na chal raha ho to "tester": true se band karwa sakte') }
+    if ($tgb -ge 1) { $tips += ('Tester folder ' + $tgb + ' GB (purana backtest data)') }
     if ($mem2 -and $mem2.upDays -ge 7) { $tips += ('VPS ' + $mem2.upDays + ' din se bina restart - hafte me ek baar restart (aap khud, trade dekh kar)') }
     if ($mem2 -and $mem2.usedPct -ge 85) { $tips += ('Safai ke baad bhi memory ' + $mem2.usedPct + '% - aur MT5 band karne padenge') }
-    if ($disk -ge 0 -and $disk -lt 3) { $tips += ('C: me sirf ' + $disk + ' GB khaali') }
+    if ($disk -ge 0 -and $disk -lt 5) { $tips += ('C: me sirf ' + $disk + ' GB khaali') }
     if (@($procs | Where-Object { ('' + $_.Name) -match '^firefox' }).Count -gt 0 -and $mode -eq 'clean' -and $opt.firefox) { $tips += 'Firefox abhi bhi chalu (shayad dobara khula)' }
     $freed = 0; foreach ($c in $closed) { $freed += [int]$c.mb }
     $msg = 'Safai (' + $mode + '): ' + $closed.Count + ' band (~' + $freed + ' MB)'
@@ -586,7 +612,7 @@ function Run-Safai($cmd, [string]$tok) {
     $body = [ordered]@{
         at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = ('' + $cmd.id); mode = $mode
         before = [ordered]@{ mem = $mem1; cpu = $cpu1 }; after = [ordered]@{ mem = $mem2; cpu = $cpu2 }
-        closed = @($closed); failed = @($failed); mt5 = @($mt); top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
+        closed = @($closed); failed = @($failed); mt5 = @($mt); testers = @($testers); testerGB = $tgb; top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
     } | ConvertTo-Json -Depth 6 -Compress
     if ($tok) {
         try {

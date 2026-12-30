@@ -4,6 +4,8 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 
 ## VPS jaanch — 30 Dec 2026 (user: "रैम बढ़ा दिया, उसके बाद भी ये फिर से हैंग मार रहा है")
 - `vps-cmd/cleanup.json` id `2026-12-30-1`, mode **report** (kuch band nahi): memory / CPU / top process / MT5 ginti padhne ke liye.
+- Report 2026-12-30-1 (10:53 IST, helper 1.15): memory **86%** (3.5 GB me 508 MB khaali), CPU 63-77%, uptime 1.9 din, C: **4.1 GB** khaali (28 Dec 8.6). Sabse bhaari **metatester64.exe ~953 MB** (MT5 Strategy Tester agent), phir 5 MT5 (CXM Direct 295, Octa 128, RoboForex 92, Vantage Markets 92, Markets4you 76 MB), IPBan 131 MB, Helper PowerShell 115 MB. Koi MetaEditor / Firefox nahi.
+- **VPS Helper v1.16:** safai report me `testers` (MB, parent, ghante) + `testerGB` (%APPDATA%\MetaQuotes\Tester size); cleanup.json `"tester": true` ho tabhi metatester band (default false). Salah me asli RAM GB, disk salah < 5 GB. pwsh parse OK + nakli jaanch. id `2026-12-30-2` report. **Agla helper version: v1.17.**
 - compile.json (10:35 IST): Helper 1.15, aakhri kaam 09:02 "Auto 4 version: 18 purani file old-ea me", koi compile nahi chal raha; 5 MT5 chalu (RoboForex, Vantage Markets, Octa, CXM Direct, Markets4you).
 
 ## PERSONAL FX v11.35 — S7: haath se band trade ka nafa kul me + har cycle ka record (lock ke baad max DD) + BTC niyam default BAND (30 Dec 2026, user)
