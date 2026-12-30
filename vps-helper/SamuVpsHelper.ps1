@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.19  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.20  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,12 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.20 (30-Dec-2026) EK BAAR KA RESTART (user: "aap hi wahan se restart karke de sakte hain to dekhna"):
+#                       repo vps-cmd/restart.json {id, mode "restart"} naya id = sirf ek baar
+#                       (id restart se pehle state me). Chalu MT5 (terminal64) ke path yaad,
+#                       phir shutdown /r /f /t 20. Boot ke baad (user RDP login par Helper
+#                       chalta hai) wahi MT5 dobara kholta hai. Nateeja INVESTOR-ID
+#                       data/_vps/restart.json (stage restarting / back / failed).
 #   v1.19 (30-Dec-2026) SAFAI REPORT me MT5 KHIDKI (user: "icon pe click ke baad koi bhi open nahi ho raha"):
 #                       win: Helper / explorer ka session, har chalu MT5 ka session, khidki
 #                       hai ya nahi, dikh rahi / minimize, jagah (rect), jawab de raha, title
@@ -133,7 +139,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.19'
+$HelperVer     = '1.20'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -868,6 +874,76 @@ function Auto-KeepNewest($terms, $blobs) {
     } catch { Log ('Auto 4 version report (GitHub) error: ' + $_.Exception.Message) }
 }
 
+# ---------- v1.20: EK BAAR KA RESTART (user ke kehne par) - GitHub vps-cmd/restart.json se ----------
+#  {id, mode "restart"}: naya id = sirf ek baar. Pehle chalu MT5 (terminal64) ke path yaad,
+#  phir Windows restart. Boot ke baad (aap RDP se login karo tab Helper chalta hai) wahi MT5
+#  dobara kholta hai. Id restart se PEHLE yaad, isliye dobara kabhi nahi chalega.
+$RestartRepoPath = 'vps-cmd/restart.json'
+function Get-BootStr { try { return (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') } catch { return '' } }
+function Send-RestartReport($body) {
+    $tok = ''
+    if (Test-Path -LiteralPath $HealCommon) { $tok = (Read-Text $HealCommon).Trim() }
+    if (-not $tok) { return }
+    try {
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Depth 5 -Compress)))
+        $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
+        Put-GhFile "https://api.github.com/repos/$HealRepo/contents/data/_vps/restart.json" $b64 'vps restart report' $h
+    } catch { Log ('Restart report (GitHub) error: ' + $_.Exception.Message) }
+}
+function Check-RestartReturn {
+    if (-not $state['rsPending']) { return }
+    $boot = Get-BootStr
+    if (-not $boot -or $boot -eq ('' + $state['rsBoot'])) { return }      # abhi restart hua hi nahi
+    $state['rsPending'] = $false; Save-State $state
+    $started = @(); $already = @(); $fail = @()
+    $running = @(); try { $running = @(Get-Process terminal64 -ErrorAction SilentlyContinue | ForEach-Object { try { '' + $_.Path } catch { '' } }) } catch {}
+    foreach ($ap in @($state['rsApps'])) {
+        $ap = '' + $ap
+        if (-not $ap -or -not (Test-Path -LiteralPath $ap)) { if ($ap) { $fail += (Split-Path (Split-Path $ap -Parent) -Leaf) + ': file nahi mili' }; continue }
+        $nm = Split-Path (Split-Path $ap -Parent) -Leaf
+        if (@($running | Where-Object { $_ -and $_ -ieq $ap }).Count -gt 0) { $already += $nm; continue }
+        try { Start-Process -FilePath $ap -WorkingDirectory (Split-Path $ap -Parent); $started += $nm; Start-Sleep -Seconds 8 }
+        catch { $fail += ($nm + ': ' + $_.Exception.Message) }
+    }
+    $msg = 'Restart ke baad: ' + $started.Count + ' MT5 khole' + $(if ($already.Count) { ', ' + $already.Count + ' pehle se chalu' } else { '' }) + $(if ($fail.Count) { ', ' + $fail.Count + ' nahi khule' } else { '' })
+    Log $msg
+    Send-RestartReport ([ordered]@{ at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = ('' + $state['rsId']); stage = 'back'; boot = $boot; started = @($started); already = @($already); failed = @($fail); msg = $msg })
+}
+function Check-RestartCmd([string]$commit) {
+    if (-not $commit -or $state['rsc'] -eq $commit) { return }
+    $raw = $null
+    try {
+        $raw = (Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/$Repo/$commit/$RestartRepoPath") -Headers $Headers -UseBasicParsing -TimeoutSec 20).Content
+    } catch {
+        $code = 0; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
+        if ($code -eq 404) { $state['rsc'] = $commit } else { Log ('Restart command padh nahi paya: ' + $_.Exception.Message) }
+        return
+    }
+    if ($raw -is [byte[]]) { $raw = [Text.Encoding]::UTF8.GetString($raw) }
+    $state['rsc'] = $commit
+    $cmd = $null
+    try { $cmd = ([string]$raw).TrimStart([char]0xFEFF) | ConvertFrom-Json } catch { Log 'Restart command JSON galat'; return }
+    $cid = '' + $cmd.id
+    if (-not $cid -or ('' + $cmd.mode).ToLower() -ne 'restart' -or $state['rsId'] -eq $cid) { return }
+    # pehle yaad rakho (id + chalu MT5) - restart ke baad dobara na chale
+    $apps = @(); try { $apps = @(Get-Process terminal64 -ErrorAction SilentlyContinue | ForEach-Object { try { '' + $_.Path } catch { '' } } | Where-Object { $_ } | Sort-Object -Unique) } catch {}
+    $state['rsId'] = $cid; $state['rsApps'] = @($apps); $state['rsBoot'] = (Get-BootStr); $state['rsPending'] = $true
+    Save-State $state
+    $names = @($apps | ForEach-Object { Split-Path (Split-Path $_ -Parent) -Leaf })
+    Log ('Restart (id ' + $cid + '): ' + $apps.Count + ' MT5 yaad - ' + ($names -join ', '))
+    Send-RestartReport ([ordered]@{ at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = $cid; stage = 'restarting'; boot = $state['rsBoot']; mt5 = @($names); msg = 'VPS restart ho raha hai' })
+    try {
+        $p = Start-Process -FilePath "$env:SystemRoot\System32\shutdown.exe" -ArgumentList @('/r', '/f', '/t', '20', '/d', 'p:4:1', '/c', '"SamuVpsHelper: user ke kehne par restart"') -PassThru -WindowStyle Hidden -Wait
+        if ($p.ExitCode -ne 0) { throw ('shutdown.exe exit ' + $p.ExitCode) }
+        Log 'Restart: shutdown.exe chala - 20 sec me restart'
+    } catch {
+        $state['rsPending'] = $false; Save-State $state
+        $em = '' + $_.Exception.Message
+        Log ('Restart NAHI hua: ' + $em)
+        Send-RestartReport ([ordered]@{ at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = $cid; stage = 'failed'; err = $em; msg = 'Restart nahi hua - provider panel se karo' })
+    }
+}
+
 function Check-PruneCmd([string]$commit, $terms, $blobs) {
     if (-not $commit -or $state['prc'] -eq $commit) { return }
     $raw = $null
@@ -951,6 +1027,7 @@ try {
         }
     } catch {}
 
+    try { Check-RestartReturn } catch { Log ('Restart ke baad error: ' + $_.Exception.Message) }   # v1.20: restart ke baad MT5 wapas
     try { Repair-Scanner } catch { Log ('Scanner repair error: ' + $_.Exception.Message) }   # v1.04
 
     $terms = @(Get-Terminals)
@@ -968,6 +1045,8 @@ try {
 
     # ---- v1.11: safai command (vps-cmd/cleanup.json) - deploy / compile se pehle, RAM khaali ho ----
     try { Check-SafaiCmd $commit; Save-State $state } catch { Log ('Safai error: ' + $_.Exception.Message) }
+    # ---- v1.20: ek baar ka restart (vps-cmd/restart.json) ----
+    try { Check-RestartCmd $commit } catch { Log ('Restart error: ' + $_.Exception.Message) }
     # ---- v1.13: purane EA version (vps-cmd/prune.json) - pehle sirf list, hatana sirf aapki haan wali list ----
     try { Check-PruneCmd $commit $terms $null; Save-State $state } catch { Log ('Purane version error: ' + $_.Exception.Message) }
 
