@@ -2,6 +2,10 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS Helper v1.21 — MT5 log se trade lines (30 Dec 2026, user "आज जो BTC का रिकवरी का ट्रेड लगा था उसमें DD कितने गया था?")
+- `vps-cmd/logs.json` {id, date, match, from, to, journal, experts, max}: har MT5 ke Journal (`logs\<date>.log`) + EA log (`MQL5\Logs\<date>.log`) se sirf match + samay wali lines; account number chhupa ('***', login aakhri 3). Nateeja INVESTOR-ID `data/_vps/logs.json` (vpsTz bhi). Sirf padhta hai. pwsh parse + nakli jaanch OK.
+- Pehla id `2026-12-30-l1`: 30 Dec, BTCUSDm, sirf Journal. Wajah: aaj 05:16 (server) wali BTC recovery cycle `s7cycles.csv` me nahi (v11.35 record baad me shuru), aur INVESTOR-ID history me bhi nahi. **Agla helper version: v1.22.**
+
 ## VPS jaanch — 30 Dec 2026 (user: "रैम बढ़ा दिया, उसके बाद भी ये फिर से हैंग मार रहा है")
 - `vps-cmd/cleanup.json` id `2026-12-30-1`, mode **report** (kuch band nahi): memory / CPU / top process / MT5 ginti padhne ke liye.
 - Report 2026-12-30-1 (10:53 IST, helper 1.15): memory **86%** (3.5 GB me 508 MB khaali), CPU 63-77%, uptime 1.9 din, C: **4.1 GB** khaali (28 Dec 8.6). Sabse bhaari **metatester64.exe ~953 MB** (MT5 Strategy Tester agent), phir 5 MT5 (CXM Direct 295, Octa 128, RoboForex 92, Vantage Markets 92, Markets4you 76 MB), IPBan 131 MB, Helper PowerShell 115 MB. Koi MetaEditor / Firefox nahi.

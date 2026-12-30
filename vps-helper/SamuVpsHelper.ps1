@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.20  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.21  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,11 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.21 (30-Dec-2026) MT5 LOG SE TRADE LINES (user: "aaj jo BTC ka recovery ka trade laga tha usme DD kitne gaya tha?"):
+#                       repo vps-cmd/logs.json {id, date, match, from, to, journal, experts, max}:
+#                       har MT5 ke Journal (logs\<date>.log) + EA log (MQL5\Logs\<date>.log) se
+#                       sirf match + samay wali lines (account number chhupa) -> INVESTOR-ID
+#                       data/_vps/logs.json. Sirf padhta hai.
 #   v1.20 (30-Dec-2026) EK BAAR KA RESTART (user: "aap hi wahan se restart karke de sakte hain to dekhna"):
 #                       repo vps-cmd/restart.json {id, mode "restart"} naya id = sirf ek baar
 #                       (id restart se pehle state me). Chalu MT5 (terminal64) ke path yaad,
@@ -139,7 +144,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.20'
+$HelperVer     = '1.21'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -944,6 +949,77 @@ function Check-RestartCmd([string]$commit) {
     }
 }
 
+# ---------- v1.21: MT5 LOG SE TRADE LINES (sirf padhna) - GitHub vps-cmd/logs.json se ----------
+#  {id, date "yyyyMMdd", match "BTCUSDm", from "HH:mm", to "HH:mm", journal true, experts true, max 600}
+#  Har MT5 ke logs\<date>.log (Journal: deal / order) aur MQL5\Logs\<date>.log (EA ke sandesh) me se
+#  sirf woh lines jo match + samay ke beech hon. Account number (5+ ank quote me / login) chhupa.
+#  Nateeja INVESTOR-ID data/_vps/logs.json. Kuch nahi badalta.
+$LogsRepoPath = 'vps-cmd/logs.json'
+function Check-LogsCmd([string]$commit, $terms) {
+    if (-not $commit -or $state['lgc'] -eq $commit) { return }
+    $raw = $null
+    try {
+        $raw = (Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/$Repo/$commit/$LogsRepoPath") -Headers $Headers -UseBasicParsing -TimeoutSec 20).Content
+    } catch {
+        $code = 0; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
+        if ($code -eq 404) { $state['lgc'] = $commit } else { Log ('Log command padh nahi paya: ' + $_.Exception.Message) }
+        return
+    }
+    if ($raw -is [byte[]]) { $raw = [Text.Encoding]::UTF8.GetString($raw) }
+    $state['lgc'] = $commit
+    $cmd = $null
+    try { $cmd = ([string]$raw).TrimStart([char]0xFEFF) | ConvertFrom-Json } catch { Log 'Log command JSON galat'; return }
+    $cid = '' + $cmd.id
+    if (-not $cid -or $state['lgId'] -eq $cid) { return }
+    $state['lgId'] = $cid; Save-State $state
+    $date = '' + $cmd.date; if ($date -notmatch '^\d{8}$') { $date = Get-Date -Format 'yyyyMMdd' }
+    $match = '' + $cmd.match
+    $from = '' + $cmd.from; $to = '' + $cmd.to
+    $max = 600; if ($cmd.max) { $max = [Math]::Min(3000, [int]$cmd.max) }
+    $doJ = $true; if ($null -ne $cmd.journal) { $doJ = [bool]$cmd.journal }
+    $doE = $true; if ($null -ne $cmd.experts) { $doE = [bool]$cmd.experts }
+    $out = @(); $total = 0
+    foreach ($t in $terms) {
+        $srcs = @()
+        if ($doJ) { $srcs += ,@('journal', (Join-Path $t.Dir ('logs\' + $date + '.log'))) }
+        if ($doE) { $srcs += ,@('experts', (Join-Path $t.Dir ('MQL5\Logs\' + $date + '.log'))) }
+        foreach ($sx in $srcs) {
+            if (-not (Test-Path -LiteralPath $sx[1])) { continue }
+            $lines = @()
+            try { $lines = @((Read-Text $sx[1]) -split "`r?`n") } catch { continue }
+            $pick = @()
+            foreach ($l in $lines) {
+                if (-not $l.Trim()) { continue }
+                if ($match -and $l.IndexOf($match, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+                if ($from -or $to) {
+                    if ($l -match '\b(\d{2}:\d{2}):\d{2}') { $hm = $matches[1]; if (($from -and $hm -lt $from) -or ($to -and $hm -gt $to)) { continue } } else { continue }
+                }
+                $x = ($l -replace '\t', ' ').Trim()
+                $x = $x -replace "'\d{5,}'", "'***'"
+                if ($t.Login -and $t.Login.Length -ge 5) { $x = $x.Replace($t.Login, '***' + $t.Login.Substring($t.Login.Length - 3)) }
+                if ($x.Length -gt 300) { $x = $x.Substring(0, 300) }
+                $pick += $x
+                if ($pick.Count -ge $max) { break }
+            }
+            if ($pick.Count) {
+                $acc = ''; if ($t.Login -and $t.Login.Length -ge 3) { $acc = '***' + $t.Login.Substring($t.Login.Length - 3) }
+                $out += [ordered]@{ term = [string]$t.Name; acc = $acc; server = [string]$t.Server; src = $sx[0]; lines = @($pick) }
+                $total += $pick.Count
+            }
+        }
+    }
+    Log ('Log command (' + $cid + '): ' + $total + ' line')
+    $tok = ''
+    if (Test-Path -LiteralPath $HealCommon) { $tok = (Read-Text $HealCommon).Trim() }
+    if (-not $tok) { return }
+    try {
+        $body = [ordered]@{ at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = $cid; date = $date; match = $match; from = $from; to = $to; vpsTz = ([TimeZoneInfo]::Local.BaseUtcOffset.TotalMinutes); total = $total; items = @($out) } | ConvertTo-Json -Depth 6 -Compress
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($body))
+        $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
+        Put-GhFile "https://api.github.com/repos/$HealRepo/contents/data/_vps/logs.json" $b64 'vps log lines' $h
+    } catch { Log ('Log report (GitHub) error: ' + $_.Exception.Message) }
+}
+
 function Check-PruneCmd([string]$commit, $terms, $blobs) {
     if (-not $commit -or $state['prc'] -eq $commit) { return }
     $raw = $null
@@ -1045,6 +1121,8 @@ try {
 
     # ---- v1.11: safai command (vps-cmd/cleanup.json) - deploy / compile se pehle, RAM khaali ho ----
     try { Check-SafaiCmd $commit; Save-State $state } catch { Log ('Safai error: ' + $_.Exception.Message) }
+    # ---- v1.21: MT5 log se trade lines (vps-cmd/logs.json) - sirf padhna ----
+    try { Check-LogsCmd $commit $terms } catch { Log ('Log command error: ' + $_.Exception.Message) }
     # ---- v1.20: ek baar ka restart (vps-cmd/restart.json) ----
     try { Check-RestartCmd $commit } catch { Log ('Restart error: ' + $_.Exception.Message) }
     # ---- v1.13: purane EA version (vps-cmd/prune.json) - pehle sirf list, hatana sirf aapki haan wali list ----
