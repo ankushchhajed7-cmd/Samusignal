@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.14  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.15  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,11 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.15 (30-Dec-2026) S7 CYCLE RECORD GITHUB PAR (user: "हर साइकिल का मुझे ड्रॉडाउन का रिकॉर्ड चाहिए"):
+#                       PERSONAL FX v11.35 har S7 cycle ki line Common\Files\PFX_S7Cycles_<login>.csv
+#                       me likhta hai. Helper sab aisi files jod kar (khata = ***aakhri 3 ank,
+#                       pura number nahi) INVESTOR-ID data/_vps/s7cycles.csv me rakhta hai, sirf
+#                       badalne par (aakhri 2000 cycle). Kuch nahi badalta, trade nahi chhoota.
 #   v1.14 (28-Dec-2026) AUTO 4 VERSION (user: "jab 5va aayega tab pehla wala hata dena"):
 #                       har naye commit ke deploy ke baad har MT5 ke MQL5\Experts me har
 #                       EA (is repo ka) ke sabse naye 4 version + chart par lage rakho,
@@ -110,7 +115,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.14'
+$HelperVer     = '1.15'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -1086,5 +1091,39 @@ try {
     }
 } catch {
     try { Add-Content -Path $LogF -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' Compile report (GitHub) error: ' + $_.Exception.Message) } catch {}
+}
+# ---------- v1.15: PERSONAL FX S7 cycle record GitHub par (INVESTOR-ID data/_vps/s7cycles.csv) ----------
+try {
+    $tok = ''
+    if (Test-Path -LiteralPath $HealCommon) { $tok = (Read-Text $HealCommon).Trim() }
+    $cdir = Join-Path $TermRoot 'Common\Files'
+    $cf = @(Get-ChildItem -LiteralPath $cdir -Filter 'PFX_S7Cycles_*.csv' -File -ErrorAction SilentlyContinue | Sort-Object Name)
+    if ($tok -and $cf.Count -gt 0) {
+        $hdr = ''; $rows = @()
+        foreach ($f in $cf) {
+            $acc = $f.BaseName -replace '^PFX_S7Cycles_', ''
+            $mask = '***'; if ($acc.Length -gt 3) { $mask = '***' + $acc.Substring($acc.Length - 3) }
+            $lines = @(Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | ForEach-Object { ('' + $_).Trim() } | Where-Object { $_ -ne '' })
+            if ($lines.Count -lt 1) { continue }
+            if (-not $hdr) { $hdr = 'khata,' + $lines[0] }
+            foreach ($l in @($lines | Select-Object -Skip 1)) { $rows += ($mask + ',' + $l) }
+        }
+        if ($hdr) {
+            $rows = @($rows | Select-Object -Last 2000)
+            $txt = (@($hdr) + $rows) -join "`n"
+            $sha1b = [Security.Cryptography.SHA1]::Create()
+            $sig2 = [BitConverter]::ToString($sha1b.ComputeHash([Text.Encoding]::UTF8.GetBytes($txt))).Replace('-', '')
+            if ($state['s7rep'] -ne $sig2) {
+                $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($txt + "`n"))
+                $h = @{ 'User-Agent' = 'SamuVpsHelper'; 'Accept' = 'application/vnd.github+json'; 'Authorization' = ('Bearer ' + $tok) }
+                Put-GhFile "https://api.github.com/repos/$HealRepo/contents/data/_vps/s7cycles.csv" $b64 'vps S7 cycle record' $h
+                $state['s7rep'] = $sig2
+                Save-State $state
+                Log ('S7 cycle record GitHub par: ' + $rows.Count + ' cycle')
+            }
+        }
+    }
+} catch {
+    try { Add-Content -Path $LogF -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' S7 cycle record (GitHub) error: ' + $_.Exception.Message) } catch {}
 }
 $mtx.ReleaseMutex()
