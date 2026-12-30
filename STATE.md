@@ -9,6 +9,8 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Report 2026-12-30-3 (11:05 IST, v1.16): metatester64 953 MB = **Octa Markets MT5 ka Strategy Tester, 21.7 ghante se**; Tester folder 1.58 GB. User: "Tester बंद करो" -> id `2026-12-30-4` mode clean, **sirf** `tester` true (editor / firefox / powershell / node false).
 - Nateeja (11:11 IST, id -4): metatester64 (953 MB) band, 0 fail; memory **84% -> 56%** (1.5 GB khaali), CPU 65% -> 48%; 5 MT5 chalu rahe.
 - 11:15 IST user: "अभी भी वर्किंग नहीं हो रहा है, कोई भी ओपन नहीं हो रहा है" -> **VPS Helper v1.17**: safai report me `cpuTop` (3 sec namoona, process CPU % + MB), `cores`, `notResponding`, `commitPct` (RAM + pagefile), `diskQueue`. Kuch band nahi karta. Report id `2026-12-30-5`. **Agla helper version: v1.18.**
+- Report id -5 (11:27 IST, v1.17): memory 62%, commit 49%, disk queue 0, koi "Not Responding" nahi, har process ka CPU kam (2 PowerShell ~10%, MT5 1-3%), 8 core. VPS andar se theek -> Remote Desktop ki taraf dikkat. User 11:34: "अभी भी नहीं खुला".
+- **VPS Helper v1.18:** safai report me `rdp` (TermService, port, listening, established, rdpAllowed, session ginti, IPBan firewall rule + block IP ginti, IPBan service + log ki aakhri ban / fail lines, IP sirf pehle 2 hisse). Sirf padhta - unban / firewall badlaav nahi. **Agla helper version: v1.19.**
 - compile.json (10:35 IST): Helper 1.15, aakhri kaam 09:02 "Auto 4 version: 18 purani file old-ea me", koi compile nahi chal raha; 5 MT5 chalu (RoboForex, Vantage Markets, Octa, CXM Direct, Markets4you).
 
 ## PERSONAL FX v11.35 — S7: haath se band trade ka nafa kul me + har cycle ka record (lock ke baad max DD) + BTC niyam default BAND (30 Dec 2026, user)

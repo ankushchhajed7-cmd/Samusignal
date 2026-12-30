@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.17  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.18  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,11 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.18 (30-Dec-2026) SAFAI REPORT me REMOTE DESKTOP + IPBAN (user: "abhi bhi nahi khula"):
+#                       rdp: TermService haal, port, sun raha / judne wale, RDP allowed,
+#                       session ginti (Active / Disc ...), IPBan firewall rule + block IP
+#                       ginti, IPBan service + log ki aakhri ban / fail lines (IP sirf
+#                       pehle 2 hisse). Sirf padhta hai - unban / firewall badlaav nahi.
 #   v1.17 (30-Dec-2026) SAFAI REPORT me CPU + ATKE PROGRAM (user: "abhi bhi working nahi, koi bhi open nahi ho raha"):
 #                       cpuTop (3 sec namoona, process ka CPU % + MB), cores, notResponding
 #                       (khidki wale program jo jawab nahi de rahe), commitPct (RAM + pagefile),
@@ -124,7 +129,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.17'
+$HelperVer     = '1.18'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -598,6 +603,46 @@ function Run-Safai($cmd, [string]$tok) {
     } catch {}
     $disk = -1
     try { $disk = [math]::Round((Get-PSDrive -Name C -ErrorAction Stop).Free / 1GB, 1) } catch {}
+
+    # v1.18: Remote Desktop + IPBan ka haal (sirf padhna; kuch unban / firewall badlaav nahi). IP poore nahi, sirf pehle 2 hisse.
+    $rdp = [ordered]@{}
+    function Mask-Ip([string]$t) { return ([regex]::Replace($t, '\b(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}\b', '$1.$2.x.x')) }
+    try { $sv = Get-Service -Name TermService -ErrorAction Stop; $rdp.termService = '' + $sv.Status } catch { $rdp.termService = 'nahi mila' }
+    $port = 3389
+    try { $pv = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name PortNumber -ErrorAction Stop).PortNumber; if ($pv) { $port = [int]$pv } } catch {}
+    $rdp.port = $port
+    try { $rdp.listening = (@(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction Stop).Count -gt 0) } catch { $rdp.listening = $null }
+    try { $rdp.established = @(Get-NetTCPConnection -State Established -LocalPort $port -ErrorAction Stop).Count } catch { $rdp.established = 0 }
+    try { $deny = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -ErrorAction Stop).fDenyTSConnections; $rdp.rdpAllowed = ($deny -eq 0) } catch {}
+    try {
+        $qs = @(& query session 2>$null | Select-Object -Skip 1)
+        $st = @{}
+        foreach ($l in $qs) { foreach ($w in @('Active', 'Disc', 'Listen', 'Conn', 'Down')) { if ($l -match ('\b' + $w + '\b')) { $st[$w] = 1 + [int]$st[$w] } } }
+        $rdp.sessions = $st
+    } catch {}
+    try {
+        $fr = @(Get-NetFirewallRule -ErrorAction Stop | Where-Object { ('' + $_.DisplayName) -like 'IPBan*' -or ('' + $_.Name) -like 'IPBan*' })
+        $rdp.ipbanRules = $fr.Count
+        $nb = 0
+        foreach ($r in @($fr | Where-Object { ('' + $_.DisplayName + $_.Name) -match '(?i)block' -and $_.Enabled -eq 'True' })) {
+            try { $nb += @(($r | Get-NetFirewallAddressFilter -ErrorAction Stop).RemoteAddress | Where-Object { $_ -and $_ -ne 'Any' }).Count } catch {}
+        }
+        $rdp.ipbanBlocked = $nb
+        $al = @($fr | Where-Object { ('' + $_.DisplayName + $_.Name) -match '(?i)allow' } | ForEach-Object { '' + $_.DisplayName })
+        $rdp.ipbanAllowRules = @($al | Select-Object -First 5)
+    } catch { $rdp.ipbanRules = 'padh nahi paya' }
+    try {
+        $svcB = Get-CimInstance Win32_Service -Filter "Name like '%IPBan%'" -ErrorAction Stop | Select-Object -First 1
+        if ($svcB) {
+            $rdp.ipbanService = '' + $svcB.State
+            $idir = Split-Path ((('' + $svcB.PathName) -replace '"', '') -replace '\s+-.*$', '') -Parent
+            $lf = @(Get-ChildItem -LiteralPath $idir -Filter '*.txt' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)log' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1)
+            if ($lf) {
+                $ll = @((Read-Text $lf[0].FullName 65536) -split "`r?`n" | Where-Object { $_ -match '(?i)ban|fail' } | Select-Object -Last 12 | ForEach-Object { $x = Mask-Ip ('' + $_); if ($x.Length -gt 180) { $x = $x.Substring(0, 180) }; $x })
+                $rdp.ipbanLog = @($ll)
+            }
+        }
+    } catch {}
     # v1.17: CPU kaun kha raha (3 sec ka namoona), kaun "Not Responding", commit (RAM + pagefile), disk queue
     $cpuTop = @(); $hung = @(); $commit = -1; $dq = -1
     try {
@@ -625,6 +670,9 @@ function Run-Safai($cmd, [string]$tok) {
     if ($tgb -ge 1) { $tips += ('Tester folder ' + $tgb + ' GB (purana backtest data)') }
     if ($mem2 -and $mem2.upDays -ge 7) { $tips += ('VPS ' + $mem2.upDays + ' din se bina restart - hafte me ek baar restart (aap khud, trade dekh kar)') }
     if ($mem2 -and $mem2.usedPct -ge 85) { $tips += ('Safai ke baad bhi memory ' + $mem2.usedPct + '% - aur MT5 band karne padenge') }
+    if ($rdp.termService -and $rdp.termService -ne 'Running') { $tips += ('Remote Desktop service: ' + $rdp.termService) }
+    if ($rdp.listening -eq $false) { $tips += ('Remote Desktop port ' + $rdp.port + ' par koi sun nahi raha') }
+    if ($rdp.ipbanBlocked -gt 0) { $tips += ('IPBan ne ' + $rdp.ipbanBlocked + ' IP block kiye hain - aapka IP bhi ho sakta hai') }
     if ($hung.Count -gt 0) { $tips += ('Not Responding: ' + ($hung -join ', ')) }
     if ($commit -ge 90) { $tips += ('Commit (RAM + pagefile) ' + $commit + '% - naye program khulne me dikkat') }
     if ($cpuTop.Count -gt 0 -and $cpuTop[0].cpu -ge 50) { $tips += ('CPU sabse zyada: ' + $cpuTop[0].name + ' ' + $cpuTop[0].cpu + '%') }
@@ -639,7 +687,7 @@ function Run-Safai($cmd, [string]$tok) {
     $body = [ordered]@{
         at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = ('' + $cmd.id); mode = $mode
         before = [ordered]@{ mem = $mem1; cpu = $cpu1 }; after = [ordered]@{ mem = $mem2; cpu = $cpu2 }
-        closed = @($closed); failed = @($failed); mt5 = @($mt); testers = @($testers); testerGB = $tgb; cpuTop = @($cpuTop); cores = $cpuCores; notResponding = @($hung); commitPct = $commit; diskQueue = $dq; top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
+        closed = @($closed); failed = @($failed); mt5 = @($mt); testers = @($testers); testerGB = $tgb; cpuTop = @($cpuTop); cores = $cpuCores; notResponding = @($hung); commitPct = $commit; diskQueue = $dq; rdp = $rdp; top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
     } | ConvertTo-Json -Depth 6 -Compress
     if ($tok) {
         try {
