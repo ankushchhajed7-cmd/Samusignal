@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.16  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.17  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,10 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.17 (30-Dec-2026) SAFAI REPORT me CPU + ATKE PROGRAM (user: "abhi bhi working nahi, koi bhi open nahi ho raha"):
+#                       cpuTop (3 sec namoona, process ka CPU % + MB), cores, notResponding
+#                       (khidki wale program jo jawab nahi de rahe), commitPct (RAM + pagefile),
+#                       diskQueue. Kuch band nahi karta.
 #   v1.16 (30-Dec-2026) SAFAI me STRATEGY TESTER (user: "ram badha diya, phir bhi hang"):
 #                       30 Dec report me sabse bhaari metatester64.exe (~953 MB, MT5 Strategy
 #                       Tester agent). Report me ab: testers (MB, kisne chalaya, kitne ghante),
@@ -120,7 +124,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.16'
+$HelperVer     = '1.17'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -594,6 +598,26 @@ function Run-Safai($cmd, [string]$tok) {
     } catch {}
     $disk = -1
     try { $disk = [math]::Round((Get-PSDrive -Name C -ErrorAction Stop).Free / 1GB, 1) } catch {}
+    # v1.17: CPU kaun kha raha (3 sec ka namoona), kaun "Not Responding", commit (RAM + pagefile), disk queue
+    $cpuTop = @(); $hung = @(); $commit = -1; $dq = -1
+    try {
+        $ncpu = [Environment]::ProcessorCount; if ($ncpu -lt 1) { $ncpu = 1 }
+        $t0 = @{}; foreach ($q in @(Get-Process -ErrorAction SilentlyContinue)) { try { $t0[$q.Id] = $q.TotalProcessorTime.TotalMilliseconds } catch {} }
+        Start-Sleep -Seconds 3
+        $rows = @()
+        foreach ($q in @(Get-Process -ErrorAction SilentlyContinue)) {
+            try {
+                if (-not $t0.ContainsKey($q.Id)) { continue }
+                $d = $q.TotalProcessorTime.TotalMilliseconds - $t0[$q.Id]
+                $rows += [pscustomobject]@{ n = $q.ProcessName; pct = [math]::Round(100 * $d / (3000 * $ncpu), 1); mb = [int][math]::Round($q.WorkingSet64 / 1MB) }
+            } catch {}
+        }
+        $cpuTop = @($rows | Sort-Object pct -Descending | Select-Object -First 8 | ForEach-Object { [ordered]@{ name = $_.n; cpu = $_.pct; mb = $_.mb } })
+        $cpuCores = $ncpu
+    } catch {}
+    try { $hung = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and -not $_.Responding } | ForEach-Object { '' + $_.ProcessName }) } catch {}
+    try { $os2 = Get-CimInstance Win32_OperatingSystem; $commit = [math]::Round(100 * ($os2.TotalVirtualMemorySize - $os2.FreeVirtualMemory) / $os2.TotalVirtualMemorySize) } catch {}
+    try { $dq = [math]::Round((Get-CimInstance Win32_PerfFormattedData_PerfDisk_PhysicalDisk -Filter "Name='_Total'" -ErrorAction Stop).CurrentDiskQueueLength, 1) } catch {}
     $tips = @()
     $ramGb = 0; if ($mem2) { $ramGb = [math]::Round($mem2.totMB / 1024, 1) }
     if ($mt.Count -gt 2) { $tips += ('' + $mt.Count + ' MT5 chalu hain - ' + $ramGb + ' GB RAM par 2-3 rakho; jo kaam ka nahi wo aap khud band karo (Helper MT5 band nahi karta)') }
@@ -601,6 +625,9 @@ function Run-Safai($cmd, [string]$tok) {
     if ($tgb -ge 1) { $tips += ('Tester folder ' + $tgb + ' GB (purana backtest data)') }
     if ($mem2 -and $mem2.upDays -ge 7) { $tips += ('VPS ' + $mem2.upDays + ' din se bina restart - hafte me ek baar restart (aap khud, trade dekh kar)') }
     if ($mem2 -and $mem2.usedPct -ge 85) { $tips += ('Safai ke baad bhi memory ' + $mem2.usedPct + '% - aur MT5 band karne padenge') }
+    if ($hung.Count -gt 0) { $tips += ('Not Responding: ' + ($hung -join ', ')) }
+    if ($commit -ge 90) { $tips += ('Commit (RAM + pagefile) ' + $commit + '% - naye program khulne me dikkat') }
+    if ($cpuTop.Count -gt 0 -and $cpuTop[0].cpu -ge 50) { $tips += ('CPU sabse zyada: ' + $cpuTop[0].name + ' ' + $cpuTop[0].cpu + '%') }
     if ($disk -ge 0 -and $disk -lt 5) { $tips += ('C: me sirf ' + $disk + ' GB khaali') }
     if (@($procs | Where-Object { ('' + $_.Name) -match '^firefox' }).Count -gt 0 -and $mode -eq 'clean' -and $opt.firefox) { $tips += 'Firefox abhi bhi chalu (shayad dobara khula)' }
     $freed = 0; foreach ($c in $closed) { $freed += [int]$c.mb }
@@ -612,7 +639,7 @@ function Run-Safai($cmd, [string]$tok) {
     $body = [ordered]@{
         at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = ('' + $cmd.id); mode = $mode
         before = [ordered]@{ mem = $mem1; cpu = $cpu1 }; after = [ordered]@{ mem = $mem2; cpu = $cpu2 }
-        closed = @($closed); failed = @($failed); mt5 = @($mt); testers = @($testers); testerGB = $tgb; top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
+        closed = @($closed); failed = @($failed); mt5 = @($mt); testers = @($testers); testerGB = $tgb; cpuTop = @($cpuTop); cores = $cpuCores; notResponding = @($hung); commitPct = $commit; diskQueue = $dq; top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
     } | ConvertTo-Json -Depth 6 -Compress
     if ($tok) {
         try {
