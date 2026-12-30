@@ -2,6 +2,18 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## PERSONAL FX v11.35 — S7: haath se band trade ka nafa kul me + har cycle ka record (lock ke baad max DD) + BTC niyam default BAND (30 Dec 2026, user)
+- User: "11.35 बना देना, लेकिन ... ट्रेंड और वॉल्यूम ... इस ऑप्शन को अभी बंद रखना" + (29 Dec) "मैनुअल ट्रेड लिया और उसका प्रॉफिट हुआ तो वो भी हमारे प्रॉफिट वाले रेशियो में जुड़ते जाए" + "हेज लगने के बाद ... मैक्स ड्रॉडाउन ... हर साइकिल का मुझे ड्रॉडाउन का रिकॉर्ड चाहिए".
+- Source `ea-source/PERSONAL FX v11.35 - GRID.mq5` (v11.34 + niche ke badlaav), bani .ex5 `vps-ea/PERSONAL FX v11.35 - GRID.ex5` (SHA256 5af02bdd...5e172b; INVESTOR-ID `compile-mq5.yml`, GitHub MetaEditor 5.0.0.6416, 0 error, 27 warning = v11.34 jitni).
+- **(1)** `S7_WaitOn` default **false** (BTC trend + volume wala niyam code me, input se chalu).
+- **(2)** `S7_CountClosed` (true): cycle ke beech aapne (haath / phone / app) jo trade band kiya uska History wala nafa / nuksaan bhi S7 ke kul me (TP / lock / trail isi kul par). Sirf is cycle ki tokri ke trade (order khulne ka samay cycle shuru ke baad, magic EA ya 0, PFXP / PFXN / PFXO nahi). Trade band hua par History me abhi nahi -> 5 sec tak band karne ka niyam ruka (galat TRAIL na lage). Panel: "haath band $x".
+- **(3)** `S7_CycleLog` (true): har S7 cycle ki line `Common\Files\PFX_S7Cycles_<login>.csv`: band_ist, pair, shuru_ist, pehla, lock_ist, lock_se_band_min, max_trade, max_lot, **max_dd_lock_ke_baad** (lock ke baad sabse neeche kul), sabse_neeche_kul, haath_band_usd, ea_kul, history_usd, kaise_band (TP / TRAIL / AAPAAT / BAHAR SE BAND), deal. "S7 NATEEJA" sandesh me bhi max DD + max lot. Poori cycle aap khud band karein to bhi line (BAHAR SE BAND). NATEEJA / History jod me ab order flow / candle / pair trade nahi gine jaate.
+- GV naye: `PFX7K_` lock samay, `J` lock ke baad sabse neeche, `G` max lot, `N` max trade, `O` band ki wajah, `Q` haath ka band nafa.
+- **VPS Helper v1.15:** sab `PFX_S7Cycles_*.csv` jod kar (khata `***aakhri 3`) INVESTOR-ID `data/_vps/s7cycles.csv` par, sirf badalne par.
+- **Jaanch:** `tests/personal-fx/s7test.py` (nakli History / file ke saath) asli Exness BTC M1, 400 cycle: v11.35 = v11.34 bilkul same (WaitOn 0/1, restart 0/1 = 1,600 run, 0 farak). Naya `tests/personal-fx/s7v1135.cpp` 41 PASS (haath ka nafa, History der, order flow / purana trade bahar, record ki line, BAHAR SE BAND, CountClosed false, haath ke nafe se TP). `s7edge.cpp` 33 PASS. Asli MT5 chart par abhi nahi chala.
+- Purani cycle ka DD: VPS ke trade log me sirf haath / app trade, S7 ke grid trade nahi; Investor Watch me 414599532 ka data 21 Dec par ruka -> purani cycle ka DD yahan se nahi nikalta. MT5 History se aap khud dekh sakte.
+- **Agla version: v11.36.**
+
 ## PERSONAL FX v11.34 — Strategy 7, sirf BTC: LOCK ke baad recovery tabhi jab trend + volume ek taraf (29 Dec 2026, user)
 - User (voice): "नया नियम बीटीसी के लिए जोड़ देना" (pehle: "रिकवरी ... जब मार्केट एक ट्रेंडिंग मूवमेंट में हो ... वॉल्यूम ... एक साइड में, तभी ये प्रोसेस स्टार्ट हो").
 - **Source ab `ea-source/PERSONAL FX v11.34 - GRID.mq5`** (vps-ea me nahi, warna Helper 9 MT5 par compile karke VPS ko 27 min rokta hai). `vps-ea/` me sirf bani-banayi `PERSONAL FX v11.34 - GRID.ex5` (SHA256 2b6824eb...38ea08; GitHub MetaEditor 5.0.0.6416, 0 error, 27 warning = v11.32 jitni). **Aage ke PERSONAL FX version bhi aise hi:** source `ea-source/`, compile INVESTOR-ID `compile-mq5.yml`, .ex5 `vps-ea/`.
@@ -11,7 +23,7 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Phone par sandesh: "LOCK laga - recovery ruki hai", phir "RECOVERY SHURU". Dashboard CYCLE line: "RECOVERY RUKI 2h 15m | trend UPAR | vol 0.8x / 2.0x".
 - **Jaanch:** `tests/personal-fx/s7test.py` (asli EA code + nakli broker, asli Exness BTC M1): 440 cycle me lock 440/440 aur recovery shuru ka samay 440/440 Lab engine jaisa; WaitOn false = v11.33 se 440/440 bilkul same; gold naam par bhi same; restart same. `s7edge.cpp` 33 PASS. Asli MT5 chart par abhi nahi chala.
 - **Lab (v0.9.94, asli Exness BTC + tick volume, Oct 2025 -> Dec 2026, 2,194 lock, spread 7):** turant -$2.11 / lock, sabse bura -$1,687, max lot 1.22; naya -$0.12 / lock, sabse bura -$592, max lot 0.75. Intezaar median 13 ghante, 10 me 1 baar 53 ghante+. 5 cycle phir bhi 14 din baad khuli. **Nuksaan ki hadd abhi bhi nahi. Sirf DEMO.**
-- **Agla version: v11.35.** Heartbeat me ea 11.34 (app ka Order Flow button >= 11.33 par chalta).
+- Agla version (tab): v11.35. Heartbeat me ea 11.34 (app ka Order Flow button >= 11.33 par chalta).
 
 ## PERSONAL FX v11.33 — bani-banayi .ex5 VPS ke liye (29 Dec 2026)
 - VPS par v11.33 ka compile **9 ke 9 MT5 me fail**: "Compile 3 min me pura nahi hua" (compile.json 21:38 IST). Code me galti nahi: GitHub ke MetaEditor 5.0.0.6416 par usi file ka 0 error, 27 warning (v11.32 me bhi 27).
