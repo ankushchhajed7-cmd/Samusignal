@@ -1,10 +1,5 @@
 {
-  "id": "2026-12-30-4",
-  "mode": "clean",
-  "editor": false,
-  "firefox": false,
-  "powershell": false,
-  "node": false,
-  "tester": true,
-  "note": "30 Dec user: 'Tester बंद करो' - sirf Strategy Tester (metatester64, Octa Markets MT5) band. MT5 / trade nahi chhuna. Naya id = ek baar chalega."
+  "id": "2026-12-30-5",
+  "mode": "report",
+  "note": "30 Dec 11:22 IST: sirf haal (CPU, atke program, commit, disk). Kuch band nahi."
 }
