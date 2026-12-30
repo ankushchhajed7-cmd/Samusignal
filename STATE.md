@@ -2,6 +2,10 @@
 
 Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, aur kya baaki hai.
 
+## VPS jaanch — 30 Dec 2026 (user: "रैम बढ़ा दिया, उसके बाद भी ये फिर से हैंग मार रहा है")
+- `vps-cmd/cleanup.json` id `2026-12-30-1`, mode **report** (kuch band nahi): memory / CPU / top process / MT5 ginti padhne ke liye.
+- compile.json (10:35 IST): Helper 1.15, aakhri kaam 09:02 "Auto 4 version: 18 purani file old-ea me", koi compile nahi chal raha; 5 MT5 chalu (RoboForex, Vantage Markets, Octa, CXM Direct, Markets4you).
+
 ## PERSONAL FX v11.35 — S7: haath se band trade ka nafa kul me + har cycle ka record (lock ke baad max DD) + BTC niyam default BAND (30 Dec 2026, user)
 - User: "11.35 बना देना, लेकिन ... ट्रेंड और वॉल्यूम ... इस ऑप्शन को अभी बंद रखना" + (29 Dec) "मैनुअल ट्रेड लिया और उसका प्रॉफिट हुआ तो वो भी हमारे प्रॉफिट वाले रेशियो में जुड़ते जाए" + "हेज लगने के बाद ... मैक्स ड्रॉडाउन ... हर साइकिल का मुझे ड्रॉडाउन का रिकॉर्ड चाहिए".
 - Source `ea-source/PERSONAL FX v11.35 - GRID.mq5` (v11.34 + niche ke badlaav), bani .ex5 `vps-ea/PERSONAL FX v11.35 - GRID.ex5` (SHA256 5af02bdd...5e172b; INVESTOR-ID `compile-mq5.yml`, GitHub MetaEditor 5.0.0.6416, 0 error, 27 warning = v11.34 jitni).
