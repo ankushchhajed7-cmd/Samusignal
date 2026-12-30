@@ -1,9 +1,10 @@
 {
-  "id": "2026-12-30-3",
-  "mode": "report",
-  "editor": true,
-  "firefox": true,
-  "powershell": true,
-  "node": true,
-  "note": "VPS Helper v1.11 SAFAI. Naya id = ek baar chalega. mode clean = MetaEditor/Firefox/faltu PowerShell/faltu Node band; report = sirf haal. MT5 kabhi band nahi. Nateeja: INVESTOR-ID data/_vps/cleanup.json"
+  "id": "2026-12-30-4",
+  "mode": "clean",
+  "editor": false,
+  "firefox": false,
+  "powershell": false,
+  "node": false,
+  "tester": true,
+  "note": "30 Dec user: 'Tester बंद करो' - sirf Strategy Tester (metatester64, Octa Markets MT5) band. MT5 / trade nahi chhuna. Naya id = ek baar chalega."
 }
