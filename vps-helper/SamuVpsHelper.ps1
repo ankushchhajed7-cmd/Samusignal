@@ -1,5 +1,5 @@
 # ==================================================================
-#  SamuSignal VPS Helper v1.18  -  Ankush New Vision
+#  SamuSignal VPS Helper v1.19  -  Ankush New Vision
 # ------------------------------------------------------------------
 #  KAAM (har 2 min, Task Scheduler se, chhupa hua):
 #   1. GitHub (main branch) pe naya commit? -> copytrade-ea ki .mq5
@@ -22,6 +22,10 @@
 #    Unregister-ScheduledTask -TaskName SamuVpsHelper -Confirm:$false
 #
 #  CHANGELOG
+#   v1.19 (30-Dec-2026) SAFAI REPORT me MT5 KHIDKI (user: "icon pe click ke baad koi bhi open nahi ho raha"):
+#                       win: Helper / explorer ka session, har chalu MT5 ka session, khidki
+#                       hai ya nahi, dikh rahi / minimize, jagah (rect), jawab de raha, title
+#                       (lambe ank chhupe), kaun se MT5 band hain. Sirf padhta hai.
 #   v1.18 (30-Dec-2026) SAFAI REPORT me REMOTE DESKTOP + IPBAN (user: "abhi bhi nahi khula"):
 #                       rdp: TermService haal, port, sun raha / judne wale, RDP allowed,
 #                       session ginti (Active / Disc ...), IPBan firewall rule + block IP
@@ -129,7 +133,7 @@
 #                       (SAMU Universal EA v1.04 yahi padhta hai).
 # ==================================================================
 
-$HelperVer     = '1.18'
+$HelperVer     = '1.19'
 $Repo          = 'ankushchhajed7-cmd/samusignal'
 $Branch        = 'main'
 $DeployFolders = @('copytrade-ea', 'vps-ea') # repo ke in folders ki .mq5 / .ex5 VPS pe jaayengi
@@ -604,6 +608,42 @@ function Run-Safai($cmd, [string]$tok) {
     $disk = -1
     try { $disk = [math]::Round((Get-PSDrive -Name C -ErrorAction Stop).Free / 1GB, 1) } catch {}
 
+    # v1.19: MT5 ki khidki kahan hai (session, dikh rahi / minimize / screen ke bahar) + Helper / explorer ka session
+    $win = [ordered]@{ helperSession = -1; explorer = @(); mt5 = @() }
+    try { $win.helperSession = (Get-Process -Id $PID).SessionId } catch {}
+    try { $win.explorer = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { [ordered]@{ session = $_.SessionId; responding = [bool]$_.Responding; mb = [int][math]::Round($_.WorkingSet64 / 1MB) } }) } catch {}
+    try {
+        if (-not ([System.Management.Automation.PSTypeName]'SamuWin2').Type) {
+            Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class SamuWin2 {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+}
+"@ -Language CSharp
+        }
+    } catch {}
+    try {
+        $tl2 = @(Get-Terminals)
+        foreach ($q in @(Get-Process terminal64 -ErrorAction SilentlyContinue)) {
+            $o = [ordered]@{ name = ''; session = $q.SessionId; window = ($q.MainWindowHandle -ne 0); responding = [bool]$q.Responding; title = '' }
+            try { $ex = '' + $q.Path; if ($ex) { $o.name = Split-Path (Split-Path $ex -Parent) -Leaf } } catch {}
+            try { $tt = '' + $q.MainWindowTitle; $o.title = ($tt -replace '\d{5,}', '***') } catch {}
+            if ($q.MainWindowHandle -ne 0) {
+                try {
+                    $h = $q.MainWindowHandle
+                    $o.visible = [SamuWin2]::IsWindowVisible($h); $o.minimized = [SamuWin2]::IsIconic($h)
+                    $r = New-Object SamuWin2+RECT; [void][SamuWin2]::GetWindowRect($h, [ref]$r)
+                    $o.rect = ('' + $r.L + ',' + $r.T + ',' + $r.R + ',' + $r.B)
+                } catch {}
+            }
+            $win.mt5 += $o
+        }
+        $runNames = @($win.mt5 | ForEach-Object { $_.name })
+        $win.notRunning = @($tl2 | Where-Object { $_.Inst -and ($runNames -notcontains (Split-Path $_.Inst -Leaf)) } | ForEach-Object { Split-Path $_.Inst -Leaf })
+    } catch {}
     # v1.18: Remote Desktop + IPBan ka haal (sirf padhna; kuch unban / firewall badlaav nahi). IP poore nahi, sirf pehle 2 hisse.
     $rdp = [ordered]@{}
     function Mask-Ip([string]$t) { return ([regex]::Replace($t, '\b(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}\b', '$1.$2.x.x')) }
@@ -687,7 +727,7 @@ function Run-Safai($cmd, [string]$tok) {
     $body = [ordered]@{
         at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); helper = $HelperVer; id = ('' + $cmd.id); mode = $mode
         before = [ordered]@{ mem = $mem1; cpu = $cpu1 }; after = [ordered]@{ mem = $mem2; cpu = $cpu2 }
-        closed = @($closed); failed = @($failed); mt5 = @($mt); testers = @($testers); testerGB = $tgb; cpuTop = @($cpuTop); cores = $cpuCores; notResponding = @($hung); commitPct = $commit; diskQueue = $dq; rdp = $rdp; top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
+        closed = @($closed); failed = @($failed); mt5 = @($mt); testers = @($testers); testerGB = $tgb; cpuTop = @($cpuTop); cores = $cpuCores; notResponding = @($hung); commitPct = $commit; diskQueue = $dq; rdp = $rdp; win = $win; top = @($top); diskFreeGB = $disk; tips = @($tips); msg = $msg
     } | ConvertTo-Json -Depth 6 -Compress
     if ($tok) {
         try {
