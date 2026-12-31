@@ -1,9 +1,11 @@
 {
-  "id": "2026-12-30-l1",
-  "date": "20261230",
-  "match": "BTCUSDm",
+  "id": "2027-01-01-l2",
+  "date": "20261231",
+  "match": "BTC",
+  "from": "03:00",
+  "to": "03:50",
   "journal": true,
-  "experts": false,
-  "max": 2500,
-  "note": "30 Dec user: 'आज जो BTC का रिकवरी का ट्रेड लगा था उसमें DD कितने गया था?' - sirf Journal ki BTCUSDm lines padhna."
+  "experts": true,
+  "max": 1500,
+  "note": "Morning brief 1 Jan: 31 Dec 03:41 IST wali S7 lock cycle TRAIL par -$0.48 kyon band hui - sirf padhna (Journal + EA log, BTC lines, 03:00-03:50 VPS samay)."
 }
