@@ -58,6 +58,7 @@ long HistoryOrderGetInteger(ulong pid,int w){auto it=HO.find(pid);if(it==HO.end(
 std::vector<string> CYC; bool gCycHdr=false; int FileOpen(string,int){return 1;} long FileSize(int){return gCycHdr?1:0;} void FileSeek(int,long,int){} void FileWriteString(int,string s){if(!gCycHdr)gCycHdr=true;else CYC.push_back(s);} void FileClose(int){} int GetLastError(){return 0;}
 long AccountInfoInteger(int){return 123456;} int MQLInfoInteger(int){return 0;} string TlIst(datetime t){return std::to_string((long long)t);}
 string gMsg; std::vector<string> pushes; void S6Push(string m){nPush++;pushes.push_back(m);if(gLog)fprintf(stderr,"%lld %s\n",gT,m.c_str());} void S6Log(string,string){} void S6LvErr(string){} void S6LvWhy(string,string w){gWhy=w;} void S6SrlNow(string,string,int){} string gPanel; void S6MnlPanelSet(string,double,double,double,bool,int,string st){gPanel=st;}
+template<class... A> void S1LivePut(A...){} void S1CycPut(string,datetime,string){}
 '''+inp+'\n'+c+r'''
 void resetCache(){
 '''+('for(int i=0;i<20;i++){g_S7wSym[i]="";g_S7wBar[i]=0;} g_S7wN=0;' if new else '')+('g_S7rSym.clear();g_S7rN.clear();g_S7rV.clear();g_S7rOld.clear();g_S7rAt.clear();g_S7rCs.clear();g_S7rHold.clear();' if 'g_S7rSym' in code else '')+r'''
