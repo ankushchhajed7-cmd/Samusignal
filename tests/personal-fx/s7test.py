@@ -3,7 +3,7 @@
 #   ./s7 bars.csv cycles.csv SYMBOL waitOn [restart] -> har cycle: i0,dir,lockT,startT,end,why,pl,trades,minFl
 import re,sys
 s=open(sys.argv[1],encoding='utf8').read()
-inp='\n'.join(re.findall(r'^input ((?:double|bool|int|string)\s+S7_\w+\s*=\s*[^;]+;)',s,re.M))
+inp='\n'.join(re.findall(r'^(?:input|const) +((?:double|bool|int|string)\s+S7_\w+\s*=\s*[^;]+;)',s,re.M))
 a=s.index('string S7Gv(string what, string sym)'); b=s.index('//|  v11.29 TRADE LOG',a); code=s[a:s.rindex('//+---',0,b)]
 new='S7_WaitOn' in inp
 if not new: inp+='\nbool S7_WaitOn=false; string S7_WaitPairs="";'
