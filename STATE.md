@@ -20,6 +20,15 @@ Har push ke saath ye file update hoti hai: kaun sa version, settings, faisle, au
 - Restart nateeja: 11:49 IST command chala, boot 11:51 IST; user ne login kiya, 12:12 IST Helper ne 4 MT5 khole (Markets4you, Octa, RoboForex, Vantage Markets), CXM Direct pehle se chalu = paanchon chalu. rsPending false, id `2026-12-30-r1` dobara nahi chalega. Report id `2026-12-30-6`.
 - compile.json (10:35 IST): Helper 1.15, aakhri kaam 09:02 "Auto 4 version: 18 purani file old-ea me", koi compile nahi chal raha; 5 MT5 chalu (RoboForex, Vantage Markets, Octa, CXM Direct, Markets4you).
 
+## PERSONAL FX v11.38 — app ka record har khate (demo / real) ka alag (2 Jan 2027, user)
+- User: "ग्रेड 2 में मैंने पर्सनल इफेक्ट्स में नया अभी लगाया है मैंने रियल अकाउंट। लेकिन ग्रेड 2 पे रिकॉर्ड में पुराना ही रिकॉर्ड दिख रहा है।"
+- Kaaran: v11.37 demo (***391) aur real (***207) dono ek hi Firebase jagah (hb, s1/live, s1/cyc, s1/csv, log) likhte the - app me dono mil gaye (real CSV + demo ki cycle detail).
+- v11.38: sab data `s6live/s6/a/<login>/` (hb, s1/live, s1/cyc, s1/csv, log) + `acc/<login>` (khata, server, demo/real, bal, eq). "hb" purani jagah bhi (dusre app ke liye). Purana saanjha data mitaya nahi.
+- Source `ea-source/PERSONAL FX v11.38 - GRID.mq5`, .ex5 `vps-ea/PERSONAL FX v11.38 - GRID.ex5` (SHA256 450c6ef4...20a51c, 360,878 byte; MetaEditor 5.0.0.6416, 0 error, 6 warning).
+- Trade ke niyam v11.37 / v11.36 jaise: nikala hua trade code v11.37 se bilkul same (diff khaali); `s7v1136` 15 + `s7v1135` 41 + `s7edge` 33 PASS.
+- App GRID-STARTAGY-2 v3.1.0: upar khata chunne ke button (REAL / DEMO / पुराना).
+- **Agla version: v11.39.**
+
 ## PERSONAL FX v11.37 — Strategy 1 ka poora record app "S1 LIVE" (pehle S6 LIVE / G2) me (1 Jan 2027, user)
 - User: "मुझे सारा रिकॉर्ड चाहिए इसका, जो हमने एक G2 ऐप बनाया है ... बाकी सारा रिकॉर्ड कैंसिल करके ये रिकॉर्ड को ऐड करना ... अगर रिकवरी का ट्रेड ऑन हो तो मैक्स ड्रॉडाउन कितना गया ये मुझे हर रिकवरी ट्रेड पे मुझे चाहिए डिटेल" + "G2 ऐप से आप भी चेक कर सकते हो कि मैंने किस तरह से ट्रेड लिए".
 - Source `ea-source/PERSONAL FX v11.37 - GRID.mq5`, .ex5 `vps-ea/PERSONAL FX v11.37 - GRID.ex5` (SHA256 74081f2d...4f3c31, 357,074 byte; MetaEditor 5.0.0.6416, 0 error, 6 warning).
